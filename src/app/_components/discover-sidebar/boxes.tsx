@@ -1,6 +1,6 @@
 "use client";
 
-import { Heart, MessageCircle, Play, Repeat2 } from "lucide-react";
+import { Heart, MessageCircle, Play, Repeat2, RefreshCw } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -121,7 +121,7 @@ export function SuggestedArtistsBox() {
   };
   if (suggestions.isSuccess && items.length === 0 && round === 0) return null;
   return (
-    <Box label="Artists you should follow" title="Artists you should follow" action={<button type="button" onClick={refresh} disabled={suggestions.isFetching} className={actionClass}>Refresh list</button>}>
+    <Box label="Artists you should follow" title="Artists you should follow" action={<button type="button" onClick={refresh} disabled={suggestions.isFetching} aria-label="Refresh list" title="Refresh list" className="shrink-0 rounded-full p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-white disabled:opacity-50"><RefreshCw className={`h-3.5 w-3.5 ${suggestions.isFetching ? "animate-spin" : ""}`} aria-hidden /></button>}>
       {suggestions.isLoading ? (
         <div role="status" aria-label="Loading" className="space-y-3">{[0, 1, 2].map((i) => <div key={i} className="flex items-center gap-3"><Skeleton className="h-10 w-10 rounded-full" /><Skeleton className="h-4 flex-1" /></div>)}</div>
       ) : items.length === 0 ? (
