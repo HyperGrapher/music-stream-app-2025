@@ -119,6 +119,7 @@ test.describe("discover", () => {
     const me = await db.user.findUniqueOrThrow({ where: { email } });
     await db.follow.create({ data: { followerId: me.id, followingId: CREATOR.id } });
     const activity = await db.activity.create({ data: { actorId: CREATOR.id, type: "TRACK_POSTED", trackId: TRACKS.public.id } });
+    const second = await db.activity.create({ data: { actorId: CREATOR.id, type: "TRACK_POSTED", trackId: TRACKS.likes.id } });
     try {
       const page = await context.newPage();
       // Hold the request back to measure the box while it shows its skeleton, then compare with the loaded box.
@@ -139,12 +140,19 @@ test.describe("discover", () => {
       await expect(viewer.getByText(/posted a track/)).toBeVisible();
       await expect(viewer.getByRole("group", { name: /Post 1 of \d+/ })).toBeVisible();
       await expect(viewer.getByRole("button", { name: "Add to playlist" })).toBeVisible();
-      await expect(viewer.getByRole("button", { name: `Open ${TRACKS.public.title}` })).toBeAttached();
+      // Moving between posts swaps the buttons; they never pile up.
+      for (let i = 0; i < 2; i++) {
+        await viewer.getByRole("button", { name: "Next" }).click();
+        await viewer.getByRole("button", { name: "Previous" }).click();
+      }
+      await expect(viewer.getByRole("button", { name: /^(Like|Unlike)$/ })).toHaveCount(1);
+      await expect(viewer.getByRole("button", { name: "Add to playlist" })).toHaveCount(1);
+      await expect(viewer.getByRole("button", { name: /^Open / })).toBeAttached();
       await expect(page.getByRole("button", { name: "Open player" })).toHaveCount(0); // the player bar is hidden meanwhile
       await page.keyboard.press("Escape");
       await expect(viewer).toHaveCount(0);
     } finally {
-      await db.activity.delete({ where: { id: activity.id } });
+      await db.activity.deleteMany({ where: { id: { in: [activity.id, second.id] } } });
       await db.follow.deleteMany({ where: { followerId: me.id } }); // inserted without touching the counters, so remove it again
       await context.close();
     }
