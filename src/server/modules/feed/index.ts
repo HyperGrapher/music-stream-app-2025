@@ -1,6 +1,7 @@
 import type { ActivityType, Prisma, PrismaClient } from "@/generated/prisma/client";
 import { now as clockNow } from "@/server/clock";
 import { collectionDtoSelect, toCollectionDto } from "@/server/modules/collections/dto";
+import { attachPreviews } from "@/server/modules/collections/preview";
 import { likedByMeSelect, toTrackDto, trackDtoSelect, userAvatarUrl } from "@/server/modules/tracks/dto";
 import { publicCollectionWhere, publicTrackWhere } from "@/server/modules/visibility";
 
@@ -80,6 +81,7 @@ export async function listFeed(
     return (entry.track ? trackCaptions.find((c) => c.userId === actor && c.trackId === entry.track!.id)?.caption : collectionCaptions.find((c) => c.userId === actor && c.collectionId === entry.collection?.id)?.caption) ?? null;
   };
 
+  const previewed = new Map((await attachPreviews(db, viewerId, page.flatMap((e) => (e.collection ? [toCollectionDto(e.collection)] : [])))).map((c) => [c.id, c]));
   const items = page.map((entry) => ({
     caption: captionOf(entry),
     id: entry.id,
@@ -88,7 +90,7 @@ export async function listFeed(
     actors: entry.actors,
     actorCount: entry.actorCount,
     track: entry.track ? toTrackDto(entry.track, { viewerId }) : null,
-    collection: entry.collection ? { ...toCollectionDto(entry.collection) } : null,
+    collection: entry.collection ? previewed.get(entry.collection.id)! : null,
   }));
   const lastRaw = rows.at(-1);
   const exhausted = rows.length < RAW_PAGE && byTarget.size <= limit;

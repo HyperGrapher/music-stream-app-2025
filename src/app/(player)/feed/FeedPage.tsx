@@ -4,7 +4,7 @@ import { formatDistanceToNowStrict } from "date-fns";
 import Link from "next/link";
 import { useMemo, useState, type ReactNode } from "react";
 
-import { CollectionCard } from "@/app/_components/CollectionCard";
+import { CollectionListItem } from "@/app/_components/collection/CollectionListItem";
 import { WaveformTrackItem } from "@/app/_components/WaveformTrackItem";
 import { Button } from "@/components/ui/button";
 import { FeedSkeleton } from "@/components/ui/feed-skeleton";
@@ -72,7 +72,7 @@ export function FeedPage({ empty }: { empty: ReactNode }) {
             {item.track ? (
               <WaveformTrackItem track={item.track} playlist={playable} context={{ name: "Your feed", source: "FEED" }} compact />
             ) : item.collection ? (
-              <div className="max-w-[220px] pb-6"><CollectionCard collection={item.collection} /></div>
+              <CollectionListItem collection={item.collection} previewTracks={item.collection.previewTracks} />
             ) : null}
           </article>
         ))}

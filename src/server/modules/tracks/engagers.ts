@@ -63,3 +63,28 @@ export async function trackCollections(db: PrismaClient, { trackId, now = clockN
     sets: all.filter((c) => c.type === "PLAYLIST"),
   };
 }
+
+/** People who liked or reposted a public collection (same rules as for tracks, minus the per-track stats switch). */
+export async function collectionEngagers(
+  db: PrismaClient,
+  { collectionId, kind, viewerId, offset = 0 }: { collectionId: string; kind: "likes" | "reposts"; viewerId: string | null; offset?: number },
+) {
+  const open = await db.collection.findFirst({ where: { AND: [{ id: collectionId }, publicCollectionWhere()] }, select: { id: true } });
+  if (!open) return { items: [], nextOffset: null as number | null, hidden: false };
+  const userWhere: Prisma.UserWhereInput = {
+    status: "ACTIVE",
+    ...(kind === "likes" ? { showLikes: true } : {}),
+    ...(viewerId ? { blockedBy: { none: { blockerId: viewerId } }, blocking: { none: { blockedId: viewerId } } } : {}),
+  };
+  const take = ENGAGERS_PAGE + 1;
+  const rows =
+    kind === "likes"
+      ? await db.collectionLike.findMany({ where: { collectionId, user: userWhere }, orderBy: [{ createdAt: "desc" }, { userId: "asc" }], skip: offset, take, select: { user: { select: userSelect } } })
+      : await db.collectionRepost.findMany({ where: { collectionId, user: userWhere }, orderBy: [{ createdAt: "desc" }, { userId: "asc" }], skip: offset, take, select: { user: { select: userSelect } } });
+  const users = rows.slice(0, ENGAGERS_PAGE).map((row) => row.user);
+  return {
+    hidden: false,
+    items: users.map((user) => ({ id: user.id, name: user.name, username: user.username, image: userAvatarUrl(user), pro: user.plan === "PRO", followerCount: user.followerCount, followedByMe: false })),
+    nextOffset: rows.length > ENGAGERS_PAGE ? offset + ENGAGERS_PAGE : null,
+  };
+}

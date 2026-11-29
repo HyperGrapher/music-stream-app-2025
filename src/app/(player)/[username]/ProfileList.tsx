@@ -3,7 +3,8 @@
 import { Repeat2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
-import { CollectionCard } from "@/app/_components/CollectionCard";
+import { CollectionListItem } from "@/app/_components/collection/CollectionListItem";
+import type { ListedCollection, ListedTrack } from "@/app/_components/collection/types";
 import { WaveformTrackItem } from "@/app/_components/WaveformTrackItem";
 import { Button } from "@/components/ui/button";
 import { api, type RouterOutputs } from "@/trpc/react";
@@ -63,30 +64,11 @@ export function ProfileList({ username, tab, initial, empty }: { username: strin
   }
 
   const queue = items.flatMap((item) => trackOf(item) ?? []);
-  const collectionGrid: Item[] = [];
   const rows: React.ReactNode[] = [];
-  const flushGrid = () => {
-    if (collectionGrid.length === 0) return;
-    const group = collectionGrid.splice(0);
-    rows.push(
-      <ul key={`grid-${rows.length}`} className="grid grid-cols-2 gap-5 py-5 sm:grid-cols-3 xl:grid-cols-4">
-        {group.map((item) => {
-          const collection = "collection" in item ? item.collection : (item as never);
-          const reposted = "reposted" in item && item.reposted;
-          return (
-            <li key={("id" in item ? item.id : undefined) ?? collection.id}>
-              <CollectionCard collection={collection} badge={reposted ? "Reposted" : undefined} />
-            </li>
-          );
-        })}
-      </ul>,
-    );
-  };
   for (const item of items) {
     const track = trackOf(item);
+    const reposted = "reposted" in item && item.reposted;
     if (track) {
-      flushGrid();
-      const reposted = "reposted" in item && item.reposted;
       rows.push(
         <div key={("id" in item && typeof item.id === "string" && "kind" in item ? item.id : track.id)}>
           {reposted && (
@@ -98,10 +80,14 @@ export function ProfileList({ username, tab, initial, empty }: { username: strin
         </div>,
       );
     } else {
-      collectionGrid.push(item);
+      const collection = ("collection" in item ? item.collection : (item as never)) as ListedCollection & { previewTracks: ListedTrack[] };
+      rows.push(
+        <div key={("id" in item && typeof item.id === "string" && "kind" in item ? item.id : collection.id)} className="pt-5 first:pt-0">
+          <CollectionListItem collection={collection} previewTracks={collection.previewTracks} reposter={reposted ? username : undefined} />
+        </div>,
+      );
     }
   }
-  flushGrid();
 
   return (
     <div>

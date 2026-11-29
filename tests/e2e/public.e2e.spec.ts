@@ -52,7 +52,7 @@ test.describe("public pages", () => {
   test("a collection page lists its tracks in order and links to each permalink", async ({ page }) => {
     expect((await page.goto(ALBUM.path))?.status()).toBe(200);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(ALBUM.title);
-    await expect(page.getByText("Album", { exact: true }).first()).toBeVisible();
+    await expect(page.getByText(/^Album · \d{4}$/).first()).toBeVisible();
     const titles = await page.locator("main a[href^='/e2e-creator/e2e-album-']").evaluateAll((links) =>
       links.map((link) => link.textContent?.trim()).filter(Boolean),
     );

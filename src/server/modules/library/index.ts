@@ -1,6 +1,7 @@
 import type { PrismaClient } from "@/generated/prisma/client";
 import { now as clockNow } from "@/server/clock";
 import { collectionDtoSelect, RELEASE_TYPES, toCollectionDto } from "@/server/modules/collections/dto";
+import { attachPreviews } from "@/server/modules/collections/preview";
 import { likedByMeSelect, toTrackDto, trackDtoSelect } from "@/server/modules/tracks/dto";
 import { publicCollectionWhere, publicTrackWhere } from "@/server/modules/visibility";
 
@@ -34,7 +35,9 @@ export async function libraryCollections(
     .filter((entry, index, all) => all.findIndex((e) => e.collection.id === entry.collection.id) === index);
   const page = merged.slice(offset, offset + LIBRARY_PAGE_SIZE + 1);
   const hasMore = page.length > LIBRARY_PAGE_SIZE;
-  return { items: page.slice(0, LIBRARY_PAGE_SIZE).map((e) => ({ origin: e.origin, ...e.collection })), nextOffset: hasMore ? offset + LIBRARY_PAGE_SIZE : null };
+  const shown = page.slice(0, LIBRARY_PAGE_SIZE);
+  const previewed = new Map((await attachPreviews(db, userId, shown.map((e) => e.collection))).map((c) => [c.id, c]));
+  return { items: shown.map((e) => ({ origin: e.origin, ...previewed.get(e.collection.id)! })), nextOffset: hasMore ? offset + LIBRARY_PAGE_SIZE : null };
 }
 
 /**

@@ -1,11 +1,12 @@
 import { format } from "date-fns";
-import { Heart, MapPin, Play, Repeat2 } from "lucide-react";
+import { Heart, Play, Repeat2 } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 
 import { CommentsSection } from "@/app/_components/CommentsSection";
 import { TrackDetailHero } from "@/app/_components/TrackDetailHero";
+import { OwnerCard } from "@/app/_components/OwnerCard";
 import { InPlaylists } from "@/app/_components/InPlaylists";
 import { RelatedTracks } from "@/app/_components/RelatedTracks";
 import { TrackDetails } from "@/app/_components/TrackDetails";
@@ -13,9 +14,6 @@ import { CollectionCard } from "@/app/_components/CollectionCard";
 import { EngagerGrid } from "@/app/_components/track-tabs/EngagerGrid";
 import { TRACK_TABS, TrackTabs, type TrackTab } from "@/app/_components/track-tabs/TrackTabs";
 import { TrackGrid } from "@/app/_components/TrackGrid";
-import { FollowButton } from "@/components/FollowButton";
-import { MessageButton } from "@/components/MessageButton";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { genreLabel } from "@/lib/genres";
 import { OwnerVisibilityBanner, PublishedBanner } from "@/components/editor/Banners";
 import { api, HydrateClient } from "@/trpc/server";
@@ -201,42 +199,7 @@ export async function TrackPage(params: TrackPageParams) {
             </main>
 
             <aside className="space-y-3">
-              <section className="rounded-xl border border-zinc-800 bg-zinc-900/70 p-5">
-                <div className="flex items-center gap-4">
-                  <Avatar className="h-16 w-16">
-                    <AvatarImage
-                      src={track.creator.image ?? ""}
-                      alt={track.creator.name}
-                    />
-                    <AvatarFallback>
-                      {track.creator.name.charAt(0)}
-                    </AvatarFallback>
-                  </Avatar>
-                  <div className="min-w-0">
-                    <Link
-                      href={`/${track.creator.username}`}
-                      className="truncate text-lg font-bold hover:text-orange-500"
-                    >
-                      {track.creator.name}
-                    </Link>
-                    <p className="mt-1 text-xs text-zinc-400">
-                      {track.creator.followersCount} followers ·{" "}
-                      {track.creator.trackCount} tracks
-                    </p>
-                    {track.creator.city && (
-                      <p className="mt-1 flex items-center gap-1 text-xs text-zinc-400">
-                        <MapPin className="h-3 w-3" /> {track.creator.city}
-                      </p>
-                    )}
-                  </div>
-                </div>
-                {!track.isOwner && (
-                  <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
-                    <FollowButton userId={track.creator.id} initialFollowing={track.creator.followedByMe} />
-                    <MessageButton username={track.creator.username} />
-                  </div>
-                )}
-              </section>
+              <OwnerCard owner={track.creator} isOwner={track.isOwner} />
 
               <section aria-label="Track stats" className="grid grid-cols-3 gap-2 text-center">
                 <div className="rounded-lg border border-zinc-800 bg-zinc-900/70 px-2 py-4">
