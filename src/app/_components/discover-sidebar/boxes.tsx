@@ -1,12 +1,13 @@
 "use client";
 
-import { Heart, MessageCircle, Play, Repeat2, RefreshCw } from "lucide-react";
+import { ChevronLeft, ChevronRight, Heart, MessageCircle, Play, Repeat2, RefreshCw } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useMemo, useRef, useState } from "react";
 
 import { FollowButton } from "@/components/FollowButton";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useUser } from "@/hooks/useUser";
+import { usePostsViewer } from "@/store/posts-viewer";
 import { api } from "@/trpc/react";
 import type { PlayerTrack } from "@/types/player-track";
 
@@ -30,28 +31,49 @@ function Artwork({ src, size, className = "" }: { src?: string | null; size: num
 
 const count = (n: number | undefined) => new Intl.NumberFormat("en", { notation: "compact" }).format(n ?? 0);
 
-/** NEW TRACKS: what the people you follow posted or reposted. Artwork and artist only for now (no links yet). */
+/**
+ * NEW TRACKS: the people you follow who posted or reposted something, as a slider of avatars (5 artists per page,
+ * more load as you slide). Clicking one opens the full-screen viewer on that artist.
+ */
 export function NewTracksBox() {
-  const feed = api.feed.list.useQuery({ tab: "all", limit: 12 }, { staleTime: 60_000 });
-  const items = feed.data?.items ?? [];
-  if (feed.isSuccess && items.length === 0) return null;
+  const posts = api.feed.posts.useInfiniteQuery({}, { getNextPageParam: (last) => last.nextOffset ?? undefined, staleTime: 60_000 });
+  const artists = useMemo(() => (posts.data?.pages ?? []).flatMap((page) => page.artists), [posts.data]);
+  const scroller = useRef<HTMLUListElement>(null);
+  const openViewer = usePostsViewer((s) => s.open);
+
+  const slide = (direction: 1 | -1) => {
+    const el = scroller.current;
+    if (!el) return;
+    el.scrollBy({ left: direction * el.clientWidth * 0.8, behavior: "smooth" });
+    // Close to the end: ask for the next artists.
+    if (direction === 1 && posts.hasNextPage && !posts.isFetchingNextPage && el.scrollLeft + el.clientWidth * 1.8 >= el.scrollWidth) void posts.fetchNextPage();
+  };
+
+  if (posts.isSuccess && artists.length === 0) return null;
+  const arrow = "absolute top-5 z-10 hidden h-7 w-7 items-center justify-center rounded-full border border-zinc-700 bg-zinc-900/95 text-zinc-200 shadow hover:bg-zinc-800 group-hover/slider:flex";
   return (
     <Box label="New tracks" title="New tracks">
-      {feed.isLoading ? (
-        <div className="flex gap-3" role="status" aria-label="Loading">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-16 w-16 shrink-0 rounded" />)}</div>
+      {posts.isLoading ? (
+        <div className="flex gap-3 pt-1 pb-1" role="status" aria-label="Loading">{[0, 1, 2, 3].map((i) => <div key={i} className="w-16 shrink-0"><Skeleton className="h-16 w-16 rounded-full" /><div className="mt-1.5 flex h-4 items-center justify-center"><Skeleton className="h-2.5 w-12" /></div></div>)}</div>
       ) : (
-        <ul className="no-scrollbar -mx-1 flex gap-3 overflow-x-auto px-1 pb-1">
-          {items.map((item) => {
-            const art = item.track?.artworkUrl ?? item.collection?.artworkUrl;
-            const title = item.track?.title ?? item.collection?.title ?? "";
-            return (
-              <li key={item.id} className="w-16 shrink-0" title={title}>
-                <Artwork src={art} size={64} />
-                <p className="mt-1 truncate text-[11px] text-zinc-300">{item.actors[0]?.name}</p>
+        <div className="group/slider relative">
+          <button type="button" aria-label="Previous artists" onClick={() => slide(-1)} className={`${arrow} -left-3`}><ChevronLeft className="h-4 w-4" /></button>
+          <ul ref={scroller} className="no-scrollbar flex gap-3 overflow-x-auto scroll-smooth pt-1 pb-1" onScroll={(event) => {
+            const el = event.currentTarget;
+            if (posts.hasNextPage && !posts.isFetchingNextPage && el.scrollLeft + el.clientWidth * 1.5 >= el.scrollWidth) void posts.fetchNextPage();
+          }}>
+            {artists.map((artist) => (
+              <li key={artist.id} className="w-16 shrink-0 text-center">
+                <button type="button" onClick={() => openViewer(artists, artist.id)} aria-label={`${artist.name}: ${artist.items.length} ${artist.recent ? "new" : "latest"} posts`} className="group block w-full">
+                  <span className={`mx-auto block h-16 w-16 rounded-full bg-zinc-700 ring-2 ring-offset-2 ring-offset-zinc-900 ${artist.recent ? "ring-orange-500" : "ring-zinc-700"}`} style={avatarStyle(artist.image)} />
+                  <span className="mt-1.5 block h-4 truncate text-[11px] leading-4 text-zinc-300 group-hover:text-white">{artist.name}</span>
+                </button>
               </li>
-            );
-          })}
-        </ul>
+            ))}
+            {posts.isFetchingNextPage ? <li className="w-16 shrink-0" aria-hidden><Skeleton className="h-16 w-16 rounded-full" /><div className="mt-1.5 h-4" /></li> : null}
+          </ul>
+          <button type="button" aria-label="Next artists" onClick={() => slide(1)} className={`${arrow} -right-3`}><ChevronRight className="h-4 w-4" /></button>
+        </div>
       )}
     </Box>
   );
