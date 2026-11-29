@@ -62,8 +62,8 @@ test("J2: sign up, verify the email from the link, onboard (username, genres, fo
   await page.getByRole("listitem").filter({ hasText: CREATOR.name }).getByRole("button", { name: "Follow" }).click();
   await page.getByRole("button", { name: "Finish" }).click();
 
-  await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Home");
+  await expect(page).toHaveURL(/\/discover$/); // Home lives at /discover
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Discover");
   const user = await db.user.findUniqueOrThrow({ where: { email }, include: { following: true } });
   expect([user.username, user.name, user.favoriteGenres.sort(), user.following.length]).toEqual([handle, "Journey Jo", ["jazz-blues", "rock", "techno"], 1]);
   expect(user.onboardedAt).not.toBeNull();
