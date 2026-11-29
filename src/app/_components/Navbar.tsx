@@ -50,7 +50,7 @@ export function Navbar({ initialUser }: NavbarProps) {
     <nav className="flex items-center justify-between border-b border-zinc-800/90 bg-black p-3 text-white">
       {/* Left section - Logo and navigation */}
       <div className="flex items-center space-x-6">
-        <Link href="/" className="flex items-center" aria-label="Music Stream home">
+        <Link href={displayUser ? "/discover" : "/"} className="flex items-center" aria-label="Music Stream home">
           <div className="mr-2 h-8 w-8">
             <svg viewBox="0 0 24 24" fill="white">
               <path d="M4.75 18.25a.75.75 0 0 1-.75-.75V7.5a.75.75 0 0 1 1.5 0v10a.75.75 0 0 1-.75.75ZM7.25 17a.75.75 0 0 1-.75-.75V8.75a.75.75 0 0 1 1.5 0v7.5a.75.75 0 0 1-.75.75ZM9.75 17a.75.75 0 0 1-.75-.75v-7.5a.75.75 0 0 1 1.5 0v7.5a.75.75 0 0 1-.75.75ZM12.25 17a.75.75 0 0 1-.75-.75v-7.5a.75.75 0 0 1 1.5 0v7.5a.75.75 0 0 1-.75.75ZM14.75 17a.75.75 0 0 1-.75-.75V8.75a.75.75 0 0 1 1.5 0v7.5a.75.75 0 0 1-.75.75ZM17.25 17a.75.75 0 0 1-.75-.75V8.75a.75.75 0 0 1 1.5 0v7.5a.75.75 0 0 1-.75.75ZM19.75 18.25a.75.75 0 0 1-.75-.75V7.5a.75.75 0 0 1 1.5 0v10a.75.75 0 0 1-.75.75Z" />
@@ -58,18 +58,21 @@ export function Navbar({ initialUser }: NavbarProps) {
           </div>
         </Link>
         <div className="flex items-center space-x-6">
+          {/* Signed in, Home *is* Discover (`/` redirects there), so there is one link; visitors get both. */}
           <Link
-            href="/"
+            href={displayUser ? "/discover" : "/"}
             className="hidden font-medium transition-colors hover:text-orange-500 md:block"
           >
             Home
           </Link>
-          <Link
-            href="/discover"
-            className="hidden font-medium transition-colors hover:text-orange-500 md:block"
-          >
-            Discover
-          </Link>
+          {!displayUser && (
+            <Link
+              href="/discover"
+              className="hidden font-medium transition-colors hover:text-orange-500 md:block"
+            >
+              Discover
+            </Link>
+          )}
           <Link href="/charts" className="hidden font-medium transition-colors hover:text-orange-500 md:block">
             Charts
           </Link>

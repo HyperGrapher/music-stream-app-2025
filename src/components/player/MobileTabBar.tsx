@@ -1,6 +1,6 @@
 "use client";
 
-import { Compass, Home, Library, Upload } from "lucide-react";
+import { BarChart3, Compass, Home, Library, Upload } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -13,8 +13,9 @@ export function MobileTabBar() {
   const { user } = useUser();
   if (pathname.startsWith("/upload")) return null;
   const items = [
-    { href: "/", label: "Home", icon: Home },
-    { href: "/discover", label: "Discover", icon: Compass },
+    // Signed in, Home is `/discover`; a separate Discover tab would point at the same page, so Charts takes its place.
+    user ? { href: "/discover", label: "Home", icon: Home } : { href: "/", label: "Home", icon: Home },
+    user ? { href: "/charts", label: "Charts", icon: BarChart3 } : { href: "/discover", label: "Discover", icon: Compass },
     { href: "/upload", label: "Upload", icon: Upload },
     { href: user?.username ? `/${user.username}` : "/signin", label: user ? "You" : "Sign in", icon: Library },
   ];

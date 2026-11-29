@@ -56,12 +56,12 @@ test("J3: upload one file, fill in the details and publish: the track is live", 
   expect([track.visibility, track.genre, track.tags, track.bpm, track.isrc, track.downloadable, track.durationMs]).toEqual(["PUBLIC", "electronic", ["synth", "lo-fi"], 120, "USABC2412345", true, 2000]);
   expect(track.publishedAt).not.toBeNull();
 
-  // it shows on the profile and in discover for everyone
+  // it shows on the profile and in search for everyone
   const anon = await browser.newContext({ baseURL });
   const visitor = await anon.newPage();
   await visitor.goto(`/${username}/tracks`);
   await expect(visitor.getByText("Night Drive (Demo)").first()).toBeVisible();
-  await visitor.goto("/discover?q=night%20drive%20(demo)");
+  await visitor.goto("/search?q=night%20drive%20(demo)");
   await expect(visitor.getByText("Night Drive (Demo)").first()).toBeVisible();
   await anon.close();
   await context.close();

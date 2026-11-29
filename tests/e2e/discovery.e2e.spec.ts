@@ -60,16 +60,15 @@ test("charts rank by seven-day plays and offer Play all; tag pages list public t
   await expect(page.getByText("Nothing is tagged #nothing-has-this-tag yet.")).toBeVisible();
 });
 
-test("a signed-in user gets a personalised Home and Discover", async ({ browser, baseURL, playwright }) => {
+test("a signed-in user gets a personalised Home, which lives at /discover", async ({ browser, baseURL, playwright }) => {
   const request = await playwright.request.newContext({ baseURL });
   await signUp(request, baseURL!);
   const context = await browser.newContext({ baseURL, storageState: await request.storageState() });
   await request.dispose();
   const page = await context.newPage();
   await page.goto("/", { waitUntil: "networkidle" });
+  await expect(page).toHaveURL(/\/discover$/);
   await expect(page.getByRole("heading", { name: "Trending in Electronic" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "More of what you like" })).toBeVisible();
-  await page.goto("/discover", { waitUntil: "networkidle" });
-  await expect(page.getByRole("heading", { name: "Made for you" })).toBeVisible();
   await context.close();
 });
