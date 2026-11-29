@@ -59,7 +59,7 @@ export async function whoToFollow(
     orderBy: [{ followerCount: "desc" }, { id: "asc" }],
     take: 200,
     select: {
-      id: true, name: true, username: true, image: true, verified: true, followerCount: true,
+      id: true, name: true, username: true, image: true, verified: true, followerCount: true, publicTrackCount: true,
       avatarAsset: { select: { id: true, publicUrl: true, imageWidths: true } },
     },
   });
@@ -87,6 +87,7 @@ export async function whoToFollow(
       image: userAvatarUrl(user),
       verified: user.verified,
       followerCount: user.followerCount,
+      trackCount: user.publicTrackCount,
       topTrack: top ? toTrackDto(top, {}) : null,
     };
   });

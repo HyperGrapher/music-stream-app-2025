@@ -87,6 +87,29 @@ test.describe("discover", () => {
     await context.close();
   });
 
+  test("sidebar: visitors get one sign-in box; signed-in users get their own boxes", async ({ page, browser, baseURL, playwright }) => {
+    await page.goto("/discover", { waitUntil: "networkidle" });
+    const aside = page.getByRole("complementary", { name: "Made for you" });
+    await expect(aside.getByText("Sign in to see personalised content made for you.")).toBeVisible();
+    await expect(aside.getByRole("link", { name: "Sign in" })).toBeVisible();
+
+    const request = await playwright.request.newContext({ baseURL });
+    await signUp(request, baseURL!);
+    const context = await browser.newContext({ baseURL, storageState: await request.storageState() });
+    await request.dispose();
+    const me = await context.newPage();
+    await me.goto("/discover", { waitUntil: "networkidle" });
+    const mine = me.getByRole("complementary", { name: "Made for you" });
+    await expect(mine.getByRole("region", { name: "Likes" }).getByRole("link", { name: "View all" })).toHaveAttribute("href", "/you/likes");
+    await expect(mine.getByRole("region", { name: "Listening history" }).getByRole("link", { name: "View all" })).toHaveAttribute("href", "/you/history");
+    const artists = mine.getByRole("region", { name: "Artists you should follow" });
+    await expect(artists.getByRole("link", { name: "E2E Creator" }).first()).toBeVisible();
+    await expect(artists.getByRole("link", { name: /followers/ }).first()).toHaveAttribute("href", /\/followers$/);
+    await artists.getByRole("button", { name: "Refresh list" }).click();
+    await expect(artists).toBeVisible();
+    await context.close();
+  });
+
   test("the navbar search box opens the search page", async ({ page }) => {
     await page.goto("/", { waitUntil: "networkidle" });
     await page.getByRole("combobox", { name: "Search tracks and creators" }).fill("public");
