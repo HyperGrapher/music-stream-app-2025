@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { PUBLIC_TITLES, TRACKS } from "./fixtures";
-import { signUp } from "./helpers";
+import { CREATOR, PUBLIC_TITLES, TRACKS } from "./fixtures";
+import { db, signUp, uniqueEmail } from "./helpers";
 
 /** Titles of the track cards in the main content, in display order. */
 const cardTitles = (page: Page) => page.locator("article a[title]").allTextContents();
@@ -108,6 +108,46 @@ test.describe("discover", () => {
     await artists.getByRole("button", { name: "Refresh list" }).click();
     await expect(artists).toBeVisible();
     await context.close();
+  });
+
+  test("New tracks: followed artists open a full-screen viewer with their posts", async ({ browser, baseURL, playwright }) => {
+    const request = await playwright.request.newContext({ baseURL });
+    const email = uniqueEmail("posts");
+    await signUp(request, baseURL!, email);
+    const context = await browser.newContext({ baseURL, storageState: await request.storageState() });
+    await request.dispose();
+    const me = await db.user.findUniqueOrThrow({ where: { email } });
+    await db.follow.create({ data: { followerId: me.id, followingId: CREATOR.id } });
+    const activity = await db.activity.create({ data: { actorId: CREATOR.id, type: "TRACK_POSTED", trackId: TRACKS.public.id } });
+    try {
+      const page = await context.newPage();
+      // Hold the request back to measure the box while it shows its skeleton, then compare with the loaded box.
+      await page.route("**/api/trpc/feed.posts*", async (route) => {
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+        await route.continue();
+      });
+      await page.goto("/discover");
+      const box = page.getByRole("region", { name: "New tracks" });
+      await expect(box.getByRole("status")).toBeVisible();
+      const loadingHeight = (await box.boundingBox())!.height;
+      await expect(box.getByRole("status")).toHaveCount(0, { timeout: 10_000 });
+      expect((await box.boundingBox())!.height, "no layout shift when the artists arrive").toBe(loadingHeight);
+      await page.waitForLoadState("networkidle");
+      await box.getByRole("button", { name: /E2E Creator: \d+ new posts/ }).click();
+
+      const viewer = page.getByRole("dialog", { name: "New tracks from people you follow" });
+      await expect(viewer.getByText(/posted a track/)).toBeVisible();
+      await expect(viewer.getByRole("group", { name: /Post 1 of \d+/ })).toBeVisible();
+      await expect(viewer.getByRole("button", { name: "Add to playlist" })).toBeVisible();
+      await expect(viewer.getByRole("button", { name: `Open ${TRACKS.public.title}` })).toBeAttached();
+      await expect(page.getByRole("button", { name: "Open player" })).toHaveCount(0); // the player bar is hidden meanwhile
+      await page.keyboard.press("Escape");
+      await expect(viewer).toHaveCount(0);
+    } finally {
+      await db.activity.delete({ where: { id: activity.id } });
+      await db.follow.deleteMany({ where: { followerId: me.id } }); // inserted without touching the counters, so remove it again
+      await context.close();
+    }
   });
 
   test("the navbar search box opens the search page", async ({ page }) => {

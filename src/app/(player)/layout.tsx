@@ -4,6 +4,7 @@ import { PlaybackControls } from "../_components/GlobalPlaybackControls";
 import { PlayerControllerWrapper } from "@/components/PlayerControllerWrapper";
 import { ServerNavbar } from "../_components/ServerNavbar";
 import { LazyDialogs } from "@/components/player/LazyDialogs";
+import { PostsViewer } from "@/components/posts/PostsViewer";
 import { MobileTabBar } from "@/components/player/MobileTabBar";
 import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
@@ -29,6 +30,7 @@ export default async function Layout({
             </main>
             <PlaybackControls />
             <LazyDialogs />
+            <PostsViewer />
             <MobileTabBar />
             <PlayerControllerWrapper initialUserId={userId} />
         </>

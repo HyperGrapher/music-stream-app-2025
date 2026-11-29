@@ -22,6 +22,7 @@ import { useTrackLike } from '@/hooks/useTrackLike';
 import { useUser } from '@/hooks/useUser';
 import { useAuthPrompt } from '@/store/authPrompt';
 import { useDialogs } from '@/store/dialogs';
+import { usePostsViewer } from '@/store/posts-viewer';
 import { TrackMenu } from '@/components/player/TrackMenu';
 import { FollowButton } from '@/components/FollowButton';
 import { cn } from '@/lib/utils';
@@ -402,7 +403,8 @@ export function PlaybackControls() {
     },
     onHelp: () => useDialogs.getState().setShortcutsOpen(true),
   });
-  if (pathname.startsWith('/upload')) return null;
+  const viewerOpen = usePostsViewer((state) => state.startId !== null);
+  if (pathname.startsWith('/upload') || viewerOpen) return null; // the New tracks viewer has its own player
 
   return (
     <>
