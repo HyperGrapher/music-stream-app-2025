@@ -26,6 +26,36 @@ test("track page: owner box has Follow and Message with the stats under it; Like
   await expect(stats.getByRole("link", { name: /Likes/ })).toHaveAttribute("href", `${TRACK.path}/likes`);
   await expect(stats.getByRole("link", { name: /Reposts/ })).toHaveAttribute("href", `${TRACK.path}/reposts`);
   await expect(stats.getByRole("link", { name: /Plays/ })).toHaveCount(0);
+
+  // the owner box buttons are centred in the card
+  const card = await page.getByRole("button", { name: "Follow" }).locator("xpath=ancestor::section[1]").boundingBox();
+  const [follow, message] = await Promise.all([page.getByRole("button", { name: "Follow" }).boundingBox(), page.getByRole("button", { name: "Message" }).boundingBox()]);
+  const left = follow!.x - card!.x;
+  const right = card!.x + card!.width - (message!.x + message!.width);
+  expect(Math.abs(left - right)).toBeLessThan(3);
+
+  // side panel: related tracks link to their tab
+  await expect(page.getByRole("region", { name: "Related tracks" }).getByRole("link", { name: "See all" })).toHaveAttribute("href", `${TRACK.path}/related`);
+});
+
+test("track details: the description comes first, clamped to three lines, and Show more reveals the rest", async ({ page }) => {
+  const long = Array.from({ length: 12 }, (_, i) => `Line ${i + 1} of the description.`).join("\n");
+  await db.track.update({ where: { id: TRACK.id }, data: { description: long, bpm: 128 } });
+  try {
+    await page.goto(TRACK.path);
+    const details = page.getByRole("region", { name: "Details" });
+    const description = details.locator("#track-description");
+    const collapsed = (await description.boundingBox())!.height;
+    await expect(details.getByText("BPM")).toBeHidden();
+    await details.getByRole("button", { name: "Show more" }).click();
+    await expect(details.getByRole("button", { name: "Show less" })).toHaveAttribute("aria-expanded", "true");
+    await expect(details.getByText("BPM")).toBeVisible();
+    expect((await description.boundingBox())!.height).toBeGreaterThan(collapsed * 2);
+    const [d, m] = await Promise.all([description.boundingBox(), details.getByText("BPM").boundingBox()]);
+    expect(m!.y, "metadata sits below the description").toBeGreaterThan(d!.y + d!.height - 1);
+  } finally {
+    await db.track.update({ where: { id: TRACK.id }, data: { description: null, bpm: null } });
+  }
 });
 
 test("track tabs: likes and reposts list people with followers and a PRO badge; albums, playlists and related have their own URLs", async ({ page }) => {
@@ -55,6 +85,12 @@ test("track tabs: likes and reposts list people with followers and a PRO badge; 
   await nav.getByRole("link", { name: /^Reposts/ }).click();
   await expect(page).toHaveURL(new RegExp(`${TRACK.path}/reposts$`));
   await expect(page.getByRole("list", { name: "People who reposted this track" }).getByRole("listitem")).toHaveCount(1);
+
+  // the way back to the normal track view
+  await nav.getByRole("link", { name: /^Track/ }).click();
+  await expect(page).toHaveURL(new RegExp(`${TRACK.path}$`));
+  await expect(page.getByRole("region", { name: "Details" })).toBeVisible();
+  await page.goto(`${TRACK.path}/reposts`);
 
   // albums: the album track lists its album; playlists and related have their own routes
   await page.goto(`/${CREATOR.username}/${ALBUM_TRACK.slug}/albums`);

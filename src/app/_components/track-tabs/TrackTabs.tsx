@@ -1,3 +1,4 @@
+import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 
 import { cn } from "@/lib/utils";
@@ -14,7 +15,11 @@ export type TrackTab = (typeof TRACK_TABS)[number]["key"];
 /** Tab bar of the track page sub-routes: `/{artist}/{track}/{likes|reposts|albums|sets|related}`. The active tab is the last URL segment. */
 export function TrackTabs({ base, active, counts }: { base: string; active: TrackTab; counts: Partial<Record<TrackTab, number>> }) {
   return (
-    <nav aria-label="Track tabs" className="flex gap-1 overflow-x-auto border-b border-zinc-800 no-scrollbar">
+    <nav aria-label="Track tabs" className="flex items-stretch gap-1 overflow-x-auto border-b border-zinc-800 no-scrollbar">
+      <Link href={base} className="my-1.5 mr-2 inline-flex shrink-0 items-center gap-1.5 rounded-full border border-zinc-700 px-3 text-sm font-semibold text-zinc-200 transition hover:border-zinc-500 hover:text-white">
+        <ArrowLeft className="h-4 w-4" aria-hidden /> Track
+        <span className="sr-only"> details and comments</span>
+      </Link>
       {TRACK_TABS.map((tab) => {
         const isActive = tab.key === active;
         const count = counts[tab.key];

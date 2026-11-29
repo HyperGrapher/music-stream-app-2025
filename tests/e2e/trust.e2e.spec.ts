@@ -34,7 +34,7 @@ test("J9: a listener reports a comment; an admin removes it; the reporter is tha
   const row = reporter.page.getByTestId("comment").filter({ hasText: "this is abusive" });
   await row.getByRole("button", { name: "Report" }).click();
   await reporter.page.getByRole("radio", { name: "Harassment or bullying" }).check();
-  await reporter.page.getByLabel("Details").fill("insults other listeners");
+  await reporter.page.getByRole("dialog").getByLabel("Details").fill("insults other listeners");
   await reporter.page.getByRole("button", { name: "Send report" }).click();
   await expect(reporter.page.getByText("Thanks — we'll review this.")).toBeVisible();
 
