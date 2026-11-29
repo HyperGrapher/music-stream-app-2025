@@ -73,7 +73,7 @@ test("track tabs: likes and reposts list people with followers and a PRO badge; 
   await page.goto(`${TRACK.path}/likes`);
   const nav = page.getByRole("navigation", { name: "Track tabs" });
   await expect(nav.getByRole("link", { name: /^Likes\s*2$/ })).toHaveAttribute("aria-current", "page");
-  const list = page.getByRole("list", { name: "People who liked this track" });
+  const list = page.getByRole("list", { name: "People who liked this" });
   await expect(list.getByRole("listitem")).toHaveCount(2);
   const pro = list.getByRole("listitem").filter({ hasText: people[0]!.name });
   await expect(pro.getByText("PRO", { exact: true })).toBeVisible();
@@ -84,7 +84,7 @@ test("track tabs: likes and reposts list people with followers and a PRO badge; 
 
   await nav.getByRole("link", { name: /^Reposts/ }).click();
   await expect(page).toHaveURL(new RegExp(`${TRACK.path}/reposts$`));
-  await expect(page.getByRole("list", { name: "People who reposted this track" }).getByRole("listitem")).toHaveCount(1);
+  await expect(page.getByRole("list", { name: "People who reposted this" }).getByRole("listitem")).toHaveCount(1);
 
   // the way back to the normal track view
   await nav.getByRole("link", { name: /^Track/ }).click();

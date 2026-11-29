@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { CollectionCard } from "@/app/_components/CollectionCard";
+import { CollectionListItem } from "@/app/_components/collection/CollectionListItem";
 import { WaveformTrackItem } from "@/app/_components/WaveformTrackItem";
 import { api } from "@/trpc/server";
 
@@ -33,8 +33,8 @@ export default async function Page({ params }: { params: Params }) {
             item.kind === "track" ? (
               <WaveformTrackItem key={item.track.id} track={item.track} playlist={tracks} />
             ) : (
-              <div key={item.collection.id} className="max-w-[200px] py-4">
-                <CollectionCard collection={item.collection} />
+              <div key={item.collection.id} className="pt-5">
+                <CollectionListItem collection={item.collection} previewTracks={item.collection.previewTracks} />
               </div>
             ),
           )}

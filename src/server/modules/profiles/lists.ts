@@ -1,6 +1,7 @@
 import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 import { now as clockNow } from "@/server/clock";
 import { collectionDtoSelect, RELEASE_TYPES, toCollectionDto } from "@/server/modules/collections/dto";
+import { attachPreviews } from "@/server/modules/collections/preview";
 import { likedByMeSelect, toTrackDto, trackDtoSelect, userAvatarUrl } from "@/server/modules/tracks/dto";
 import { visibleSpotlightCount } from "@/server/modules/plans/entitlements";
 import { publicCollectionWhere, publicTrackWhere } from "@/server/modules/visibility";
@@ -44,7 +45,7 @@ export async function trackPage({ db, viewerId, now = clockNow() }: Ctx, creator
 }
 
 /** Public collections: `albums` = release types by release date, `sets` = playlists, newest first. */
-export async function collectionPage({ db }: Ctx, ownerId: string, kind: "albums" | "sets", cursor?: string) {
+export async function collectionPage({ db, viewerId }: Ctx, ownerId: string, kind: "albums" | "sets", cursor?: string) {
   const offset = offsetOf(cursor);
   const rows = await db.collection.findMany({
     where: {
@@ -55,7 +56,8 @@ export async function collectionPage({ db }: Ctx, ownerId: string, kind: "albums
     take: PROFILE_PAGE_SIZE + 1,
     select: collectionDtoSelect,
   });
-  return pageOf(rows.map((row) => toCollectionDto(row)), offset, PROFILE_PAGE_SIZE);
+  const page = pageOf(rows.map((row) => toCollectionDto(row)), offset, PROFILE_PAGE_SIZE);
+  return { ...page, items: await attachPreviews(db, viewerId, page.items) };
 }
 
 const activitySelect = {
@@ -68,7 +70,7 @@ const activitySelect = {
 
 export type ActivityItem =
   | { id: string; kind: "track"; reposted: boolean; createdAt: Date; track: ReturnType<typeof toTrackDto> }
-  | { id: string; kind: "collection"; reposted: boolean; createdAt: Date; collection: ReturnType<typeof toCollectionDto> };
+  | { id: string; kind: "collection"; reposted: boolean; createdAt: Date; collection: Awaited<ReturnType<typeof attachPreviews<ReturnType<typeof toCollectionDto>>>>[number] };
 
 /**
  * The profile "All" tab and the "Reposts" tab (PR-1): the user's activity, newest first: tracks and
@@ -97,14 +99,18 @@ export async function activityPage(
   const liked = viewerId
     ? new Set((await db.trackLike.findMany({ where: { userId: viewerId, trackId: { in: rows.flatMap((r) => (r.track ? [r.track.id] : [])) } }, select: { trackId: true } })).map((l) => l.trackId))
     : new Set<string>();
-  const items = rows.flatMap<ActivityItem>((row) => {
+  type Plain = { id: string; kind: "track"; reposted: boolean; createdAt: Date; track: ReturnType<typeof toTrackDto> } | { id: string; kind: "collection"; reposted: boolean; createdAt: Date; collection: ReturnType<typeof toCollectionDto> };
+  const items = rows.flatMap<Plain>((row) => {
     const reposted = row.type === "TRACK_REPOSTED" || row.type === "COLLECTION_REPOSTED";
     if (row.track) {
       return [{ id: row.id, kind: "track", reposted, createdAt: row.createdAt, track: toTrackDto({ ...row.track, likes: liked.has(row.track.id) ? [{ userId: viewerId! }] : [] }, { viewerId }) }];
     }
     return row.collection ? [{ id: row.id, kind: "collection", reposted, createdAt: row.createdAt, collection: toCollectionDto(row.collection) }] : [];
   });
-  return pageOf(items, offset, PROFILE_PAGE_SIZE);
+  const page = pageOf(items, offset, PROFILE_PAGE_SIZE);
+  const withPreviews = await attachPreviews(db, viewerId, page.items.flatMap((i) => (i.kind === "collection" ? [i.collection] : [])));
+  const byId = new Map(withPreviews.map((c) => [c.id, c]));
+  return { ...page, items: page.items.map((i): ActivityItem => (i.kind === "collection" ? { ...i, collection: byId.get(i.collection.id)! } : i)) };
 }
 
 /** LK-4: the public Likes list (tracks and collections, newest like first), unless the user hides it. */
@@ -129,7 +135,10 @@ export async function likesPage({ db, viewerId, now = clockNow() }: Ctx, userId:
     ...tracks.map((like) => ({ kind: "track" as const, at: like.createdAt, track: toTrackDto(like.track, { viewerId }) })),
     ...collections.map((like) => ({ kind: "collection" as const, at: like.createdAt, collection: toCollectionDto(like.collection) })),
   ].sort((a, b) => b.at.getTime() - a.at.getTime());
-  return pageOf(merged.slice(offset, offset + PROFILE_PAGE_SIZE + 1), offset, PROFILE_PAGE_SIZE);
+  const page = pageOf(merged.slice(offset, offset + PROFILE_PAGE_SIZE + 1), offset, PROFILE_PAGE_SIZE);
+  const withPreviews = await attachPreviews(db, viewerId, page.items.flatMap((i) => (i.kind === "collection" ? [i.collection] : [])));
+  const byId = new Map(withPreviews.map((c) => [c.id, c]));
+  return { ...page, items: page.items.map((i) => (i.kind === "collection" ? { ...i, collection: byId.get(i.collection.id)! } : i)) };
 }
 
 const userCardSelect = {
@@ -202,9 +211,11 @@ export async function spotlight({ db, viewerId, now = clockNow() }: Ctx, userId:
   type SpotlightEntry =
     | { kind: "track"; track: ReturnType<typeof toTrackDto> }
     | { kind: "collection"; collection: ReturnType<typeof toCollectionDto> };
-  return rows.flatMap<SpotlightEntry>((row) => {
+  const entries = rows.flatMap<SpotlightEntry>((row) => {
     if (row.track && publicTracks.has(row.track.id)) return [{ kind: "track", track: toTrackDto(row.track, { viewerId }) }];
     if (row.collection && publicCollections.has(row.collection.id)) return [{ kind: "collection", collection: toCollectionDto(row.collection) }];
     return [];
   });
+  const previewed = new Map((await attachPreviews(db, viewerId, entries.flatMap((e) => (e.kind === "collection" ? [e.collection] : [])))).map((c) => [c.id, c]));
+  return entries.map((e) => (e.kind === "collection" ? { ...e, collection: previewed.get(e.collection.id)! } : e));
 }

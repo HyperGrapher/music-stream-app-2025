@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { CollectionCard } from "@/app/_components/CollectionCard";
+import { CollectionListItem } from "@/app/_components/collection/CollectionListItem";
 import { TrackGrid } from "@/app/_components/TrackGrid";
 import { genreLabel } from "@/lib/genres";
 import { api } from "@/trpc/server";
@@ -34,7 +34,7 @@ export default async function TagPage({ params, searchParams }: { params: Params
         <p className="mt-10 rounded border border-dashed border-zinc-800 px-6 py-16 text-center text-sm text-zinc-400">Nothing is tagged #{tag} yet.</p>
       ) : (
         <>
-          {result.collections.length > 0 && <ul className="mt-8 grid grid-cols-2 gap-5 sm:grid-cols-4 lg:grid-cols-6">{result.collections.map((c) => <li key={c.id}><CollectionCard collection={c} /></li>)}</ul>}
+          {result.collections.length > 0 && <ul className="mt-8 space-y-5">{result.collections.map((c) => <li key={c.id}><CollectionListItem collection={c} previewTracks={c.previewTracks} /></li>)}</ul>}
           {result.tracks.length > 0 && <div className="mt-8"><TrackGrid tracks={result.tracks} /></div>}
         </>
       )}

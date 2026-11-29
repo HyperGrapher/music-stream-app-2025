@@ -46,7 +46,7 @@ test("J1: a visitor plays a track without signing in, follows a timed comment, v
   await page.getByRole("link", { name: "Albums" }).click();
   await page.locator(`a[href="${ALBUM.path}"]`).first().click();
   await expect(page).toHaveURL(new RegExp(`${ALBUM.path}$`));
-  await page.getByRole("main").getByRole("button", { name: "Play", exact: true }).click();
+  await page.getByRole("button", { name: `Play ${ALBUM.title}`, exact: true }).click();
   await expect(page.locator("div.fixed.bottom-0").getByRole("link", { name: ALBUM.tracks[0].title })).toBeVisible();
 
   // the album is the queue: its second track is next up

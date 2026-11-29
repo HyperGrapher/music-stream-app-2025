@@ -1,4 +1,8 @@
 import { createPlaylist, myPlaylists } from "@/server/modules/collections/playlists";
+import { playableTracks } from "@/server/modules/collections/preview";
+import { collectionEngagers } from "@/server/modules/tracks/engagers";
+import { RELEASE_TYPES } from "@/server/modules/collections/dto";
+import { publicCollectionWhere } from "@/server/modules/visibility";
 import { z } from "zod";
 
 import type { Prisma } from "@/generated/prisma/client";
@@ -29,6 +33,29 @@ import {
 } from "@/server/modules/visibility";
 
 export const collectionsRouter = createTRPCRouter({
+  /** Every track the viewer may play in a collection, for starting a listing row from any of its tracks. */
+  tracksOf: publicProcedure
+    .input(z.object({ collectionId: z.string().uuid() }))
+    .query(({ input, ctx }) => playableTracks(ctx.db, ctx.session?.user.id ?? null, input.collectionId)),
+
+  /** Other public albums or playlists of a user (side panel of the collection page): newest first. */
+  fromOwner: publicProcedure
+    .input(z.object({ ownerId: z.string().uuid(), kind: z.enum(["albums", "sets"]), excludeId: z.string().uuid().optional(), limit: z.number().int().min(1).max(12).default(3) }))
+    .query(async ({ input, ctx }) => {
+      const rows = await ctx.db.collection.findMany({
+        where: { AND: [publicCollectionWhere(), { ownerId: input.ownerId }, input.kind === "albums" ? { type: { in: [...RELEASE_TYPES] } } : { type: "PLAYLIST" as const }, ...(input.excludeId ? [{ id: { not: input.excludeId } }] : [])] },
+        orderBy: [{ publishedAt: "desc" }, { id: "asc" }],
+        take: input.limit,
+        select: collectionDtoSelect,
+      });
+      return rows.map((row) => ({ ...toCollectionDto(row), ownerName: row.owner.name, ownerUsername: row.owner.username }));
+    }),
+
+  /** Who liked or reposted a public collection (collection page tabs), 24 per page. */
+  engagers: publicProcedure
+    .input(z.object({ collectionId: z.string().uuid(), kind: z.enum(["likes", "reposts"]), offset: z.number().int().min(0).max(5000).default(0) }))
+    .query(({ input, ctx }) => collectionEngagers(ctx.db, { ...input, viewerId: ctx.session?.user.id ?? null })),
+
   /** Resolves `/{username}/sets/{slug}` (optionally via the collection's secret link) for the collection page. */
   byPermalink: publicProcedure
     .input(

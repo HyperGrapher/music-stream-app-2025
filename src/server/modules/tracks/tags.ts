@@ -1,6 +1,7 @@
 import type { PrismaClient } from "@/generated/prisma/client";
 import { now as clockNow } from "@/server/clock";
 import { collectionDtoSelect, toCollectionDto } from "@/server/modules/collections/dto";
+import { attachPreviews } from "@/server/modules/collections/preview";
 import { likedByMeSelect, toTrackDto, trackDtoSelect } from "@/server/modules/tracks/dto";
 import { publicCollectionWhere, publicTrackWhere } from "@/server/modules/visibility";
 
@@ -23,5 +24,5 @@ export async function byTag(db: PrismaClient, rawTag: string, { sort = "popular"
       select: collectionDtoSelect,
     }),
   ]);
-  return { tag, tracks: tracks.map((t) => toTrackDto(t, { viewerId })), collections: collections.map((c) => toCollectionDto(c)) };
+  return { tag, tracks: tracks.map((t) => toTrackDto(t, { viewerId })), collections: await attachPreviews(db, viewerId, collections.map((c) => toCollectionDto(c))) };
 }

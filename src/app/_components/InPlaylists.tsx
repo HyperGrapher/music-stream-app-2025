@@ -9,13 +9,13 @@ interface PlaylistRow {
   ownerUsername: string;
 }
 
-/** "In playlists" box of the track page side panel: the first three, with "See all" for the whole tab. */
-export function InPlaylists({ playlists, seeAllHref }: { playlists: PlaylistRow[]; seeAllHref: string }) {
+/** "In playlists" / "Albums from this user" box of the track page side panel: the first three, with "See all" for the whole tab. */
+export function InPlaylists({ playlists, seeAllHref, title = "In playlists" }: { playlists: PlaylistRow[]; seeAllHref: string; title?: string }) {
   if (playlists.length === 0) return null;
   return (
-    <section aria-labelledby="in-playlists-heading" className="rounded-xl border border-zinc-800 bg-zinc-900/70 p-4">
+    <section aria-label={title} className="rounded-xl border border-zinc-800 bg-zinc-900/70 p-4">
       <div className="flex items-baseline justify-between pb-3">
-        <h2 id="in-playlists-heading" className="text-xs font-bold tracking-wide text-zinc-300 uppercase">In playlists</h2>
+        <h2 className="text-xs font-bold tracking-wide text-zinc-300 uppercase">{title}</h2>
         <Link href={seeAllHref} className="text-xs font-semibold text-zinc-400 hover:text-white">See all</Link>
       </div>
       <ul className="space-y-3">

@@ -1,6 +1,7 @@
 import { Prisma, type PrismaClient } from "@/generated/prisma/client";
 import { now as clockNow } from "@/server/clock";
 import { collectionDtoSelect, RELEASE_TYPES, toCollectionDto } from "@/server/modules/collections/dto";
+import { attachPreviews } from "@/server/modules/collections/preview";
 import { blockedEitherWay } from "@/server/modules/social/blocks";
 import { likedByMeSelect, toTrackDto, trackDtoSelect, userAvatarUrl } from "@/server/modules/tracks/dto";
 import { publicCollectionWhere, publicTrackWhere } from "@/server/modules/visibility";
@@ -150,7 +151,7 @@ export async function searchCollections(db: PrismaClient, rawQuery: string, kind
   const window = ids.slice(offset, offset + limit + 1);
   const blocked = await blockedEitherWay(db, viewerId);
   const rows = await db.collection.findMany({ where: { AND: [{ id: { in: window } }, publicCollectionWhere(), ...(blocked.size ? [{ ownerId: { notIn: [...blocked] } }] : [])] }, select: collectionDtoSelect });
-  const items = inOrder(window, rows).slice(0, limit).map((row) => toCollectionDto(row));
+  const items = await attachPreviews(db, viewerId, inOrder(window, rows).slice(0, limit).map((row) => toCollectionDto(row)));
   return { items, nextOffset: window.length > limit ? offset + limit : null };
 }
 

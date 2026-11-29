@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 
-import { CollectionCard } from "@/app/_components/CollectionCard";
+import { CollectionListItem } from "@/app/_components/collection/CollectionListItem";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { friendlyError } from "@/lib/error-messages";
@@ -44,9 +44,9 @@ export function LibraryCollections({ kind }: { kind: "playlists" | "albums" }) {
           <Button type="submit" disabled={!title.trim() || create.isPending}>Create</Button>
         </form>
       )}
-      <ul className="mt-6 grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-4">
+      <ul className="mt-6 space-y-5">
         {(query.data?.items ?? []).map((item) => (
-          <li key={item.id}><CollectionCard collection={item} badge={item.origin === "liked" ? "Liked" : undefined} /></li>
+          <li key={item.id}><CollectionListItem collection={item} previewTracks={item.previewTracks} /></li>
         ))}
       </ul>
       {query.data?.items.length === 0 && <p className="mt-10 text-center text-sm text-zinc-400">{kind === "playlists" ? "No playlists yet." : "No albums yet."}</p>}

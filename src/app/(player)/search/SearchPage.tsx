@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { CollectionCard } from "@/app/_components/CollectionCard";
+import { CollectionListItem } from "@/app/_components/collection/CollectionListItem";
 import { TrackCard } from "@/app/_components/TrackCard";
 import { WaveformTrackItem } from "@/app/_components/WaveformTrackItem";
 import { FollowButton } from "@/components/FollowButton";
@@ -154,14 +154,14 @@ export function SearchPage({ q, tab, filters }: { q: string; tab: Tab; filters: 
 
       {(tab === "all" || tab === "albums") && albums.items.length > 0 && (
         <section className="mt-8"><div className="mb-3 flex justify-between"><h2 className="text-lg font-bold">Albums</h2>{tab === "all" && <button className="text-sm text-orange-400" onClick={() => go({ tab: "albums" })}>See all</button>}</div>
-          <ul className="grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-4">{(tab === "all" ? albums.items.slice(0, 4) : albums.items).map((c) => <li key={c.id}><CollectionCard collection={c} /></li>)}</ul>
+          <ul className="space-y-5">{(tab === "all" ? albums.items.slice(0, 3) : albums.items).map((c) => <li key={c.id}><CollectionListItem collection={c} previewTracks={c.previewTracks} /></li>)}</ul>
           {tab === "albums" && more("Load more", albums.next, albums.loadMore)}
         </section>
       )}
 
       {(tab === "all" || tab === "playlists") && playlists.items.length > 0 && (
         <section className="mt-8"><div className="mb-3 flex justify-between"><h2 className="text-lg font-bold">Playlists</h2>{tab === "all" && <button className="text-sm text-orange-400" onClick={() => go({ tab: "playlists" })}>See all</button>}</div>
-          <ul className="grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-4">{(tab === "all" ? playlists.items.slice(0, 4) : playlists.items).map((c) => <li key={c.id}><CollectionCard collection={c} /></li>)}</ul>
+          <ul className="space-y-5">{(tab === "all" ? playlists.items.slice(0, 3) : playlists.items).map((c) => <li key={c.id}><CollectionListItem collection={c} previewTracks={c.previewTracks} /></li>)}</ul>
           {tab === "playlists" && more("Load more", playlists.next, playlists.loadMore)}
         </section>
       )}
