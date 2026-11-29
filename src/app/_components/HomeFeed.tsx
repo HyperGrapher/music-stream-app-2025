@@ -22,7 +22,7 @@ async function firstGenres() {
  * The listening modules shared by `/discover` (the signed-in Home, PRD 10.1) and the landing page `/` (visitors).
  * Personal rows appear only when signed in; every module hides itself when empty.
  */
-export async function HomeFeed({ contained = true }: { contained?: boolean } = {}) {
+export async function HomeFeed({ contained = true, heading = true }: { contained?: boolean; heading?: boolean } = {}) {
   const user = await getSessionUser();
   const [chart, popular, latest, releases] = await Promise.all([
     api.charts.top({ limit: 12 }).catch(() => []),
@@ -48,7 +48,7 @@ export async function HomeFeed({ contained = true }: { contained?: boolean } = {
 
   return (
       <div className={contained ? "mx-auto max-w-[1240px] space-y-12 px-5 pt-8 sm:px-7" : "space-y-12 pt-8"}>
-        <h1 className={user ? "text-3xl font-bold" : "sr-only"}>{user ? "Discover" : "Browse music"}</h1>
+        {heading && <h1 className={user ? "text-3xl font-bold" : "sr-only"}>{user ? "Discover" : "Browse music"}</h1>}
         {user && personal && (
           <>
             <TrackCarousel id="recent" title="Recently played" href="/you/history" tracks={personal[0].map((h) => h.track)} context={{ name: "Recently played", source: "HISTORY" }} />

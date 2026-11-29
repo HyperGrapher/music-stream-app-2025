@@ -20,7 +20,7 @@ export default async function LandingPage() {
           </div>
         </div>
       </section>
-      <HomeFeed />
+      <HomeFeed heading={false} />
     </div>
   );
 }
