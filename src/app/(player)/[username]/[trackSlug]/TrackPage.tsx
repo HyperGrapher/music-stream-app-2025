@@ -6,7 +6,9 @@ import { notFound, permanentRedirect } from "next/navigation";
 
 import { CommentsSection } from "@/app/_components/CommentsSection";
 import { TrackDetailHero } from "@/app/_components/TrackDetailHero";
+import { InPlaylists } from "@/app/_components/InPlaylists";
 import { RelatedTracks } from "@/app/_components/RelatedTracks";
+import { TrackDetails } from "@/app/_components/TrackDetails";
 import { CollectionCard } from "@/app/_components/CollectionCard";
 import { EngagerGrid } from "@/app/_components/track-tabs/EngagerGrid";
 import { TRACK_TABS, TrackTabs, type TrackTab } from "@/app/_components/track-tabs/TrackTabs";
@@ -113,6 +115,8 @@ export async function TrackPage(params: TrackPageParams) {
   await api.comments.list
     .prefetch({ trackId: track.id, access: params.secret ? { secret: params.secret } : undefined })
     .catch(() => undefined);
+  const isPublic = track.visibility === "PUBLIC" && !track.viaSecret;
+  const inPlaylists = isPublic ? (await api.tracks.inCollections({ trackId: track.id }).catch(() => ({ albums: [], sets: [] }))).sets : [];
   const release = track.collections.find((collection) => collection.isRelease) ?? track.collections[0];
 
   const jsonLd =
@@ -157,33 +161,14 @@ export async function TrackPage(params: TrackPageParams) {
           <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
             <main className="min-w-0 space-y-9">
               {params.tab ? <TrackTabContent tab={params.tab} track={track} /> : <>
-              <section>
-                <h2 className="border-b border-zinc-800 pb-3 text-xs font-bold tracking-wide uppercase">
-                  Details
-                </h2>
-                <dl className="mt-4 grid gap-x-8 gap-y-3 text-sm sm:grid-cols-2">
-                  {track.recordLabel && (
-                    <div className="flex gap-2">
-                      <dt className="font-semibold">Record label:</dt>
-                      <dd className="text-zinc-400">{track.recordLabel}</dd>
-                    </div>
-                  )}
-                  {track.releaseDate && (
-                    <div className="flex gap-2">
-                      <dt className="font-semibold">Release date:</dt>
-                      <dd className="text-zinc-400">
-                        {format(new Date(track.releaseDate), "d MMMM yyyy")}
-                      </dd>
-                    </div>
-                  )}
+              <TrackDetails description={track.description ?? null}>
+                <dl className="grid gap-x-8 gap-y-3 text-sm sm:grid-cols-2">
+                  {track.recordLabel && <Detail label="Record label" value={track.recordLabel} />}
+                  {track.releaseDate && <Detail label="Release date" value={format(new Date(track.releaseDate), "d MMMM yyyy")} />}
                   {release && (
                     <div className="flex gap-2">
                       <dt className="font-semibold">{release.isRelease ? "Release" : "Playlist"}:</dt>
-                      <dd className="text-zinc-400">
-                        <Link href={release.permalink} className="hover:text-orange-400">
-                          {release.title}
-                        </Link>
-                      </dd>
+                      <dd className="text-zinc-400"><Link href={release.permalink} className="hover:text-orange-400">{release.title}</Link></dd>
                     </div>
                   )}
                   {track.bpm ? <Detail label="BPM" value={String(track.bpm)} /> : null}
@@ -191,15 +176,10 @@ export async function TrackPage(params: TrackPageParams) {
                   {track.isrc ? <Detail label="ISRC" value={track.isrc} /> : null}
                   {track.publisher ? <Detail label="Publisher" value={track.publisher} /> : null}
                   {track.license ? <Detail label="License" value={LICENSE_LABEL[track.license] ?? track.license} /> : null}
-                  {track.genre && (
-                    <div className="flex gap-2">
-                      <dt className="font-semibold">Genre:</dt>
-                      <dd className="text-zinc-400">{genreLabel(track.genre)}</dd>
-                    </div>
-                  )}
+                  {track.genre && <Detail label="Genre" value={genreLabel(track.genre)} />}
                 </dl>
                 {track.collections.length > 0 && (
-                  <p className="mt-5 text-sm text-zinc-400">
+                  <p className="text-sm text-zinc-400">
                     In:{" "}
                     {track.collections.map((collection, index) => (
                       <span key={collection.id}>
@@ -210,29 +190,11 @@ export async function TrackPage(params: TrackPageParams) {
                   </p>
                 )}
                 {track.buyUrl && (
-                  <a href={track.buyUrl} target="_blank" rel="noopener noreferrer nofollow" className="mt-5 inline-flex rounded-full border border-zinc-700 px-4 py-2 text-sm font-semibold hover:border-zinc-500">
+                  <a href={track.buyUrl} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex rounded-full border border-zinc-700 px-4 py-2 text-sm font-semibold hover:border-zinc-500">
                     {track.buyTitle ?? "Buy"}
                   </a>
                 )}
-                {track.description && (
-                  <p className="mt-5 text-sm leading-7 whitespace-pre-line text-zinc-300">
-                    {track.description}
-                  </p>
-                )}
-                {(track.tags?.length ?? 0) > 0 && (
-                  <div className="mt-5 flex flex-wrap gap-2">
-                    {track.tags?.map((tag: string) => (
-                      <Link
-                        key={tag}
-                        href={`/tags/${encodeURIComponent(tag)}`}
-                        className="rounded-full bg-zinc-800 px-3 py-1 text-xs text-zinc-300 hover:bg-zinc-700"
-                      >
-                        # {tag}
-                      </Link>
-                    ))}
-                  </div>
-                )}
-              </section>
+              </TrackDetails>
 
               <CommentsSection track={track} />
               </>}
@@ -269,7 +231,7 @@ export async function TrackPage(params: TrackPageParams) {
                   </div>
                 </div>
                 {!track.isOwner && (
-                  <div className="mt-5 flex flex-wrap items-center gap-2">
+                  <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
                     <FollowButton userId={track.creator.id} initialFollowing={track.creator.followedByMe} />
                     <MessageButton username={track.creator.username} />
                   </div>
@@ -288,7 +250,7 @@ export async function TrackPage(params: TrackPageParams) {
                       <p className="mt-1 text-[10px] text-zinc-400 uppercase"><Icon className="mr-1 inline h-3 w-3" />{label}</p>
                     </>
                   );
-                  const open = track.visibility === "PUBLIC" && !track.viaSecret;
+                  const open = isPublic;
                   return open ? (
                     <Link key={key} href={`${track.permalink}/${key}`} aria-current={params.tab === key ? "page" : undefined} className={`rounded-lg border bg-zinc-900/70 px-2 py-4 transition hover:border-zinc-600 hover:bg-zinc-900 ${params.tab === key ? "border-orange-500/60" : "border-zinc-800"}`}>{body}</Link>
                   ) : (
@@ -297,7 +259,15 @@ export async function TrackPage(params: TrackPageParams) {
                 })}
               </section>
 
-              {params.tab !== "related" ? <RelatedTracks trackId={track.id} /> : null}
+              {isPublic && params.tab !== "related" ? <RelatedTracks trackId={track.id} seeAllHref={`${track.permalink}/related`} /> : null}
+              {isPublic && params.tab !== "sets" ? <InPlaylists playlists={inPlaylists} seeAllHref={`${track.permalink}/sets`} /> : null}
+              {(track.tags?.length ?? 0) > 0 && (
+                <section aria-label="Tags" className="flex flex-wrap gap-2 pt-2">
+                  {track.tags?.map((tag: string) => (
+                    <Link key={tag} href={`/tags/${encodeURIComponent(tag)}`} className="rounded-full bg-zinc-800 px-3 py-1 text-xs text-zinc-300 hover:bg-zinc-700"># {tag}</Link>
+                  ))}
+                </section>
+              )}
             </aside>
           </div>
         </div>
