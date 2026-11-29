@@ -7,7 +7,12 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { CommentsSection } from "@/app/_components/CommentsSection";
 import { TrackDetailHero } from "@/app/_components/TrackDetailHero";
 import { RelatedTracks } from "@/app/_components/RelatedTracks";
+import { CollectionCard } from "@/app/_components/CollectionCard";
+import { EngagerGrid } from "@/app/_components/track-tabs/EngagerGrid";
+import { TRACK_TABS, TrackTabs, type TrackTab } from "@/app/_components/track-tabs/TrackTabs";
+import { TrackGrid } from "@/app/_components/TrackGrid";
 import { FollowButton } from "@/components/FollowButton";
+import { MessageButton } from "@/components/MessageButton";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { genreLabel } from "@/lib/genres";
 import { OwnerVisibilityBanner, PublishedBanner } from "@/components/editor/Banners";
@@ -20,6 +25,8 @@ export interface TrackPageParams {
   secret?: string;
   /** `?new=` / `?at=` after saving from the upload or edit flow (owner only). */
   justSaved?: { status?: string; at?: string };
+  /** Sub-route: `/{artist}/{track}/{likes|reposts|albums|sets|related}`. */
+  tab?: TrackTab;
 }
 
 async function loadTrack({ username, slug, secret }: TrackPageParams) {
@@ -31,12 +38,13 @@ export async function trackMetadata(params: TrackPageParams): Promise<Metadata> 
   if (result.status !== "ok") return { title: "Track not found" };
   const { track } = result;
   const artist = track.artistName ?? track.user?.name ?? "";
+  const tabLabel = params.tab ? TRACK_TABS.find((t) => t.key === params.tab)?.label : null;
   return {
-    title: `${track.title} by ${artist} | Music Stream`,
+    title: `${tabLabel ? `${tabLabel} · ` : ""}${track.title} by ${artist} | Music Stream`,
     description: track.description?.slice(0, 150) ?? `Listen to ${track.title} by ${artist}.`,
-    alternates: { canonical: track.permalink.replace(/\/s-[^/]+$/, "") },
+    alternates: { canonical: `${track.permalink.replace(/\/s-[^/]+$/, "")}${params.tab ? `/${params.tab}` : ""}` },
     // Hidden content must never be indexed, even when reached through its secret link.
-    robots: track.viaSecret || track.visibility !== "PUBLIC" ? { index: false, follow: false } : undefined,
+    robots: track.viaSecret || track.visibility !== "PUBLIC" || params.tab ? { index: false, follow: true } : undefined,
     openGraph: {
       type: "music.song",
       title: track.title,
@@ -67,11 +75,40 @@ function Detail({ label, value }: { label: string; value: string }) {
   );
 }
 
+async function TrackTabContent({ tab, track }: { tab: TrackTab; track: Extract<Awaited<ReturnType<typeof loadTrack>>, { status: "ok" }>["track"] }) {
+  const base = track.permalink;
+  const [collections, related] = await Promise.all([
+    api.tracks.inCollections({ trackId: track.id }).catch(() => ({ albums: [], sets: [] })),
+    tab === "related" ? api.tracks.related({ trackId: track.id, limit: 24 }).catch(() => []) : Promise.resolve([]),
+  ]);
+  const people = tab === "likes" || tab === "reposts" ? await api.tracks.engagers({ trackId: track.id, kind: tab }).catch(() => ({ items: [], nextOffset: null, hidden: false })) : null;
+  return (
+    <div>
+      <TrackTabs base={base} active={tab} counts={{ likes: track.likeCount ?? 0, reposts: track.repostCount ?? 0, albums: collections.albums.length, sets: collections.sets.length }} />
+      <div className="pt-6">
+        {people ? <EngagerGrid key={tab} trackId={track.id} kind={tab as "likes" | "reposts"} initial={people} /> : null}
+        {tab === "albums" || tab === "sets" ? (
+          (tab === "albums" ? collections.albums : collections.sets).length === 0 ? (
+            <p className="rounded border border-dashed border-zinc-800 px-6 py-16 text-center text-sm text-zinc-400">{tab === "albums" ? "This track is not part of any public album yet." : "This track is not in any public playlist yet."}</p>
+          ) : (
+            <ul className="grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 xl:grid-cols-4">
+              {(tab === "albums" ? collections.albums : collections.sets).map((collection) => <li key={collection.id}><CollectionCard collection={collection} /></li>)}
+            </ul>
+          )
+        ) : null}
+        {tab === "related" ? (related.length === 0 ? <p className="rounded border border-dashed border-zinc-800 px-6 py-16 text-center text-sm text-zinc-400">No related tracks yet.</p> : <TrackGrid tracks={related} context={{ name: "Related tracks", source: "TRACK_PAGE" }} />) : null}
+      </div>
+    </div>
+  );
+}
+
 export async function TrackPage(params: TrackPageParams) {
   const result = await loadTrack(params);
   if (result.status === "missing") notFound();
   if (result.status === "redirect") permanentRedirect(result.to);
   const { track } = result;
+  // The tab pages only exist for tracks everyone can see (never behind a secret link or for private tracks).
+  if (params.tab && (track.viaSecret || track.visibility !== "PUBLIC")) notFound();
   // Hydrated into the client query: no loading flash. The input must match the client's.
   await api.comments.list
     .prefetch({ trackId: track.id, access: params.secret ? { secret: params.secret } : undefined })
@@ -119,6 +156,7 @@ export async function TrackPage(params: TrackPageParams) {
 
           <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
             <main className="min-w-0 space-y-9">
+              {params.tab ? <TrackTabContent tab={params.tab} track={track} /> : <>
               <section>
                 <h2 className="border-b border-zinc-800 pb-3 text-xs font-bold tracking-wide uppercase">
                   Details
@@ -197,6 +235,7 @@ export async function TrackPage(params: TrackPageParams) {
               </section>
 
               <CommentsSection track={track} />
+              </>}
             </main>
 
             <aside className="space-y-3">
@@ -229,36 +268,36 @@ export async function TrackPage(params: TrackPageParams) {
                     )}
                   </div>
                 </div>
-                <div className="mt-5">
-                  {!track.isOwner && <FollowButton userId={track.creator.id} initialFollowing={track.creator.followedByMe} />}
-                </div>
+                {!track.isOwner && (
+                  <div className="mt-5 flex flex-wrap items-center gap-2">
+                    <FollowButton userId={track.creator.id} initialFollowing={track.creator.followedByMe} />
+                    <MessageButton username={track.creator.username} />
+                  </div>
+                )}
               </section>
 
-              <RelatedTracks trackId={track.id} />
-
-              <section className="grid grid-cols-3 gap-2 text-center">
+              <section aria-label="Track stats" className="grid grid-cols-3 gap-2 text-center">
                 <div className="rounded-lg border border-zinc-800 bg-zinc-900/70 px-2 py-4">
                   <p className="text-xl font-bold">{track.playCount ?? 0}</p>
-                  <p className="mt-1 text-[10px] text-zinc-400 uppercase">
-                    <Play className="mr-1 inline h-3 w-3" />
-                    Plays
-                  </p>
+                  <p className="mt-1 text-[10px] text-zinc-400 uppercase"><Play className="mr-1 inline h-3 w-3" />Plays</p>
                 </div>
-                <div className="rounded-lg border border-zinc-800 bg-zinc-900/70 px-2 py-4">
-                  <p className="text-xl font-bold">{track.likeCount ?? 0}</p>
-                  <p className="mt-1 text-[10px] text-zinc-400 uppercase">
-                    <Heart className="mr-1 inline h-3 w-3" />
-                    Likes
-                  </p>
-                </div>
-                <div className="rounded-lg border border-zinc-800 bg-zinc-900/70 px-2 py-4">
-                  <p className="text-xl font-bold">{track.repostCount ?? 0}</p>
-                  <p className="mt-1 text-[10px] text-zinc-400 uppercase">
-                    <Repeat2 className="mr-1 inline h-3 w-3" />
-                    Reposts
-                  </p>
-                </div>
+                {([["likes", Heart, "Likes", track.likeCount], ["reposts", Repeat2, "Reposts", track.repostCount]] as const).map(([key, Icon, label, count]) => {
+                  const body = (
+                    <>
+                      <p className="text-xl font-bold">{count ?? 0}</p>
+                      <p className="mt-1 text-[10px] text-zinc-400 uppercase"><Icon className="mr-1 inline h-3 w-3" />{label}</p>
+                    </>
+                  );
+                  const open = track.visibility === "PUBLIC" && !track.viaSecret;
+                  return open ? (
+                    <Link key={key} href={`${track.permalink}/${key}`} aria-current={params.tab === key ? "page" : undefined} className={`rounded-lg border bg-zinc-900/70 px-2 py-4 transition hover:border-zinc-600 hover:bg-zinc-900 ${params.tab === key ? "border-orange-500/60" : "border-zinc-800"}`}>{body}</Link>
+                  ) : (
+                    <div key={key} className="rounded-lg border border-zinc-800 bg-zinc-900/70 px-2 py-4">{body}</div>
+                  );
+                })}
               </section>
+
+              {params.tab !== "related" ? <RelatedTracks trackId={track.id} /> : null}
             </aside>
           </div>
         </div>

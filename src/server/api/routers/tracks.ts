@@ -12,6 +12,7 @@ import { trackFieldsSchema } from "@/lib/track-fields";
 import { deleteTrack, replaceTrackAudio, resetTrackSecret, slugAvailability, trackDeleteImpact, updateTrack } from "@/server/modules/publishing/edit";
 import { RELEASE_TYPES, collectionPermalink } from "@/server/modules/collections/dto";
 import { resolveSlug, resolveUsername } from "@/server/modules/profiles/resolve";
+import { trackCollections, trackEngagers } from "@/server/modules/tracks/engagers";
 import { relatedTracks } from "@/server/modules/tracks/related";
 import { authorizeTrack } from "@/server/modules/tracks/authorize";
 import {
@@ -249,6 +250,16 @@ export const tracksRouter = createTRPCRouter({
   related: publicProcedure
     .input(z.object({ trackId: z.string().uuid(), limit: z.number().int().min(1).max(50).default(20) }))
     .query(({ input, ctx }) => relatedTracks(ctx.db, { trackId: input.trackId, viewerId: ctx.session?.user.id ?? null, limit: input.limit })),
+
+  /** Who liked or reposted a public track (track page tabs), 24 per page. */
+  engagers: publicProcedure
+    .input(z.object({ trackId: z.string().uuid(), kind: z.enum(["likes", "reposts"]), offset: z.number().int().min(0).max(5000).default(0) }))
+    .query(({ input, ctx }) => trackEngagers(ctx.db, { ...input, viewerId: ctx.session?.user.id ?? null })),
+
+  /** Public albums and playlists containing a public track. */
+  inCollections: publicProcedure
+    .input(z.object({ trackId: z.string().uuid() }))
+    .query(({ input, ctx }) => trackCollections(ctx.db, input)),
 
   /** Your own tracks (any visibility) for "add your tracks" pickers (ED-7). */
   mine: accountProcedure
