@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { PUBLIC_TITLES, TRACKS } from "./fixtures";
+import { signUp } from "./helpers";
 
 /** Titles of the track cards in the main content, in display order. */
 const cardTitles = (page: Page) => page.locator("article a[title]").allTextContents();
@@ -55,48 +56,58 @@ test.describe("home", () => {
 });
 
 test.describe("discover", () => {
-  test("lists public tracks, newest first by default", async ({ page }) => {
+  test("is the Home modules: trending, releases and fresh tracks, public tracks only", async ({ page }) => {
     await page.goto("/discover");
-    await expect(page.getByRole("heading", { name: "Discover" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Trending now" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Fresh tracks" })).toBeVisible();
     const titles = await cardTitles(page);
-    expect(titles.sort()).toEqual([...PUBLIC_TITLES].sort());
-    expect(titles).not.toContain(TRACKS.private.title);
-    expect(titles).not.toContain(TRACKS.scheduled.title);
+    expect(titles).toContain(TRACKS.public.title);
+    for (const hidden of [TRACKS.private.title, TRACKS.scheduled.title]) expect(titles).not.toContain(hidden);
+    expect(new Set(titles).size).toBeLessThanOrEqual(PUBLIC_TITLES.length);
   });
 
-  test("most played puts the track with the most plays first", async ({ page }) => {
-    await page.goto("/discover?sort=popular");
-    const titles = await cardTitles(page);
-    expect(titles[0]).toBe(TRACKS.public.title);
-    await expect(page.getByRole("link", { name: "Most played" })).toHaveAttribute("aria-current", "page");
+  test("visitors see the landing hero at / and no hero at /discover", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByRole("heading", { name: /Hear what's new from independent creators/ })).toBeVisible();
+    await page.getByRole("link", { name: "Start listening" }).click();
+    await expect(page).toHaveURL(/\/discover$/);
+    await expect(page.getByRole("heading", { name: /Hear what's new/ })).toHaveCount(0);
   });
 
-  test("genre chips only offer genres that have public tracks, and filter", async ({ page }) => {
-    await page.goto("/discover");
-    const genres = page.getByRole("navigation", { name: "Genres" });
-    await expect(genres.getByRole("link", { name: /Electronic/ })).toBeVisible();
-    await expect(genres.getByRole("link", { name: /Ambient/ })).toBeVisible();
-    // jazz exists only on a private track, world only on a scheduled one
-    await expect(genres.getByRole("link", { name: /Jazz/ })).toHaveCount(0);
-    await expect(genres.getByRole("link", { name: /World/ })).toHaveCount(0);
-
-    await genres.getByRole("link", { name: /Ambient/ }).click();
-    await expect(page).toHaveURL(/genre=ambient/);
-    await expect(page.getByRole("heading", { name: "Ambient" })).toBeVisible();
-    expect(await cardTitles(page)).toEqual([TRACKS.plays.title]);
+  test("a signed-in user opening / lands on /discover", async ({ browser, baseURL, playwright }) => {
+    const request = await playwright.request.newContext({ baseURL });
+    await signUp(request, baseURL!);
+    const context = await browser.newContext({ baseURL, storageState: await request.storageState() });
+    await request.dispose();
+    const page = await context.newPage();
+    await page.goto("/");
+    await expect(page).toHaveURL(/\/discover$/);
+    await expect(page.getByRole("heading", { name: "Discover", level: 1 })).toBeVisible();
+    await expect(page.getByRole("navigation").first().getByRole("link", { name: "Home", exact: true })).toHaveAttribute("href", "/discover");
+    await context.close();
   });
 
-  test("search finds tracks and creators and never reveals private titles", async ({ page }) => {
-    await page.goto("/discover?q=plays");
-    await expect(page.getByRole("heading", { name: "Results for “plays”" })).toBeVisible();
-    expect(await cardTitles(page)).toEqual([TRACKS.plays.title]);
+  test("sidebar: visitors get one sign-in box; signed-in users get their own boxes", async ({ page, browser, baseURL, playwright }) => {
+    await page.goto("/discover", { waitUntil: "networkidle" });
+    const aside = page.getByRole("complementary", { name: "Made for you" });
+    await expect(aside.getByText("Sign in to see personalised content made for you.")).toBeVisible();
+    await expect(aside.getByRole("link", { name: "Sign in" })).toBeVisible();
 
-    await page.goto("/discover?q=E2E%20Creator");
-    expect((await cardTitles(page)).length).toBe(PUBLIC_TITLES.length); // every public seeded track
-
-    await page.goto("/discover?q=private");
-    await expect(page.getByText("Nothing matches that")).toBeVisible();
-    expect(await cardTitles(page)).toEqual([]);
+    const request = await playwright.request.newContext({ baseURL });
+    await signUp(request, baseURL!);
+    const context = await browser.newContext({ baseURL, storageState: await request.storageState() });
+    await request.dispose();
+    const me = await context.newPage();
+    await me.goto("/discover", { waitUntil: "networkidle" });
+    const mine = me.getByRole("complementary", { name: "Made for you" });
+    await expect(mine.getByRole("region", { name: "Likes" }).getByRole("link", { name: "View all" })).toHaveAttribute("href", "/you/likes");
+    await expect(mine.getByRole("region", { name: "Listening history" }).getByRole("link", { name: "View all" })).toHaveAttribute("href", "/you/history");
+    const artists = mine.getByRole("region", { name: "Artists you should follow" });
+    await expect(artists.getByRole("link", { name: "E2E Creator" }).first()).toBeVisible();
+    await expect(artists.getByRole("link", { name: /followers/ }).first()).toHaveAttribute("href", /\/followers$/);
+    await artists.getByRole("button", { name: "Refresh list" }).click();
+    await expect(artists).toBeVisible();
+    await context.close();
   });
 
   test("the navbar search box opens the search page", async ({ page }) => {

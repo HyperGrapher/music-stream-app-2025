@@ -57,3 +57,13 @@ export async function clearHistory(db: PrismaClient, userId: string, now = clock
   await db.user.update({ where: { id: userId }, data: { historyClearedAt: now } });
   return { clearedAt: now };
 }
+
+/** The Discover sidebar's Likes box: how many public tracks you liked and the latest few. */
+export async function recentLikes(db: PrismaClient, userId: string, { limit = 3, now = clockNow() }: { limit?: number; now?: Date } = {}) {
+  const where = { userId, track: publicTrackWhere(now) };
+  const [total, rows] = await Promise.all([
+    db.trackLike.count({ where }),
+    db.trackLike.findMany({ where, orderBy: [{ createdAt: "desc" }, { trackId: "asc" }], take: limit, select: { track: { select: { ...trackDtoSelect, ...likedByMeSelect(userId) } } } }),
+  ]);
+  return { total, items: rows.map((row) => toTrackDto(row.track, { viewerId: userId })) };
+}

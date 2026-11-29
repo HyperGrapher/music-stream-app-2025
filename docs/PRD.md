@@ -142,7 +142,8 @@ Pretty permalinks are the canonical URLs. Every page has `<link rel="canonical">
 |---|---|---|
 | `/` | Signed out: landing. Signed in: **Home** (personalised modules) | — |
 | `/feed` | Following feed | required |
-| `/discover` | Discover: personalised + genre browsing | — |
+| `/` | Landing page for visitors; signed-in users are redirected to `/discover` | — |
+| `/discover` | Home for signed-in users (personalised modules + trending, releases, fresh tracks); also open to visitors without the personal rows | — |
 | `/charts` | Top 50 / New & Hot, by genre (`?genre=&kind=top|new`) | — |
 | `/tags/[tag]` | Tracks and collections with a tag | — |
 | `/search` | Search results (`?q=&type=all|tracks|people|albums|playlists` + filters) | — |
@@ -544,7 +545,7 @@ Dialog (desktop) / page (mobile), also at `/settings/profile`: avatar (crop UI, 
 
 ### 10.1 Home (P0) — `/`
 
-**Signed out (landing)**: hero with headline, Sign up / Sign in, search box, a "Trending now" carousel (top 12 by 7-day plays), "New releases" (latest public collections of release types), genre tiles (link to `/discover?genre=`), "Popular creators" row, footer. Cards play instantly.
+**Signed out (landing)**: hero with headline, Sign up / Sign in, search box, a "Trending now" carousel (top 12 by 7-day plays), "New releases" (latest public collections of release types), genre tiles (link to `/charts?genre=`), "Popular creators" row, footer. Cards play instantly.
 
 **Signed in (Home)** modules, in order, each a horizontal carousel of cards (12 items, arrows on desktop, swipe on mobile), each hidden when empty:
 
