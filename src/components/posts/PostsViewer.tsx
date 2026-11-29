@@ -61,6 +61,27 @@ function TrackLike({ item }: { item: Extract<Item, { kind: "track" }> }) {
   return <ActionButton pressed={like.liked} label={like.liked ? "Unlike" : "Like"} onClick={like.toggle}><Heart className={cn("h-4 w-4", like.liked && "fill-current")} />{like.count}</ActionButton>;
 }
 
+/** Like, repost and add-to-playlist of one post (display: contents, so the buttons lay out in the parent row). */
+function PostActions({ item }: { item: Item }) {
+  return (
+    <div className="contents">
+      {item.kind === "track" ? <TrackLike item={item} /> : <CollectionLike item={item} />}
+      <RepostButton
+        kind={item.kind}
+        id={item.kind === "track" ? item.track.id : item.collection.id}
+        ownerId={item.kind === "track" ? item.track.creatorId : item.collection.ownerId}
+        initialReposted={item.kind === "track" ? item.track.repostedByMe : item.collection.repostedByMe}
+        initialCount={item.kind === "track" ? (item.track.repostCount ?? 0) : item.collection.repostCount}
+        variant="pill"
+        className={buttonClass}
+      />
+      {item.kind === "track" ? (
+        <button type="button" onClick={() => useDialogs.getState().openAddToPlaylist(item.track)} className={buttonClass}><ListPlus className="h-4 w-4" /> Add to playlist</button>
+      ) : null}
+    </div>
+  );
+}
+
 /**
  * Full-screen "New tracks" viewer: artists you follow on the left, their posts and reposts as a slider on the right.
  * It has its own audio element, so the global player is only paused (never replaced) and its bar is hidden meanwhile.
@@ -240,20 +261,8 @@ function Viewer({ artists, startId }: { artists: PostArtist[]; startId: string }
 
         <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
           <button type="button" onClick={() => setPaused((p) => !p)} aria-label={paused ? "Play" : "Pause"} className={buttonClass}>{paused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}</button>
-          {item.kind === "track" ? <TrackLike key={item.id} item={item} /> : <CollectionLike key={item.id} item={item} />}
-          <RepostButton
-            key={item.id}
-            kind={item.kind}
-            id={item.kind === "track" ? item.track.id : item.collection.id}
-            ownerId={item.kind === "track" ? item.track.creatorId : item.collection.ownerId}
-            initialReposted={item.kind === "track" ? item.track.repostedByMe : item.collection.repostedByMe}
-            initialCount={item.kind === "track" ? (item.track.repostCount ?? 0) : item.collection.repostCount}
-            variant="pill"
-            className={buttonClass}
-          />
-          {item.kind === "track" ? (
-            <button type="button" onClick={() => useDialogs.getState().openAddToPlaylist(item.track)} className={buttonClass}><ListPlus className="h-4 w-4" /> Add to playlist</button>
-          ) : null}
+          {/* One keyed wrapper per post: its like/repost state is rebuilt for each post and the previous post's buttons go away with it. */}
+          <PostActions key={item.id} item={item} />
         </div>
       </section>
     </div>
