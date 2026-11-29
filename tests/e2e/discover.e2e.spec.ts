@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { CREATOR, PUBLIC_TITLES, TRACKS } from "./fixtures";
-import { db, signUp, uniqueEmail } from "./helpers";
+import { db, signUp, sineWav, uniqueEmail } from "./helpers";
 
 /** Titles of the track cards in the main content, in display order. */
 const cardTitles = (page: Page) => page.locator("article a[title]").allTextContents();
@@ -122,6 +122,9 @@ test.describe("discover", () => {
     const second = await db.activity.create({ data: { actorId: CREATOR.id, type: "TRACK_POSTED", trackId: TRACKS.likes.id } });
     try {
       const page = await context.newPage();
+      // The seeded tracks have no audio in storage and the viewer skips a track that cannot play, which in a fast
+      // run walks through every post and closes it. Serve real (silent-ish) audio so the test controls navigation.
+      await page.route("**/api/tracks/*/stream*", (route) => route.fulfill({ status: 200, contentType: "audio/wav", body: sineWav(20) }));
       // Hold the request back to measure the box while it shows its skeleton, then compare with the loaded box.
       await page.route("**/api/trpc/feed.posts*", async (route) => {
         await new Promise((resolve) => setTimeout(resolve, 1500));
