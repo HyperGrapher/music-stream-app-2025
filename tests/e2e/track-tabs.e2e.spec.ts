@@ -95,6 +95,7 @@ test("track tabs: likes and reposts list people with followers and a PRO badge; 
   // albums: the album track lists its album; playlists and related have their own routes
   await page.goto(`/${CREATOR.username}/${ALBUM_TRACK.slug}/albums`);
   await expect(page.getByRole("link", { name: new RegExp(ALBUM.title) }).first()).toBeVisible();
+  await expect(page.getByTestId("collection-item").first().getByTestId("collection-track").first()).toBeVisible();
   await page.goto(`/${CREATOR.username}/${ALBUM_TRACK.slug}/sets`);
   await expect(page.getByText("not in any public playlist")).toBeVisible();
   await page.goto(`${TRACK.path}/related`);

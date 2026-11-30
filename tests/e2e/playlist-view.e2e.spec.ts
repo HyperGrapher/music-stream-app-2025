@@ -43,6 +43,10 @@ test("listing: a playlist shows its first five tracks, View N tracks, hover acti
   await second.hover();
   await expect(second.getByRole("button", { name: "Share track" })).toBeVisible(); // same actions as the playing row
   await expect(second.getByRole("button", { name: "Copy track link" })).toBeVisible();
+  // hover affects only the hovered row
+  const first = item.getByTestId("collection-track").first();
+  await expect(first.getByRole("button", { name: "Share track" })).toBeHidden();
+  await expect(first.getByTitle("Plays")).toBeVisible();
 
   // playing from the artwork: the title turns orange and the row swaps its count for the actions
   await second.getByRole("button", { name: "Play Pl Two" }).click();

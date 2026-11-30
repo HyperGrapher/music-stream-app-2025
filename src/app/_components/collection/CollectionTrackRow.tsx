@@ -29,21 +29,21 @@ export const CollectionTrackRow = memo(function CollectionTrackRow({ track, inde
   })));
   const share = () => track.permalink && useDialogs.getState().openShare({ kind: "track", id: track.id, title: track.title, path: track.permalink, isPrivate: track.isPrivate, embeddable: track.embeddable, secret: new URLSearchParams(track.accessQuery).get("s") });
   return (
-    <li data-testid="collection-track" className={cn("group flex items-center gap-3 rounded-md px-2 py-1.5 transition-colors focus-within:bg-zinc-800/70 hover:bg-zinc-800/70", current && "bg-zinc-800/40")}>
+    <li data-testid="collection-track" className={cn("group/row flex items-center gap-3 rounded-md px-2 py-1.5 transition-colors focus-within:bg-zinc-800/70 hover:bg-zinc-800/70", current && "bg-zinc-800/40")}>
       <button type="button" onClick={() => onPlay(track)} aria-label={playing ? `Pause ${track.title}` : `Play ${track.title}`} className="relative h-10 w-10 shrink-0 overflow-hidden rounded bg-zinc-800">
         <img src={track.artworkUrl ?? "/placeholder-track.jpg"} alt="" loading="lazy" className="h-full w-full object-cover" />
-        <span className={cn("absolute inset-0 flex items-center justify-center bg-black/55 opacity-0 transition group-focus-within:opacity-100 group-hover:opacity-100", current && "opacity-100")}>
+        <span className={cn("absolute inset-0 flex items-center justify-center bg-black/55 opacity-0 transition group-focus-within/row:opacity-100 group-hover/row:opacity-100", current && "opacity-100")}>
           {playing ? <Pause className="h-4 w-4 fill-white text-white" /> : <Play className="h-4 w-4 fill-white text-white" />}
         </span>
       </button>
       <span className="w-7 shrink-0 text-right text-sm text-zinc-400 tabular-nums" aria-hidden>{index + 1} ·</span>
       <Link href={track.permalink ?? "#"} className={cn("min-w-0 flex-1 truncate text-sm font-semibold", current ? "text-orange-500" : "text-zinc-100 hover:text-orange-400")}>{track.title}</Link>
       <div className="shrink-0">
-        <span className={cn("inline-flex items-center gap-1 text-xs text-zinc-400 group-focus-within:hidden group-hover:hidden group-has-[[data-state=open]]:hidden", current && "hidden")} title="Plays">
+        <span className={cn("inline-flex items-center gap-1 text-xs text-zinc-400 group-focus-within/row:hidden group-hover/row:hidden group-has-[[data-state=open]]/row:hidden", current && "hidden")} title="Plays">
           <Play className="h-3 w-3 fill-current" aria-hidden /> {formatCount(track.playCount ?? 0)}
           <span className="sr-only"> plays</span>
         </span>
-        <div className={cn("items-center gap-0.5", current ? "flex" : "hidden group-focus-within:flex group-hover:flex group-has-[[data-state=open]]:flex")}>
+        <div className={cn("items-center gap-0.5", current ? "flex" : "hidden group-focus-within/row:flex group-hover/row:flex group-has-[[data-state=open]]/row:flex")}>
           <LikeButton trackId={track.id} creatorId={track.userId} access={track.accessQuery} isPrivate={track.isPrivate} initialLiked={track.likedByMe} initialCount={track.likeCount ?? 0} variant="pill" className={iconButton} />
           <RepostButton kind="track" id={track.id} ownerId={track.userId} isPrivate={track.isPrivate} initialReposted={track.repostedByMe} initialCount={track.repostCount ?? 0} variant="pill" className={iconButton} />
           <button type="button" aria-label="Share track" className={iconButton} onClick={share}><Share2 className="h-3.5 w-3.5" /></button>

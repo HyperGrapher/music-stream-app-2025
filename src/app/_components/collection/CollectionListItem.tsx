@@ -40,13 +40,13 @@ export const CollectionListItem = memo(function CollectionListItem({ collection,
   };
 
   return (
-    <article className="group border-b border-zinc-800/80 py-5 first:pt-0" data-testid="collection-item">
+    <article className="group/item border-b border-zinc-800/80 py-5 first:pt-0" data-testid="collection-item">
       {reposter && (
         <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-zinc-400"><Repeat2 className="h-3.5 w-3.5" /> {reposter} reposted</p>
       )}
       <div className="flex gap-4 lg:gap-5">
         <Link href={collection.permalink} className="relative h-32 w-32 shrink-0 self-start overflow-hidden rounded-sm bg-zinc-900 lg:h-40 lg:w-40">
-          <img src={collection.artworkUrl ?? "/placeholder-track.jpg"} srcSet={collection.artworkSrcSet ?? undefined} sizes={ARTWORK_SIZES.listItem} alt={`${collection.title} artwork`} loading="lazy" className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.02]" />
+          <img src={collection.artworkUrl ?? "/placeholder-track.jpg"} srcSet={collection.artworkSrcSet ?? undefined} sizes={ARTWORK_SIZES.listItem} alt={`${collection.title} artwork`} loading="lazy" className="h-full w-full object-cover transition duration-300 group-hover/item:scale-[1.02]" />
         </Link>
 
         <div className="min-w-0 flex-1">

@@ -1,7 +1,8 @@
 import type { Prisma, PrismaClient } from "@/generated/prisma/client";
 import { now as clockNow } from "@/server/clock";
 import { collectionDtoSelect, RELEASE_TYPES, toCollectionDto } from "@/server/modules/collections/dto";
-import { userAvatarUrl } from "@/server/modules/tracks/dto";
+import { attachPreviews } from "@/server/modules/collections/preview";
+import { type toTrackDto, userAvatarUrl } from "@/server/modules/tracks/dto";
 import { publicCollectionWhere, publicTrackWhere } from "@/server/modules/visibility";
 
 export const ENGAGERS_PAGE = 24;
@@ -50,7 +51,9 @@ export async function trackEngagers(
 }
 
 /** Public albums/EPs/singles and playlists that contain the track. */
-export async function trackCollections(db: PrismaClient, { trackId, now = clockNow() }: { trackId: string; now?: Date }) {
+const noPreview = <T,>(item: T) => ({ ...item, previewTracks: [] as ReturnType<typeof toTrackDto>[], likedByMe: false, repostedByMe: false });
+
+export async function trackCollections(db: PrismaClient, { trackId, viewerId = null, withPreviews = false, now = clockNow() }: { trackId: string; viewerId?: string | null; withPreviews?: boolean; now?: Date }) {
   const rows = await db.collectionTrack.findMany({
     where: { trackId, track: publicTrackWhere(now), collection: publicCollectionWhere() },
     orderBy: [{ collection: { publishedAt: "desc" } }, { collectionId: "asc" }],
@@ -58,10 +61,11 @@ export async function trackCollections(db: PrismaClient, { trackId, now = clockN
     select: { collection: { select: collectionDtoSelect } },
   });
   const all = rows.map((row) => ({ ...toCollectionDto(row.collection), ownerName: row.collection.owner.name, ownerUsername: row.collection.owner.username }));
-  return {
-    albums: all.filter((c) => (RELEASE_TYPES as readonly string[]).includes(c.type)),
-    sets: all.filter((c) => c.type === "PLAYLIST"),
-  };
+  const albums = all.filter((c) => (RELEASE_TYPES as readonly string[]).includes(c.type));
+  const sets = all.filter((c) => c.type === "PLAYLIST");
+  if (!withPreviews) return { albums: albums.map(noPreview), sets: sets.map(noPreview) };
+  const [a, p] = await Promise.all([attachPreviews(db, viewerId, albums, now), attachPreviews(db, viewerId, sets, now)]);
+  return { albums: a, sets: p };
 }
 
 /** People who liked or reposted a public collection (same rules as for tracks, minus the per-track stats switch). */
