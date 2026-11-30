@@ -10,7 +10,7 @@ import { OwnerCard } from "@/app/_components/OwnerCard";
 import { InPlaylists } from "@/app/_components/InPlaylists";
 import { RelatedTracks } from "@/app/_components/RelatedTracks";
 import { TrackDetails } from "@/app/_components/TrackDetails";
-import { CollectionCard } from "@/app/_components/CollectionCard";
+import { CollectionListItem } from "@/app/_components/collection/CollectionListItem";
 import { EngagerGrid } from "@/app/_components/track-tabs/EngagerGrid";
 import { TRACK_TABS, TrackTabs, type TrackTab } from "@/app/_components/track-tabs/TrackTabs";
 import { TrackGrid } from "@/app/_components/TrackGrid";
@@ -78,7 +78,7 @@ function Detail({ label, value }: { label: string; value: string }) {
 async function TrackTabContent({ tab, track }: { tab: TrackTab; track: Extract<Awaited<ReturnType<typeof loadTrack>>, { status: "ok" }>["track"] }) {
   const base = track.permalink;
   const [collections, related] = await Promise.all([
-    api.tracks.inCollections({ trackId: track.id }).catch(() => ({ albums: [], sets: [] })),
+    api.tracks.inCollections({ trackId: track.id, previews: tab === "albums" || tab === "sets" }).catch(() => ({ albums: [], sets: [] })),
     tab === "related" ? api.tracks.related({ trackId: track.id, limit: 24 }).catch(() => []) : Promise.resolve([]),
   ]);
   const people = tab === "likes" || tab === "reposts" ? await api.tracks.engagers({ trackId: track.id, kind: tab }).catch(() => ({ items: [], nextOffset: null, hidden: false })) : null;
@@ -91,8 +91,8 @@ async function TrackTabContent({ tab, track }: { tab: TrackTab; track: Extract<A
           (tab === "albums" ? collections.albums : collections.sets).length === 0 ? (
             <p className="rounded border border-dashed border-zinc-800 px-6 py-16 text-center text-sm text-zinc-400">{tab === "albums" ? "This track is not part of any public album yet." : "This track is not in any public playlist yet."}</p>
           ) : (
-            <ul className="grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 xl:grid-cols-4">
-              {(tab === "albums" ? collections.albums : collections.sets).map((collection) => <li key={collection.id}><CollectionCard collection={collection} /></li>)}
+            <ul>
+              {(tab === "albums" ? collections.albums : collections.sets).map((collection) => <li key={collection.id}><CollectionListItem collection={collection} previewTracks={collection.previewTracks} /></li>)}
             </ul>
           )
         ) : null}

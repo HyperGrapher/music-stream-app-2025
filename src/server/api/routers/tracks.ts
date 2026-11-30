@@ -258,8 +258,8 @@ export const tracksRouter = createTRPCRouter({
 
   /** Public albums and playlists containing a public track. */
   inCollections: publicProcedure
-    .input(z.object({ trackId: z.string().uuid() }))
-    .query(({ input, ctx }) => trackCollections(ctx.db, input)),
+    .input(z.object({ trackId: z.string().uuid(), previews: z.boolean().optional() }))
+    .query(({ input, ctx }) => trackCollections(ctx.db, { trackId: input.trackId, withPreviews: input.previews, viewerId: ctx.session?.user.id ?? null })),
 
   /** Your own tracks (any visibility) for "add your tracks" pickers (ED-7). */
   mine: accountProcedure
