@@ -34,7 +34,7 @@ export function HistoryList() {
         {(history.data ?? []).map((entry) => (
           <div key={entry.track.id}>
             <p className="pt-3 text-xs text-zinc-400">Played {formatDistanceToNowStrict(new Date(entry.playedAt), { addSuffix: true })}</p>
-            <WaveformTrackItem track={entry.track} playlist={tracks} context={{ name: "Listening history", source: "HISTORY" }} compact />
+            <WaveformTrackItem track={entry.track} playlist={tracks} context={{ name: "Listening history", source: "HISTORY" }} />
           </div>
         ))}
       </div>

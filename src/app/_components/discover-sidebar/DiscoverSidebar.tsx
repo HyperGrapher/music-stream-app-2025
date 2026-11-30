@@ -11,7 +11,7 @@ import { LikesBox, HistoryBox, NewTracksBox, SuggestedArtistsBox } from "./boxes
 export async function DiscoverSidebar() {
   const user = await getSessionUser();
   return (
-    <aside aria-label="Made for you" className="hidden w-80 shrink-0 space-y-4 pt-8 lg:block">
+    <aside aria-label="Made for you" className="no-scrollbar hidden w-[21rem] shrink-0 self-start space-y-4 overflow-y-auto px-3 py-8 lg:sticky lg:top-0 lg:-mx-3 lg:block lg:max-h-screen lg:pb-28">
       {user ? (
         <>
           <NewTracksBox />

@@ -12,6 +12,7 @@ import { ARTWORK_SIZES } from "@/lib/artwork";
 import { genreLabel } from "@/lib/genres";
 import { usePlayerStore } from "@/store/player";
 
+import { iconActionButton } from "@/app/_components/action-buttons";
 import { CollectionActionBar, barButton } from "./CollectionActionBar";
 import { CollectionWaveform } from "./CollectionWaveform";
 import { collectionMeta, type ListedCollection, type ListedTrack, TYPE_LABEL } from "./types";
@@ -84,7 +85,7 @@ export function CollectionHero({ collection, tracks, editHref }: { collection: L
             ><Shuffle className="h-3.5 w-3.5" /></button>
             {editHref && <Link href={editHref} className={barButton} aria-label="Edit"><Pencil className="h-3.5 w-3.5" /> Edit</Link>}
             {user?.id !== collection.ownerId && (
-              <button type="button" aria-label="Report" className={barButton} onClick={() => startReport(!!user, { targetType: "COLLECTION", targetId: collection.id, label: collection.title })}><Flag className="h-3.5 w-3.5" /></button>
+              <button type="button" aria-label="Report" className={iconActionButton} onClick={() => startReport(!!user, { targetType: "COLLECTION", targetId: collection.id, label: collection.title })}><Flag className="h-3.5 w-3.5" /></button>
             )}
           </div>
         </div>

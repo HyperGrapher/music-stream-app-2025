@@ -107,8 +107,8 @@ export const ARTWORK_SIZES = {
   hero: "(min-width: 768px) 320px, calc(100vw - 48px)",
   /** Track grid card: 2/3/4/6 columns inside a 1240 px page. */
   card: "(min-width: 1280px) 200px, (min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw",
-  /** Waveform list row: h-32 (h-28 compact), h-40 from lg. */
-  listItem: "(min-width: 1024px) 160px, 128px",
+  /** Waveform list row: h-32, h-36 from sm, h-44 from lg. */
+  listItem: "(min-width: 1024px) 176px, (min-width: 640px) 144px, 128px",
   /** Blurred backdrop behind the track page hero: the smallest rendition is plenty. */
   backdrop: "96px",
 } as const;

@@ -58,7 +58,7 @@ export function NewTracksBox() {
       ) : (
         <div className="group/slider relative">
           <button type="button" aria-label="Previous artists" onClick={() => slide(-1)} className={`${arrow} -left-3`}><ChevronLeft className="h-4 w-4" /></button>
-          <ul ref={scroller} className="no-scrollbar flex gap-3 overflow-x-auto scroll-smooth pt-1 pb-1" onScroll={(event) => {
+          <ul ref={scroller} className="no-scrollbar flex gap-3 overflow-x-auto scroll-smooth px-1 pt-1 pb-1" onScroll={(event) => {
             const el = event.currentTarget;
             if (posts.hasNextPage && !posts.isFetchingNextPage && el.scrollLeft + el.clientWidth * 1.5 >= el.scrollWidth) void posts.fetchNextPage();
           }}>
@@ -154,10 +154,10 @@ export function SuggestedArtistsBox() {
             <li key={artist.id} className="flex items-center gap-3">
               <Link href={`/${artist.username}`} aria-label={artist.name} className="h-10 w-10 shrink-0 rounded-full bg-zinc-800" style={avatarStyle(artist.image)} />
               <div className="min-w-0 flex-1">
-                <Link href={`/${artist.username}`} className="block truncate text-sm font-semibold hover:text-orange-400">{artist.name}</Link>
-                <p className="flex gap-3 text-[11px] text-zinc-400">
-                  <Link href={`/${artist.username}/followers`} className="hover:text-white">{count(artist.followerCount)} followers</Link>
-                  <Link href={`/${artist.username}/tracks`} className="hover:text-white">{count(artist.trackCount)} tracks</Link>
+                <Link href={`/${artist.username}`} className="block truncate py-0.5 text-sm font-semibold leading-5 hover:text-orange-400">{artist.name}</Link>
+                <p className="flex gap-3 text-[11px] leading-6 text-zinc-400">
+                  <Link href={`/${artist.username}/followers`} className="inline-block leading-6 hover:text-white">{count(artist.followerCount)} followers</Link>
+                  <Link href={`/${artist.username}/tracks`} className="inline-block leading-6 hover:text-white">{count(artist.trackCount)} tracks</Link>
                 </p>
               </div>
               <FollowButton userId={artist.id} initialFollowing={false} size="sm" />

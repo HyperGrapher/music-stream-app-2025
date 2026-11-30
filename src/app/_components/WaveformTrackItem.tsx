@@ -17,17 +17,18 @@ import { usePlayerStore, type ContextMeta } from "@/store/player";
 import { useDialogs } from "@/store/dialogs";
 import { TrackMenu, copyText, absoluteUrl } from "@/components/player/TrackMenu";
 import type { PlayerTrack as Track } from "@/types/player-track";
+import { actionButton, iconActionButton } from "./action-buttons";
 import { LikeButton } from "./LikeButton";
 import { RepostButton } from "./RepostButton";
 import WaveformVisualizer from "./WaveformVisualizer";
 import { ARTWORK_SIZES } from "@/lib/artwork";
 import { genreLabel } from "@/lib/genres";
+import { formatCount } from "@/lib/utils";
 
 interface WaveformTrackItemProps {
   track: Track & {
     user?: { name: string; username?: string; image?: string | null };
   };
-  compact?: boolean;
   playlist?: Track[];
   /** Where the list comes from: names the queue and credits plays (collection page, profile, ...). */
   context?: ContextMeta;
@@ -44,12 +45,11 @@ function Equaliser() {
   );
 }
 
-const actionClass =
-  "inline-flex h-8 items-center gap-1.5 rounded border border-zinc-700 bg-zinc-900 px-2.5 text-xs font-semibold text-zinc-300 transition hover:border-zinc-500 hover:text-white";
+const actionClass = actionButton;
+const iconActionClass = iconActionButton;
 
 export const WaveformTrackItem = memo(function WaveformTrackItem({
   track,
-  compact = false,
   playlist,
   context,
 }: WaveformTrackItemProps) {
@@ -94,14 +94,14 @@ export const WaveformTrackItem = memo(function WaveformTrackItem({
   );
 
   const artistName = track.user?.name ?? "Unknown artist";
-  const artworkSize = compact ? "h-28 w-28" : "h-32 w-32 lg:h-40 lg:w-40";
+  const artworkSize = "h-32 w-32 sm:h-36 sm:w-36 lg:h-44 lg:w-44";
 
   return (
-    <article className="group border-b border-zinc-800/80 py-5 first:pt-0">
+    <article className="group/item border-b border-zinc-800/80 py-5 first:pt-0">
       <div className="flex gap-4 lg:gap-5">
         <Link
           href={track.permalink ?? "#"}
-          className={`${artworkSize} relative shrink-0 overflow-hidden rounded-sm bg-zinc-900`}
+          className={`${artworkSize} relative shrink-0 self-start overflow-hidden rounded bg-zinc-900`}
         >
           <img
             src={track.artworkUrl ?? "/placeholder-track.jpg"}
@@ -109,7 +109,7 @@ export const WaveformTrackItem = memo(function WaveformTrackItem({
             sizes={ARTWORK_SIZES.listItem}
             alt={`${track.title} artwork`}
             loading="lazy"
-            className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.02]"
+            className="h-full w-full object-cover transition duration-300 group-hover/item:scale-[1.02]"
           />
         </Link>
 
@@ -168,7 +168,7 @@ export const WaveformTrackItem = memo(function WaveformTrackItem({
               duration={track.duration}
               currentTime={currentTime}
               onSeek={handleSeek}
-              height={compact ? 58 : 72}
+              height={72}
               variant="list"
               isLoading={isLoading}
             />
@@ -179,7 +179,7 @@ export const WaveformTrackItem = memo(function WaveformTrackItem({
             )}
           </div>
 
-          <div className="mt-3 no-scrollbar flex items-center gap-2 overflow-x-auto pb-1">
+          <div className="mt-3 flex flex-wrap items-center gap-2">
             <LikeButton
               trackId={track.id}
               creatorId={track.userId}
@@ -193,7 +193,7 @@ export const WaveformTrackItem = memo(function WaveformTrackItem({
             <RepostButton kind="track" id={track.id} ownerId={track.userId} isPrivate={track.isPrivate} initialReposted={track.repostedByMe} initialCount={track.repostCount ?? 0} variant="pill" className={actionClass} />
             <button
               type="button"
-              className={actionClass}
+              className={iconActionClass}
               aria-label="Share track"
               onClick={() => track.permalink && useDialogs.getState().openShare({ kind: "track", id: track.id, title: track.title, path: track.permalink, isPrivate: track.isPrivate, embeddable: track.embeddable, secret: new URLSearchParams(track.accessQuery).get("s"), atSeconds: isCurrentTrack ? currentTime : 0 })}
             >
@@ -201,19 +201,19 @@ export const WaveformTrackItem = memo(function WaveformTrackItem({
             </button>
             <button
               type="button"
-              className={actionClass}
+              className={iconActionClass}
               aria-label="Copy track link"
               onClick={() => track.permalink && copyText(absoluteUrl(track.permalink))}
             >
               <Link2 className="h-3.5 w-3.5" />
             </button>
-            <TrackMenu track={track} className="h-8 w-8 rounded border border-zinc-700 bg-zinc-900" />
-            <div className="ml-auto hidden items-center gap-3 text-xs text-zinc-400 md:flex">
+            <TrackMenu track={track} className={iconActionButton} />
+            <div className="ml-auto flex items-center gap-4 text-xs text-zinc-400 tabular-nums">
               <span className="inline-flex items-center gap-1">
-                <Play className="h-3 w-3 fill-current" /> {track.playCount ?? 0}
+                <Play className="h-3.5 w-3.5 fill-current" aria-hidden /> {formatCount(track.playCount ?? 0)}<span className="sr-only"> plays</span>
               </span>
               <span className="inline-flex items-center gap-1">
-                <MessageCircle className="h-3 w-3" /> {track.commentCount ?? 0}
+                <MessageCircle className="h-3.5 w-3.5" aria-hidden /> {formatCount(track.commentCount ?? 0)}<span className="sr-only"> comments</span>
               </span>
             </div>
           </div>
