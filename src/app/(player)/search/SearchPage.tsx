@@ -134,7 +134,7 @@ export function SearchPage({ q, tab, filters }: { q: string; tab: Tab; filters: 
       {tab === "all" && !everythingEmpty && top && (
         <section className="mt-6" aria-label="Top result">
           <h2 className="mb-2 text-sm font-bold tracking-wide text-zinc-400 uppercase">Top result</h2>
-          {"person" in top ? <ul><PersonCard person={top.person} /></ul> : <WaveformTrackItem track={top.track} playlist={queue} context={{ name: `Search: ${q}`, source: "SEARCH" }} compact />}
+          {"person" in top ? <ul><PersonCard person={top.person} /></ul> : <WaveformTrackItem track={top.track} playlist={queue} context={{ name: `Search: ${q}`, source: "SEARCH" }} />}
         </section>
       )}
 
@@ -147,7 +147,7 @@ export function SearchPage({ q, tab, filters }: { q: string; tab: Tab; filters: 
 
       {(tab === "all" || tab === "tracks") && tracks.items.length > 0 && (
         <section className="mt-8"><div className="mb-3 flex justify-between"><h2 className="text-lg font-bold">Tracks</h2>{tab === "all" && <button className="text-sm text-orange-400" onClick={() => go({ tab: "tracks" })}>See all</button>}</div>
-          {(tab === "all" ? tracks.items.slice(0, 5) : tracks.items).map((track) => <WaveformTrackItem key={track.id} track={track} playlist={queue} context={{ name: `Search: ${q}`, source: "SEARCH" }} compact />)}
+          {(tab === "all" ? tracks.items.slice(0, 5) : tracks.items).map((track) => <WaveformTrackItem key={track.id} track={track} playlist={queue} context={{ name: `Search: ${q}`, source: "SEARCH" }} />)}
           {tab === "tracks" && more("Load more", tracks.next, tracks.loadMore)}
         </section>
       )}

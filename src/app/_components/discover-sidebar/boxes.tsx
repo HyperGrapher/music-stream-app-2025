@@ -58,7 +58,7 @@ export function NewTracksBox() {
       ) : (
         <div className="group/slider relative">
           <button type="button" aria-label="Previous artists" onClick={() => slide(-1)} className={`${arrow} -left-3`}><ChevronLeft className="h-4 w-4" /></button>
-          <ul ref={scroller} className="no-scrollbar flex gap-3 overflow-x-auto scroll-smooth pt-1 pb-1" onScroll={(event) => {
+          <ul ref={scroller} className="no-scrollbar flex gap-3 overflow-x-auto scroll-smooth px-1 pt-1 pb-1" onScroll={(event) => {
             const el = event.currentTarget;
             if (posts.hasNextPage && !posts.isFetchingNextPage && el.scrollLeft + el.clientWidth * 1.5 >= el.scrollWidth) void posts.fetchNextPage();
           }}>

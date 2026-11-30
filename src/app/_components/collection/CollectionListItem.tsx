@@ -45,7 +45,7 @@ export const CollectionListItem = memo(function CollectionListItem({ collection,
         <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-zinc-400"><Repeat2 className="h-3.5 w-3.5" /> {reposter} reposted</p>
       )}
       <div className="flex gap-4 lg:gap-5">
-        <Link href={collection.permalink} className="relative h-32 w-32 shrink-0 self-start overflow-hidden rounded-sm bg-zinc-900 lg:h-40 lg:w-40">
+        <Link href={collection.permalink} className="relative h-32 w-32 shrink-0 self-start overflow-hidden rounded bg-zinc-900 sm:h-36 sm:w-36 lg:h-44 lg:w-44">
           <img src={collection.artworkUrl ?? "/placeholder-track.jpg"} srcSet={collection.artworkSrcSet ?? undefined} sizes={ARTWORK_SIZES.listItem} alt={`${collection.title} artwork`} loading="lazy" className="h-full w-full object-cover transition duration-300 group-hover/item:scale-[1.02]" />
         </Link>
 

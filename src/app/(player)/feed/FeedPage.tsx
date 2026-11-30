@@ -39,7 +39,7 @@ export function FeedPage({ empty }: { empty: ReactNode }) {
   const newCount = newer.data ?? 0;
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-8 text-white">
+    <div className="py-8 text-white">
       <h1 className="text-2xl font-bold">Your feed</h1>
       <div role="tablist" className="mt-4 flex flex-wrap gap-2">
         {TABS.map(([value, label]) => (
@@ -70,7 +70,7 @@ export function FeedPage({ empty }: { empty: ReactNode }) {
             </p>
             {item.caption ? <p className="mb-2 rounded-lg bg-zinc-900 px-3 py-2 text-sm text-zinc-200" data-testid="repost-caption">&ldquo;{item.caption}&rdquo;</p> : null}
             {item.track ? (
-              <WaveformTrackItem track={item.track} playlist={playable} context={{ name: "Your feed", source: "FEED" }} compact />
+              <WaveformTrackItem track={item.track} playlist={playable} context={{ name: "Your feed", source: "FEED" }} />
             ) : item.collection ? (
               <CollectionListItem collection={item.collection} previewTracks={item.collection.previewTracks} />
             ) : null}
