@@ -41,12 +41,26 @@ describe("New tracks: sidebar list and viewer", () => {
     assert.deepEqual(second.artists.map((a) => [a.id, a.recent]), [[stale, false]]);
     assert.equal(second.nextOffset, null);
 
-    // Viewer: every artist with something in the last 7 days, all of it; the stale one only when it was clicked.
+    // Viewer: exactly the people the sidebar lists, in the same order: with fewer than 10 recent artists the older ones follow.
     const viewer = await viewerPosts(db, me);
-    assert.deepEqual(viewer.artists.map((a) => [a.id, a.items.length]), [[fresh, 3], [fresh2, 1]]);
-    const fromStale = await viewerPosts(db, me, { startId: stale });
-    assert.deepEqual(fromStale.artists.map((a) => [a.id, a.recent, a.items.length]), [[fresh, true, 3], [fresh2, true, 1], [stale, false, 3]]);
-    assert.deepEqual(fromStale.artists[2]!.items.map((i) => i.track.title), ["stale 1", "stale 2", "stale 3"], "newest first");
+    assert.deepEqual(viewer.artists.map((a) => [a.id, a.recent, a.items.length]), [[fresh, true, 3], [fresh2, true, 1], [stale, false, 3]]);
+    assert.deepEqual(viewer.artists[2]!.items.map((i) => i.track.title), ["stale 1", "stale 2", "stale 3"], "newest first");
+  });
+
+  it("with 10 or more recent artists only they are listed, in the sidebar and in the viewer", async () => {
+    const me = await createUser("posts-many-me");
+    const recent = await Promise.all(Array.from({ length: 10 }, (_, n) => createUser(`posts-many-${n}`)));
+    const old = await createUser("posts-many-old");
+    for (const [n, artist] of [...recent, old].entries()) {
+      await db.follow.create({ data: { followerId: me, followingId: artist } });
+      const track = await createTrack(artist, { title: `many ${n}` });
+      await post(artist, track.id, artist === old ? 30 : 0.1 + n / 100);
+    }
+    const listed = await listPostArtists(db, me, { limit: 50 });
+    const viewer = await viewerPosts(db, me);
+    assert.equal(listed.artists.length, 10);
+    assert.ok(listed.artists.every((a) => a.recent));
+    assert.deepEqual(viewer.artists.map((a) => a.id), listed.artists.map((a) => a.id));
   });
 
   it("counts a post and its repost once, and hides what is no longer public", async () => {

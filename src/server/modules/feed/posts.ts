@@ -10,6 +10,8 @@ const RECENT_CAP = 20;
 const FALLBACK_CAP = 3;
 /** At most this many artists in the viewer (a sanity bound; people rarely follow this many active posters). */
 const VIEWER_ARTIST_CAP = 50;
+/** Below this many recent artists, that many older ones are added to the list. */
+const MIN_LISTED = 10;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 const authorSelect = { id: true, name: true, username: true, image: true, avatarAsset: { select: { id: true, publicUrl: true, imageWidths: true } } } as const;
@@ -17,8 +19,8 @@ const authorSelect = { id: true, name: true, username: true, image: true, avatar
 /**
  * "New tracks": what the people you follow posted or reposted, grouped by artist. Two reads:
  * - `listPostArtists`: only avatar, name and whether they posted in the last 7 days, paged (the sidebar slider).
- * - `viewerPosts`: the full-screen viewer; every artist who posted in the last 7 days (newest first) with all of it,
- *   plus the artist that was clicked when they have nothing recent (their latest 3).
+ * - `viewerPosts`: the full-screen viewer; the same artists, each with their posts (all of the last 7 days, or the
+ *   latest 3 for those with nothing recent).
  */
 type TrackDto = ReturnType<typeof toTrackDto>;
 export type PostItem = { id: string; at: Date; verb: "posted" | "reposted" } & (
@@ -36,7 +38,12 @@ async function activeGroups(db: PrismaClient, viewerId: string, now: Date) {
   };
   const groups = await db.activity.groupBy({ by: ["actorId"], where, _max: { createdAt: true }, orderBy: [{ _max: { createdAt: "desc" } }, { actorId: "asc" }] });
   const since = new Date(now.getTime() - POSTS_WINDOW_DAYS * DAY_MS);
-  return { where, since, groups: groups.map((g) => ({ actorId: g.actorId, recent: (g._max.createdAt ?? new Date(0)) >= since })) };
+  const all = groups.map((g) => ({ actorId: g.actorId, recent: (g._max.createdAt ?? new Date(0)) >= since }));
+  // One list for the sidebar and the viewer: everyone who posted in the last 7 days; when that is fewer than 10, the
+  // 10 most recent others follow, so neither is ever empty (and both always show the same people in the same order).
+  const recent = all.filter((g) => g.recent).slice(0, VIEWER_ARTIST_CAP);
+  const listed = recent.length >= MIN_LISTED ? recent : [...recent, ...all.filter((g) => !g.recent).slice(0, MIN_LISTED)];
+  return { where, since, groups: listed };
 }
 
 /** The sidebar slider: avatar and name only, `limit` artists per page, paged by `offset`. */
@@ -60,13 +67,10 @@ export async function listPostArtists(
   };
 }
 
-/** The viewer's data: all artists with posts in the last 7 days, plus `startId` when it is not one of them. */
-export async function viewerPosts(db: PrismaClient, viewerId: string, { startId, now = clockNow() }: { startId?: string; now?: Date } = {}) {
+/** The viewer's data: exactly the artists the sidebar lists (see `activeGroups`), each with their posts. */
+export async function viewerPosts(db: PrismaClient, viewerId: string, { now = clockNow() }: { now?: Date } = {}) {
   const { where, since, groups } = await activeGroups(db, viewerId, now);
-  const chosen = groups.filter((g) => g.recent).slice(0, VIEWER_ARTIST_CAP);
-  const start = startId ? groups.find((g) => g.actorId === startId) : undefined;
-  if (start && !chosen.some((g) => g.actorId === start.actorId)) chosen.push(start);
-  return { artists: await postsFor(db, viewerId, chosen, { where, since, now }) };
+  return { artists: await postsFor(db, viewerId, groups, { where, since, now }) };
 }
 
 async function postsFor(

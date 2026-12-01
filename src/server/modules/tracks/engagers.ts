@@ -86,9 +86,12 @@ export async function collectionEngagers(
       ? await db.collectionLike.findMany({ where: { collectionId, user: userWhere }, orderBy: [{ createdAt: "desc" }, { userId: "asc" }], skip: offset, take, select: { user: { select: userSelect } } })
       : await db.collectionRepost.findMany({ where: { collectionId, user: userWhere }, orderBy: [{ createdAt: "desc" }, { userId: "asc" }], skip: offset, take, select: { user: { select: userSelect } } });
   const users = rows.slice(0, ENGAGERS_PAGE).map((row) => row.user);
+  const mine = viewerId && users.length
+    ? new Set((await db.follow.findMany({ where: { followerId: viewerId, followingId: { in: users.map((u) => u.id) } }, select: { followingId: true } })).map((f) => f.followingId))
+    : new Set<string>();
   return {
     hidden: false,
-    items: users.map((user) => ({ id: user.id, name: user.name, username: user.username, image: userAvatarUrl(user), pro: user.plan === "PRO", followerCount: user.followerCount, trackCount: user.publicTrackCount, followedByMe: false })),
+    items: users.map((user) => ({ id: user.id, name: user.name, username: user.username, image: userAvatarUrl(user), pro: user.plan === "PRO", followerCount: user.followerCount, trackCount: user.publicTrackCount, followedByMe: mine.has(user.id) })),
     nextOffset: rows.length > ENGAGERS_PAGE ? offset + ENGAGERS_PAGE : null,
   };
 }

@@ -16,10 +16,8 @@ export const feedRouter = createTRPCRouter({
     .input(z.object({ cursor: z.number().int().min(0).max(1000).default(0) }))
     .query(({ input, ctx }) => listPostArtists(ctx.db, ctx.session.user.id, { offset: input.cursor })),
 
-  /** The full-screen viewer: everyone who posted in the last 7 days with their posts, plus the clicked artist. */
-  postsViewer: protectedProcedure
-    .input(z.object({ startId: z.string().max(64).optional() }))
-    .query(({ input, ctx }) => viewerPosts(ctx.db, ctx.session.user.id, input)),
+  /** The full-screen viewer: the same artists as the sidebar list (see `listPostArtists`), each with their posts. */
+  postsViewer: protectedProcedure.query(({ ctx }) => viewerPosts(ctx.db, ctx.session.user.id)),
 
   /** Items newer than `since`, polled every 60 s while the page is visible. */
   newCount: protectedProcedure

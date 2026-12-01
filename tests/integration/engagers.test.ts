@@ -1,13 +1,29 @@
 import assert from "node:assert/strict";
 import { after, describe, it } from "node:test";
 
-import { trackCollections, trackEngagers } from "@/server/modules/tracks/engagers";
+import { collectionEngagers, trackCollections, trackEngagers } from "@/server/modules/tracks/engagers";
 
 import { cleanup, createCollection, createTrack, createUser, db } from "./helpers";
 
 after(async () => {
   await cleanup();
   await db.$disconnect();
+});
+
+describe("collectionEngagers", () => {
+  it("flags the people the viewer follows, like the track lists do", async () => {
+    const owner = await createUser("ceng-owner");
+    const viewer = await createUser("ceng-viewer");
+    const friend = await createUser("ceng-friend");
+    const stranger = await createUser("ceng-stranger");
+    const set = await createCollection(owner, { title: "Followed fans" });
+    await db.follow.create({ data: { followerId: viewer, followingId: friend } });
+    for (const id of [friend, stranger]) await db.collectionLike.create({ data: { userId: id, collectionId: set.id } });
+    const page = await collectionEngagers(db, { collectionId: set.id, kind: "likes", viewerId: viewer });
+    assert.deepEqual(Object.fromEntries(page.items.map((u) => [u.id, u.followedByMe])), { [friend]: true, [stranger]: false });
+    const visitor = await collectionEngagers(db, { collectionId: set.id, kind: "likes", viewerId: null });
+    assert.ok(visitor.items.every((u) => !u.followedByMe));
+  });
 });
 
 describe("trackEngagers (track page Likes / Reposts tabs)", () => {
