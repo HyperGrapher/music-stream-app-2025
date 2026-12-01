@@ -32,9 +32,9 @@ export function OwnerCard({ owner, isOwner }: { owner: Owner; isOwner: boolean }
         </div>
       </div>
       {!isOwner && (
-        <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
-          <FollowButton userId={owner.id} initialFollowing={owner.followedByMe} />
-          <MessageButton username={owner.username} />
+        <div className="mt-5 grid grid-cols-2 gap-2">
+          <FollowButton userId={owner.id} initialFollowing={owner.followedByMe} className="w-full" />
+          <MessageButton username={owner.username} className="w-full" />
         </div>
       )}
     </section>

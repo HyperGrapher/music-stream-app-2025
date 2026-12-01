@@ -2,19 +2,17 @@ import { create } from "zustand";
 
 import type { RouterOutputs } from "@/trpc/react";
 
-export type PostArtist = RouterOutputs["feed"]["posts"]["artists"][number];
+export type PostArtist = RouterOutputs["feed"]["postsViewer"]["artists"][number];
 
-/** The full-screen "New tracks" viewer: which artists it lists and which one it opens on. While open the global player bar is hidden. */
+/** The full-screen "New tracks" viewer: which artist it opens on (its data is fetched when it opens). While open the global player bar is hidden. */
 interface PostsViewerState {
-  artists: PostArtist[];
   startId: string | null;
-  open: (artists: PostArtist[], startId: string) => void;
+  open: (startId: string) => void;
   close: () => void;
 }
 
 export const usePostsViewer = create<PostsViewerState>((set) => ({
-  artists: [],
   startId: null,
-  open: (artists, startId) => set({ artists, startId }),
+  open: (startId) => set({ startId }),
   close: () => set({ startId: null }),
 }));

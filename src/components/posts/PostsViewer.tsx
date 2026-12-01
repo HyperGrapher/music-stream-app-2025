@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { RepostButton } from "@/app/_components/RepostButton";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useTrackLike } from "@/hooks/useTrackLike";
 import { useUser } from "@/hooks/useUser";
 import { friendlyError } from "@/lib/error-messages";
@@ -88,9 +89,31 @@ function PostActions({ item }: { item: Item }) {
  */
 export function PostsViewer() {
   const startId = usePostsViewer((s) => s.startId);
-  const artists = usePostsViewer((s) => s.artists);
-  if (!startId || artists.length === 0) return null;
+  const close = usePostsViewer((s) => s.close);
+  // Opened from the sidebar with only an id: the viewer fetches everyone who posted in the last 7 days itself.
+  const posts = api.feed.postsViewer.useQuery({ startId: startId ?? undefined }, { enabled: startId !== null, staleTime: 30_000, refetchOnWindowFocus: false });
+  const artists = posts.data?.artists ?? [];
+  useEffect(() => {
+    if (startId && posts.isSuccess && artists.length === 0) close(); // nothing to show any more
+  }, [artists.length, close, posts.isSuccess, startId]);
+  if (!startId) return null;
+  if (posts.isLoading) return <ViewerLoading onClose={close} />;
+  if (artists.length === 0) return null;
   return <Viewer key={startId} artists={artists} startId={startId} />;
+}
+
+function ViewerLoading({ onClose }: { onClose: () => void }) {
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => event.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+  return (
+    <div role="dialog" aria-modal="true" aria-label="New tracks from people you follow" data-posts-viewer className="fixed inset-0 z-[45] flex items-center justify-center bg-zinc-950 text-white">
+      <button type="button" aria-label="Close" onClick={onClose} className="absolute top-4 right-4 rounded-full p-2 hover:bg-zinc-800"><X className="h-6 w-6" /></button>
+      <div role="status" aria-label="Loading" className="space-y-4"><Skeleton className="mx-auto h-24 w-24 rounded-full" /><Skeleton className="mx-auto h-4 w-40" /></div>
+    </div>
+  );
 }
 
 function Viewer({ artists, startId }: { artists: PostArtist[]; startId: string }) {
