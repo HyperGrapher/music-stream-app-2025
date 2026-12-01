@@ -79,8 +79,9 @@ test("track tabs: likes and reposts list people with followers and a PRO badge; 
   await expect(pro.getByText("PRO", { exact: true })).toBeVisible();
   await expect(pro.getByText("1.2K followers").or(pro.getByText("1,234 followers"))).toBeVisible();
   await expect(list.getByRole("listitem").filter({ hasText: people[1]!.name }).getByText("PRO", { exact: true })).toHaveCount(0);
-  const avatar = pro.getByRole("link", { name: people[0]!.name }).first();
-  expect(Math.round((await avatar.boundingBox())!.width)).toBe(180);
+  // the same card as /you/following: avatar, name, counts and a Follow button
+  await expect(pro.getByRole("link", { name: people[0]!.name }).first()).toHaveAttribute("href", `/${people[0]!.username}`);
+  await expect(pro.getByRole("button", { name: "Follow" })).toBeVisible();
 
   await nav.getByRole("link", { name: /^Reposts/ }).click();
   await expect(page).toHaveURL(new RegExp(`${TRACK.path}/reposts$`));

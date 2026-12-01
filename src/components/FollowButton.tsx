@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useUser } from "@/hooks/useUser";
 import { friendlyError } from "@/lib/error-messages";
+import { cn } from "@/lib/utils";
 import { useAuthPrompt } from "@/store/authPrompt";
 import { api } from "@/trpc/react";
 
@@ -14,12 +15,15 @@ interface FollowButtonProps {
   userId: string;
   initialFollowing: boolean;
   size?: "sm" | "default";
+  /** Cards: once you follow, show only a check icon (the text takes too much room). Not following still says "Follow". */
+  compact?: boolean;
+  className?: string;
   /** Called with the target's new follower count after the server answered. */
   onChange?: (following: boolean, followerCount: number) => void;
 }
 
 /** Follow / Following toggle with optimistic update and rollback (FO-1). Hidden on your own profile. */
-export function FollowButton({ userId, initialFollowing, size = "default", onChange }: FollowButtonProps) {
+export function FollowButton({ userId, initialFollowing, size = "default", compact = false, className, onChange }: FollowButtonProps) {
   const { user } = useUser();
   const [following, setFollowing] = useState(initialFollowing);
   const mutation = api.engagement.setFollow.useMutation();
@@ -57,6 +61,8 @@ export function FollowButton({ userId, initialFollowing, size = "default", onCha
       type="button"
       size={size}
       aria-pressed={following}
+      aria-label={compact && following ? "Following" : undefined}
+      title={compact && following ? "Following (click to unfollow)" : undefined}
       variant={following ? "outline" : "default"}
       onClick={() => {
         if (!user) {
@@ -65,12 +71,16 @@ export function FollowButton({ userId, initialFollowing, size = "default", onCha
         }
         perform(!following);
       }}
-      className={following ? "border-zinc-600 bg-transparent text-white hover:bg-zinc-800" : "bg-white text-black hover:bg-zinc-200"}
+      className={cn(following ? "border-zinc-600 bg-transparent text-white hover:bg-zinc-800" : "bg-white text-black hover:bg-zinc-200", compact && following && "w-9 px-0", className)}
     >
       {following ? (
-        <>
-          <Check className="h-4 w-4" /> Following
-        </>
+        compact ? (
+          <Check className="h-4 w-4" />
+        ) : (
+          <>
+            <Check className="h-4 w-4" /> Following
+          </>
+        )
       ) : (
         <>
           <UserPlus className="h-4 w-4" /> Follow

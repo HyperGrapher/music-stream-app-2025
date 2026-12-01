@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
-import { DiscoverSidebar } from "@/app/_components/discover-sidebar/DiscoverSidebar";
+import { DiscoverSidebar, DiscoverSidebarSkeleton } from "@/app/_components/discover-sidebar/DiscoverSidebar";
 import { HomeFeed } from "@/app/_components/HomeFeed";
 
 export const metadata: Metadata = {
@@ -17,7 +17,7 @@ export default function DiscoverPage() {
         <div className="min-w-0 flex-1">
           <HomeFeed contained={false} />
         </div>
-        <Suspense>
+        <Suspense fallback={<DiscoverSidebarSkeleton />}>
           <DiscoverSidebar />
         </Suspense>
       </div>

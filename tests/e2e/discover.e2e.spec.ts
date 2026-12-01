@@ -126,7 +126,7 @@ test.describe("discover", () => {
       // run walks through every post and closes it. Serve real (silent-ish) audio so the test controls navigation.
       await page.route("**/api/tracks/*/stream*", (route) => route.fulfill({ status: 200, contentType: "audio/wav", body: sineWav(20) }));
       // Hold the request back to measure the box while it shows its skeleton, then compare with the loaded box.
-      await page.route("**/api/trpc/feed.posts*", async (route) => {
+      await page.route("**/api/trpc/feed.postArtists*", async (route) => {
         await new Promise((resolve) => setTimeout(resolve, 1500));
         await route.continue();
       });
@@ -137,7 +137,7 @@ test.describe("discover", () => {
       await expect(box.getByRole("status")).toHaveCount(0, { timeout: 10_000 });
       expect((await box.boundingBox())!.height, "no layout shift when the artists arrive").toBe(loadingHeight);
       await page.waitForLoadState("networkidle");
-      await box.getByRole("button", { name: /E2E Creator: \d+ new posts/ }).click();
+      await box.getByRole("button", { name: /E2E Creator: new posts/ }).click();
 
       const viewer = page.getByRole("dialog", { name: "New tracks from people you follow" });
       await expect(viewer.getByText(/posted a track/)).toBeVisible();

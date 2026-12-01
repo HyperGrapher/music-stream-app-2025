@@ -8,7 +8,7 @@ import { publicCollectionWhere, publicTrackWhere } from "@/server/modules/visibi
 export const ENGAGERS_PAGE = 24;
 
 const userSelect = {
-  id: true, name: true, username: true, image: true, plan: true, followerCount: true,
+  id: true, name: true, username: true, image: true, plan: true, followerCount: true, publicTrackCount: true,
   avatarAsset: { select: { id: true, publicUrl: true, imageWidths: true } },
 } as const satisfies Prisma.UserSelect;
 
@@ -45,7 +45,7 @@ export async function trackEngagers(
     : new Set<string>();
   return {
     hidden: false,
-    items: users.map((user) => ({ id: user.id, name: user.name, username: user.username, image: userAvatarUrl(user), pro: user.plan === "PRO", followerCount: user.followerCount, followedByMe: mine.has(user.id) })),
+    items: users.map((user) => ({ id: user.id, name: user.name, username: user.username, image: userAvatarUrl(user), pro: user.plan === "PRO", followerCount: user.followerCount, trackCount: user.publicTrackCount, followedByMe: mine.has(user.id) })),
     nextOffset: rows.length > ENGAGERS_PAGE ? offset + ENGAGERS_PAGE : null,
   };
 }
@@ -88,7 +88,7 @@ export async function collectionEngagers(
   const users = rows.slice(0, ENGAGERS_PAGE).map((row) => row.user);
   return {
     hidden: false,
-    items: users.map((user) => ({ id: user.id, name: user.name, username: user.username, image: userAvatarUrl(user), pro: user.plan === "PRO", followerCount: user.followerCount, followedByMe: false })),
+    items: users.map((user) => ({ id: user.id, name: user.name, username: user.username, image: userAvatarUrl(user), pro: user.plan === "PRO", followerCount: user.followerCount, trackCount: user.publicTrackCount, followedByMe: false })),
     nextOffset: rows.length > ENGAGERS_PAGE ? offset + ENGAGERS_PAGE : null,
   };
 }

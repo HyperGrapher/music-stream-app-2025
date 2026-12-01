@@ -8,14 +8,17 @@ export const POSTS_WINDOW_DAYS = 7;
 /** Items shown per artist: everything from the window (capped), or the latest few when nothing is recent. */
 const RECENT_CAP = 20;
 const FALLBACK_CAP = 3;
+/** At most this many artists in the viewer (a sanity bound; people rarely follow this many active posters). */
+const VIEWER_ARTIST_CAP = 50;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 const authorSelect = { id: true, name: true, username: true, image: true, avatarAsset: { select: { id: true, publicUrl: true, imageWidths: true } } } as const;
 
 /**
- * "New tracks" (Discover sidebar and its full-screen viewer): what the people you follow posted or reposted,
- * grouped by artist. Artists with something in the last 7 days come first (newest first), each with all of it;
- * the others follow with their latest 3 items. `artistLimit` artists per page, paged by `offset`.
+ * "New tracks": what the people you follow posted or reposted, grouped by artist. Two reads:
+ * - `listPostArtists`: only avatar, name and whether they posted in the last 7 days, paged (the sidebar slider).
+ * - `viewerPosts`: the full-screen viewer; every artist who posted in the last 7 days (newest first) with all of it,
+ *   plus the artist that was clicked when they have nothing recent (their latest 3).
  */
 type TrackDto = ReturnType<typeof toTrackDto>;
 export type PostItem = { id: string; at: Date; verb: "posted" | "reposted" } & (
@@ -23,27 +26,59 @@ export type PostItem = { id: string; at: Date; verb: "posted" | "reposted" } & (
   | { kind: "collection"; track: TrackDto; collection: ReturnType<typeof toCollectionDto> & { likedByMe: boolean; repostedByMe: boolean } }
 );
 
-export async function followedPosts(
-  db: PrismaClient,
-  viewerId: string,
-  { offset = 0, artistLimit = 5, now = clockNow() }: { offset?: number; artistLimit?: number; now?: Date } = {},
-) {
-  const since = new Date(now.getTime() - POSTS_WINDOW_DAYS * DAY_MS);
-  const base: Prisma.ActivityWhereInput = {
+/** Followed artists with something showable, newest activity first (one grouped query). */
+async function activeGroups(db: PrismaClient, viewerId: string, now: Date) {
+  const where: Prisma.ActivityWhereInput = {
     type: { in: ["TRACK_POSTED", "TRACK_REPOSTED", "COLLECTION_POSTED", "COLLECTION_REPOSTED"] },
     actor: { status: "ACTIVE", followers: { some: { followerId: viewerId } }, blockedBy: { none: { blockerId: viewerId } }, blocking: { none: { blockedId: viewerId } } },
     createdAt: { lte: now },
     OR: [{ track: publicTrackWhere(now) }, { collection: publicCollectionWhere() }],
   };
+  const groups = await db.activity.groupBy({ by: ["actorId"], where, _max: { createdAt: true }, orderBy: [{ _max: { createdAt: "desc" } }, { actorId: "asc" }] });
+  const since = new Date(now.getTime() - POSTS_WINDOW_DAYS * DAY_MS);
+  return { where, since, groups: groups.map((g) => ({ actorId: g.actorId, recent: (g._max.createdAt ?? new Date(0)) >= since })) };
+}
 
-  const groups = await db.activity.groupBy({ by: ["actorId"], where: base, _max: { createdAt: true }, orderBy: [{ _max: { createdAt: "desc" } }, { actorId: "asc" }] });
-  const page = groups.slice(offset, offset + artistLimit);
-  const nextOffset = offset + artistLimit < groups.length ? offset + artistLimit : null;
+/** The sidebar slider: avatar and name only, `limit` artists per page, paged by `offset`. */
+export async function listPostArtists(
+  db: PrismaClient,
+  viewerId: string,
+  { offset = 0, limit = 10, now = clockNow() }: { offset?: number; limit?: number; now?: Date } = {},
+) {
+  const { groups } = await activeGroups(db, viewerId, now);
+  const page = groups.slice(offset, offset + limit);
+  const nextOffset = offset + limit < groups.length ? offset + limit : null;
   if (page.length === 0) return { artists: [], nextOffset: null as number | null };
+  const users = await db.user.findMany({ where: { id: { in: page.map((g) => g.actorId) } }, select: authorSelect });
+  const byId = new Map(users.map((u) => [u.id, u]));
+  return {
+    nextOffset,
+    artists: page.flatMap((g) => {
+      const u = byId.get(g.actorId);
+      return u ? [{ id: u.id, name: u.name, username: u.username, image: userAvatarUrl(u), recent: g.recent }] : [];
+    }),
+  };
+}
 
+/** The viewer's data: all artists with posts in the last 7 days, plus `startId` when it is not one of them. */
+export async function viewerPosts(db: PrismaClient, viewerId: string, { startId, now = clockNow() }: { startId?: string; now?: Date } = {}) {
+  const { where, since, groups } = await activeGroups(db, viewerId, now);
+  const chosen = groups.filter((g) => g.recent).slice(0, VIEWER_ARTIST_CAP);
+  const start = startId ? groups.find((g) => g.actorId === startId) : undefined;
+  if (start && !chosen.some((g) => g.actorId === start.actorId)) chosen.push(start);
+  return { artists: await postsFor(db, viewerId, chosen, { where, since, now }) };
+}
+
+async function postsFor(
+  db: PrismaClient,
+  viewerId: string,
+  page: { actorId: string; recent: boolean }[],
+  { where: base, since, now }: { where: Prisma.ActivityWhereInput; since: Date; now: Date },
+) {
+  if (page.length === 0) return [];
   const artists = await Promise.all(
     page.map(async (group) => {
-      const recent = (group._max.createdAt ?? new Date(0)) >= since;
+      const recent = group.recent;
       const cap = recent ? RECENT_CAP : FALLBACK_CAP;
       const rows = await db.activity.findMany({
         where: { ...base, actorId: group.actorId, ...(recent ? { createdAt: { gte: since, lte: now } } : {}) },
@@ -84,9 +119,8 @@ export async function followedPosts(
   const likedSet = new Set(likes.map((l) => l.collectionId));
   const repostedSet = new Set(reposts.map((r) => r.collectionId));
 
-  return {
-    nextOffset,
-    artists: artists.map(({ actor, recent, rows }) => ({
+  return (
+    artists.map(({ actor, recent, rows }) => ({
       id: actor.id,
       name: actor.name,
       username: actor.username,
@@ -103,6 +137,6 @@ export async function followedPosts(
           collection: { ...toCollectionDto(row.collection), likedByMe: likedSet.has(row.collection.id), repostedByMe: repostedSet.has(row.collection.id) },
         }];
       }),
-    })).filter((artist) => artist.items.length > 0),
-  };
+    })).filter((artist) => artist.items.length > 0)
+  );
 }

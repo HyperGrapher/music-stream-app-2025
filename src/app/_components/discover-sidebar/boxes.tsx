@@ -32,11 +32,11 @@ function Artwork({ src, size, className = "" }: { src?: string | null; size: num
 const count = (n: number | undefined) => new Intl.NumberFormat("en", { notation: "compact" }).format(n ?? 0);
 
 /**
- * NEW TRACKS: the people you follow who posted or reposted something, as a slider of avatars (5 artists per page,
- * more load as you slide). Clicking one opens the full-screen viewer on that artist.
+ * NEW TRACKS: the people you follow who posted or reposted something, as a slider of avatars (only avatar and name,
+ * 10 per page, more load as you slide). Clicking one opens the full-screen viewer, which fetches the posts itself.
  */
 export function NewTracksBox() {
-  const posts = api.feed.posts.useInfiniteQuery({}, { getNextPageParam: (last) => last.nextOffset ?? undefined, staleTime: 60_000 });
+  const posts = api.feed.postArtists.useInfiniteQuery({}, { getNextPageParam: (last) => last.nextOffset ?? undefined, staleTime: 60_000 });
   const artists = useMemo(() => (posts.data?.pages ?? []).flatMap((page) => page.artists), [posts.data]);
   const scroller = useRef<HTMLUListElement>(null);
   const openViewer = usePostsViewer((s) => s.open);
@@ -64,7 +64,7 @@ export function NewTracksBox() {
           }}>
             {artists.map((artist) => (
               <li key={artist.id} className="w-16 shrink-0 text-center">
-                <button type="button" onClick={() => openViewer(artists, artist.id)} aria-label={`${artist.name}: ${artist.items.length} ${artist.recent ? "new" : "latest"} posts`} className="group block w-full">
+                <button type="button" onClick={() => openViewer(artist.id)} aria-label={`${artist.name}: ${artist.recent ? "new" : "latest"} posts`} className="group block w-full">
                   <span className={`mx-auto block h-16 w-16 rounded-full bg-zinc-700 ring-2 ring-offset-2 ring-offset-zinc-900 ${artist.recent ? "ring-orange-500" : "ring-zinc-700"}`} style={avatarStyle(artist.image)} />
                   <span className="mt-1.5 block h-4 truncate text-[11px] leading-4 text-zinc-300 group-hover:text-white">{artist.name}</span>
                 </button>
