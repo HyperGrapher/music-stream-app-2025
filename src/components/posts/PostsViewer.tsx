@@ -91,7 +91,7 @@ export function PostsViewer() {
   const startId = usePostsViewer((s) => s.startId);
   const close = usePostsViewer((s) => s.close);
   // Opened from the sidebar with only an id: the viewer fetches everyone who posted in the last 7 days itself.
-  const posts = api.feed.postsViewer.useQuery({ startId: startId ?? undefined }, { enabled: startId !== null, staleTime: 30_000, refetchOnWindowFocus: false });
+  const posts = api.feed.postsViewer.useQuery(undefined, { enabled: startId !== null, staleTime: 30_000, refetchOnWindowFocus: false });
   const artists = posts.data?.artists ?? [];
   useEffect(() => {
     if (startId && posts.isSuccess && artists.length === 0) close(); // nothing to show any more
