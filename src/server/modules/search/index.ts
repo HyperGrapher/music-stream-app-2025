@@ -47,20 +47,23 @@ async function trackIds(db: PrismaClient, q: string, filters: TrackFilters, now:
   const since = filters.added ? new Date(now.getTime() - ADDED_WINDOWS[filters.added]) : null;
   const licenses = filters.license ? [...LICENSE_USES[filters.license]] : null;
   const rows = await db.$queryRaw<{ id: string }[]>(Prisma.sql`
+    -- DB-04: candidates come from index-driven arms (FTS, trigram, matched creators) combined with UNION, then ranked.
+    -- A subquery arm inside one big OR would force a sequential scan of "track".
     WITH query AS (SELECT websearch_to_tsquery('simple', ${q}) AS tsq),
     matched_creators AS (
       SELECT u.id FROM "user" u
-      WHERE u.status = 'ACTIVE' AND (u."username" ILIKE ${like} OR similarity(u."name", ${q}) > 0.45 OR u."name" ILIKE ${like})
+      WHERE u.status = 'ACTIVE' AND (u."username" ILIKE ${like} OR (u."name" % ${q} AND similarity(u."name", ${q}) > 0.45) OR u."name" ILIKE ${like})
+      ORDER BY similarity(u."name", ${q}) DESC
       LIMIT 20
+    ),
+    cand AS (
+      SELECT t.id FROM "track" t, query WHERE ms_track_tsv(t."title", t."artistName", t."genre", t."tags", t."description") @@ query.tsq
+      UNION SELECT t.id FROM "track" t WHERE t."title" % ${q} OR t."title" ILIKE ${like}
+      UNION SELECT t.id FROM "track" t JOIN matched_creators mc ON t."creatorId" = mc.id
     )
-    SELECT t.id FROM "track" t, query
+    SELECT t.id FROM "track" t JOIN cand ON cand.id = t.id, query
     WHERE t."moderationState" = 'VISIBLE'
       AND (t.visibility = 'PUBLIC' OR (t.visibility = 'SCHEDULED' AND t."publishAt" <= ${now}))
-      AND (
-        ms_track_tsv(t."title", t."artistName", t."genre", t."tags", t."description") @@ query.tsq
-        OR t."title" % ${q} OR t."title" ILIKE ${like}
-        OR t."creatorId" IN (SELECT id FROM matched_creators)
-      )
       ${filters.genre ? Prisma.sql`AND t."genre" = ${filters.genre}` : Prisma.empty}
       ${range ? Prisma.sql`AND t."durationMs" >= ${range[0] * 1000} AND t."durationMs" < ${range[1] * 1000}` : Prisma.empty}
       ${since ? Prisma.sql`AND coalesce(t."publishedAt", t."createdAt") >= ${since}` : Prisma.empty}

@@ -46,14 +46,24 @@ export async function libraryCollections(
  */
 export async function listeningHistory(db: PrismaClient, userId: string, { limit = HISTORY_LIMIT, now = clockNow() }: { limit?: number; now?: Date } = {}) {
   const user = await db.user.findUniqueOrThrow({ where: { id: userId }, select: { historyClearedAt: true } });
-  const events = await db.playEvent.findMany({
+  // DB-03: `distinct` + `take` would load every play event; group in SQL so LIMIT applies (one row per track, newest play first).
+  const played = await db.playEvent.groupBy({
+    by: ["trackId"],
     where: { listenerId: userId, ...(user.historyClearedAt ? { createdAt: { gt: user.historyClearedAt } } : {}), track: publicTrackWhere(now) },
-    orderBy: [{ createdAt: "desc" }, { id: "asc" }],
-    distinct: ["trackId"],
+    _max: { createdAt: true },
+    orderBy: [{ _max: { createdAt: "desc" } }, { trackId: "asc" }],
     take: Math.min(limit, HISTORY_LIMIT),
-    select: { createdAt: true, track: { select: { ...trackDtoSelect, ...likedByMeSelect(userId) } } },
   });
-  return events.map((event) => ({ playedAt: event.createdAt, track: toTrackDto(event.track, { viewerId: userId }) }));
+  if (played.length === 0) return [];
+  const rows = await db.track.findMany({
+    where: { id: { in: played.map((p) => p.trackId) }, ...publicTrackWhere(now) },
+    select: { ...trackDtoSelect, ...likedByMeSelect(userId) },
+  });
+  const byId = new Map(rows.map((row) => [row.id, row]));
+  return played.flatMap((p) => {
+    const row = byId.get(p.trackId);
+    return row && p._max.createdAt ? [{ playedAt: p._max.createdAt, track: toTrackDto(row, { viewerId: userId }) }] : [];
+  });
 }
 
 export async function clearHistory(db: PrismaClient, userId: string, now = clockNow()) {

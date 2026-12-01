@@ -236,4 +236,17 @@ describe("library", () => {
     assert.equal((await api.history()).length, 0);
     assert.equal(await db.playEvent.count({ where: { trackId: track.id } }), 1, "events are kept for counts");
   });
+
+  it("history keeps one newest-first row per track however many plays there are (DB-03)", async () => {
+    const owner = await createUser("hist-owner");
+    const me = await createUser("hist-me");
+    const tracks = await Promise.all(Array.from({ length: 50 }, (_, n) => createTrack(owner, { title: `hist ${n}` })));
+    const base = Date.now() - 86_400_000;
+    // 2,000 events: track n is played 40 times, its newest play is at base + n minutes.
+    const data = tracks.flatMap((track, n) => Array.from({ length: 40 }, (_, k) => ({ trackId: track.id, listenerId: me, createdAt: new Date(base + n * 60_000 - k * 1000) })));
+    await db.playEvent.createMany({ data });
+    const history = await callerFor(me).library.history();
+    assert.equal(history.length, 50);
+    assert.deepEqual(history.map((h) => h.track.id), [...tracks].reverse().map((t) => t.id));
+  });
 });

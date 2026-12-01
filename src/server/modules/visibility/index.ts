@@ -1,6 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 
-import type { Prisma } from "@/generated/prisma/client";
+import { Prisma } from "@/generated/prisma/client";
 
 /**
  * The single place that decides who may see what (PRD 7.7 and 16.3). Every listing, search, feed
@@ -45,6 +45,17 @@ export function accessibleTrackWhere(
   return viewerId
     ? { OR: [publicTrackWhere(now), { creatorId: viewerId }] }
     : publicTrackWhere(now);
+}
+
+/**
+ * The same rule as `accessibleTrackWhere` as a SQL fragment, for raw queries (window functions, DISTINCT ON) that
+ * Prisma cannot express. `t` is the track alias, `u` its creator's "user" alias. Keep in step with `publicTrackWhere`.
+ */
+export function accessibleTrackSql(viewerId: string | null | undefined, now: Date, t = "t", u = "u"): Prisma.Sql {
+  const track = Prisma.raw(`"${t}"`);
+  const user = Prisma.raw(`"${u}"`);
+  const publicNow = Prisma.sql`(${track}."moderationState" = 'VISIBLE' AND ${user}."status" = 'ACTIVE' AND (${track}."visibility" = 'PUBLIC' OR (${track}."visibility" = 'SCHEDULED' AND ${track}."publishAt" <= ${now})))`;
+  return viewerId ? Prisma.sql`(${publicNow} OR ${track}."creatorId" = ${viewerId})` : publicNow;
 }
 
 export function publicCollectionWhere(): Prisma.CollectionWhereInput {

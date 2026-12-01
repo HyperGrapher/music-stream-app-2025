@@ -81,10 +81,11 @@ async function emailEnabled(db: PrismaClient, userId: string, types: Notificatio
  */
 export async function sendDailyDigests(db: PrismaClient, now = clockNow(), { deadline = Infinity, send = sendEmail }: { deadline?: number; send?: typeof sendEmail } = {}) {
   const since = new Date(now.getTime() - 24 * 3_600_000);
-  const recipients = await db.notification.findMany({
+  // DB-03: one row per recipient, LIMIT in SQL (partial index notification_digest_idx).
+  const recipients = await db.notification.groupBy({
+    by: ["recipientId"],
     where: { readAt: null, emailedAt: null, createdAt: { gte: since }, recipient: { emailFrequency: { not: "OFF" }, status: "ACTIVE" } },
-    distinct: ["recipientId"],
-    select: { recipientId: true },
+    orderBy: { recipientId: "asc" },
     take: 500,
   });
   let sent = 0;

@@ -6,6 +6,13 @@ Date: 2026-11-30. Commit: `7223fd3` (master, after the merge of `dev` #15). This
 
 **Already-known items are not repeated here.** That covers the documented deviations in `docs/REFACTOR.md`: per-instance chart and taste caches, offset paging in search, bulk edit not being one transaction, sorting comments in the browser, the player-bar Follow button that does not know the relationship, `plans.setPlan` as a demo, and no `loading.tsx` so that 404s stay real. A finding only touches one of these when the real impact is worse than the documentation says, and then it says so.
 
+## Progress (updated 2026-12-01)
+
+**Done on branch `dev`: all Critical and High findings** (DB-01, BUG-01, BUG-02, BUG-03, CACHE-01, OPS-01, SEC-01, DB-02, DB-03, DB-04, DB-05, OPS-02, A11Y-01). Each one is marked `✅` and has a "Status: DONE" line with what was done and what was not. **Not started: every Medium and Low finding** (sections 2.3 and 2.4) and Waves 2 to 4 of section 6 apart from the items above.
+
+Before you deploy: run `prisma migrate deploy` on Neon (migration `4_fk_and_hot_indexes`; the notification FK and `play_event` indexes are created without `CONCURRENTLY`). Reset and re-seed is also fine. Left for a later session: a query-count test for DB-05, `EXPLAIN` on 50k seeded tracks for DB-04, the e2e retry test for BUG-01.
+
+
 ---
 
 ## 1. Summary
@@ -73,7 +80,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
 
 ### 🔴 Critical
 
-### [DB-01] Account purge runs a full-database counter recount, which shrinks play counts and blocks writes
+### ✅ [DB-01] Account purge runs a full-database counter recount, which shrinks play counts and blocks writes
+- **Status: DONE (2026-12-01, branch `dev`).** Fixed. Targeted recount inside the purge transaction (`recountRows`); `recountCounters` never lowers play counts. Test: `accounts.test.ts` "never lowers play counts".
 - **Severity / Area / Effort:** Critical / C (data integrity) / M
 - **Evidence:**
   - `src/server/modules/accounts/deletion.ts:83`: `await recountCounters(db);`. This runs after every `purgeAccountContent`. Callers:
@@ -118,7 +126,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
 
 ### 🟠 High
 
-### [BUG-01] After a stream retry the player ignores every audio event (frozen bar, queue stops, no skip)
+### ✅ [BUG-01] After a stream retry the player ignores every audio event (frozen bar, queue stops, no skip)
+- **Status: DONE (2026-12-01, branch `dev`).** Fixed. `sameStreamSource` ignores the retry's `r` parameter. Test: `src/store/player.test.ts` (unit, the pure helper). Not done: the e2e that routes the first `/stream` request to a 500.
 - **Severity / Area / Effort:** High / A / S
 - **Evidence:**
   - `src/store/player.tsx:191-197`:
@@ -147,7 +156,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
 - **Depends on / conflicts with:** ARCH-01 (the player split). Do BUG-01 first.
 - **Files likely touched:** `src/store/player.tsx`, new `src/store/player.test.ts`
 
-### [BUG-02] Feed "Load more" skips activity
+### ✅ [BUG-02] Feed "Load more" skips activity
+- **Status: DONE (2026-12-01, branch `dev`).** Fixed. The page ends at the first row of target `limit + 1`; the cursor is the last used row. Test: `social.test.ts` "feed paging".
 - **Severity / Area / Effort:** High / A / M
 - **Evidence:** `src/server/modules/feed/index.ts`:
   - `RAW_PAGE = 60` (`:16`)
@@ -163,7 +173,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
 - **Depends on / conflicts with:** DB-06 (the feed query rewrite, Wave 2).
 - **Files likely touched:** `src/server/modules/feed/index.ts`, `tests/integration/social.test.ts`
 
-### [BUG-03] Notifications pagination skips whole groups and drops rows that share a timestamp
+### ✅ [BUG-03] Notifications pagination skips whole groups and drops rows that share a timestamp
+- **Status: DONE (2026-12-01, branch `dev`).** Fixed. Compound `(createdAt, id)` cursor, page cut at group `limit + 1`. `notifications.list` input is now `before: { createdAt, id }`. The older members of a group that continues past the cut are not shown again (the page de-duplicates by group key). Tests: `social.test.ts` "notification paging".
 - **Severity / Area / Effort:** High / A / M
 - **Evidence:** `src/server/modules/notifications/read.ts:80-92`:
   ```ts
@@ -191,7 +202,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
   - `src/components/notifications/*` (the cursor's type)
   - `tests/integration/social.test.ts`
 
-### [CACHE-01] Waveform is cached for a year as immutable, but its URL does not change when the audio is replaced
+### ✅ [CACHE-01] Waveform is cached for a year as immutable, but its URL does not change when the audio is replaced
+- **Status: DONE (2026-12-01, branch `dev`).** Fixed. The waveform URL carries `v=<audioAssetId>` (`trackUrls({ waveformKey })`). Tests: `access.test.ts`, `editing.test.ts`. The unused `waveformVersion` column is still in the schema (Wave 4 cleanup).
 - **Severity / Area / Effort:** High / D / S
 - **Evidence:**
   - `src/app/api/tracks/[trackId]/waveform/route.ts:76`: `"Cache-Control": cacheControlFor(access, 31536000)`. That becomes `public, max-age=31536000, immutable` for public tracks (`visibility/index.ts:258-262`).
@@ -213,7 +225,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
   - `src/server/api/routers/tracks.ts` (the `forEdit` line only)
   - `tests/integration/editing.test.ts`
 
-### [OPS-01] Daily cron: only one step respects the deadline, the order starves retention, and one throw skips the rest
+### ✅ [OPS-01] Daily cron: only one step respects the deadline, the order starves retention, and one throw skips the rest
+- **Status: DONE (2026-12-01, branch `dev`).** Fixed. Retention steps first, every step isolated (`-1` in the report on failure), one shared deadline (50 s), batched `play_event` delete, `purgeDeletedAccounts` split into "has content" and "past retention" (oldest first). Tests: `infrastructure.test.ts`, `accounts.test.ts`.
 - **Severity / Area / Effort:** High / D / M
 - **Evidence:**
   - `src/app/api/cron/daily/route.ts:11`: `maxDuration = 60`.
@@ -247,7 +260,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
   - `src/server/modules/accounts/deletion.ts` (`purgeDeletedAccounts` only)
   - `tests/integration/infrastructure.test.ts`
 
-### [SEC-01] tRPC failures are not logged in production, and raw internal error messages are shown to users
+### ✅ [SEC-01] tRPC failures are not logged in production, and raw internal error messages are shown to users
+- **Status: DONE (2026-12-01, branch `dev`).** Fixed. tRPC failures are always logged (no inputs); internal error messages are replaced in production; `friendlyError` never shows them. Test: `error-messages.test.ts`. Not done: an integration test through the fetch adapter (`createCaller` bypasses `errorFormatter`).
 - **Severity / Area / Effort:** High / B+F / S
 - **Evidence:**
   - `src/app/api/trpc/[trpc]/route.ts:24-31`: `onError: env.NODE_ENV === "development" ? (...) => console.error(...) : undefined`.
@@ -269,7 +283,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
   - `src/server/api/trpc.ts` (the `errorFormatter` only)
   - `src/lib/error-messages.ts` (+ test)
 
-### [DB-02] Foreign keys without indexes: every delete runs sequential scans of child tables
+### ✅ [DB-02] Foreign keys without indexes: every delete runs sequential scans of child tables
+- **Status: DONE (2026-12-01, branch `dev`).** Fixed. Migration `4_fk_and_hot_indexes` (plain `CREATE INDEX`, not `CONCURRENTLY`: the tables are small and the owner can reset the database). Also added the four other unindexed FKs the catalog query found (`spotlight_item` x2, `report.resolvedById`, `moderation_action.adminId`) and `notification (recipientId, actorId, type)` (DB-10). The catalog query now returns no rows; `migrate diff` shows no drift. `page_view (lastSeenAt)` is NOT dropped (DB-11 is Medium).
 - **Severity / Area / Effort:** High / C / M
 - **Evidence:**
   - FK constraints in `prisma/migrations/0_init/migration.sql`:
@@ -297,7 +312,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
 - **Depends on / conflicts with:** owns `prisma/schema.prisma` in Wave 2. DB-10, DB-11 and DB-13 go into the same migration.
 - **Files likely touched:** `prisma/schema.prisma`, `prisma/migrations/4_fk_and_hot_indexes/migration.sql`
 
-### [DB-03] `distinct` with `take` is applied in memory: history, digests and suggestions load every matching row
+### ✅ [DB-03] `distinct` with `take` is applied in memory: history, digests and suggestions load every matching row
+- **Status: DONE (2026-12-01, branch `dev`).** Fixed with Prisma `groupBy` (SQL `GROUP BY` + `LIMIT`) for history, digest recipients and suggestions. Test: `social.test.ts` "history keeps one newest-first row per track".
 - **Severity / Area / Effort:** High / C / M
 - **Evidence:**
   - Prisma 7.10 without `nativeDistinct` applies `distinct` in the client runtime. In `node_modules/@prisma/client/runtime/client.js`: `function Cd(e,t){if(t.distinct!==null){… e=Id(e,r)}`.
@@ -325,7 +341,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
   - `src/server/modules/accounts/suggestions.ts`
   - `tests/integration/social.test.ts` or `discover.test.ts`
 
-### [DB-04] Track search cannot use its indexes: the whole `track` and `user` tables are scanned on every keystroke
+### ✅ [DB-04] Track search cannot use its indexes: the whole `track` and `user` tables are scanned on every keystroke
+- **Status: DONE (2026-12-01, branch `dev`).** Fixed. Candidates from a `UNION` of index-driven arms. `EXPLAIN` (empty table, seq scans disabled) shows bitmap scans on `track_search_tsv_idx` and `track_title_trgm_idx`. Not verified on a seeded database with 50k tracks. `search.test.ts` and `discover.test.ts` pass unchanged.
 - **Severity / Area / Effort:** High / C / M
 - **Evidence:** `src/server/modules/search/index.ts:51-62`:
   ```sql
@@ -353,7 +370,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
 - **Depends on / conflicts with:** DB-09 (typo tolerance), same package.
 - **Files likely touched:** `src/server/modules/search/index.ts`, `tests/integration/search.test.ts`
 
-### [DB-05] Collection previews are N+1: about 8 queries per collection, all at once, against a 10-connection pool
+### ✅ [DB-05] Collection previews are N+1: about 8 queries per collection, all at once, against a 10-connection pool
+- **Status: DONE (2026-12-01, branch `dev`).** Fixed. `attachPreviews` = 1 ranked window query + 1 track query + 2 like/repost queries. New `accessibleTrackSql` in `modules/visibility`. The query count was not measured with a query log.
 - **Severity / Area / Effort:** High / C / M
 - **Evidence:**
   - `src/server/modules/collections/preview.ts:16-21`:
@@ -381,7 +399,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
   - `src/server/modules/collections/preview.ts`
   - `src/server/modules/visibility/index.ts` (add `publicTrackSql(now)` / `accessibleTrackSql(viewerId, now)`)
 
-### [OPS-02] The scheduled dependency bot can push major upgrades straight to master, which deploys and migrates production
+### ✅ [OPS-02] The scheduled dependency bot can push major upgrades straight to master, which deploys and migrates production
+- **Status: DONE (2026-12-01, branch `dev`).** Fixed. Scheduled runs pass `--no-major`; a manual run with "majors" ticked only opens a PR without auto-merge; `next`, `react`, `prisma`, `@prisma/client`, `@trpc/server`, `better-auth`, `zod`, `@tanstack/react-query` are in `ignoreMajor`.
 - **Severity / Area / Effort:** High / F / S
 - **Evidence:**
   - `.github/workflows/dependency-updates.yml`:
@@ -399,7 +418,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
 - **Depends on / conflicts with:** OPS-03 (same package).
 - **Files likely touched:** `.github/workflows/dependency-updates.yml`, `scripts/deps/config.json`
 
-### [A11Y-01] Player-bar seek and volume cannot be used from the keyboard or a screen reader
+### ✅ [A11Y-01] Player-bar seek and volume cannot be used from the keyboard or a screen reader
+- **Status: DONE (2026-12-01, branch `dev`).** Fixed. Seek and volume are focusable `role="slider"` elements with `aria-valuetext` and arrow/Page/Home/End keys; mute has `aria-label` and `aria-pressed`. E2E: `a11y.e2e.spec.ts` "seek and volume work from the keyboard" (volume keys; seek is checked for focus and value text only, because the seeded audio has no real duration).
 - **Severity / Area / Effort:** High / F / M
 - **Evidence:** `src/app/_components/GlobalPlaybackControls.tsx`:
   - `:226-247`: the clickable seek track is a `div onClick` with only `title="Seek"`. `role="slider"` sits on the *inner fill* div, whose width is `progressPercentage%`. It has no `tabIndex`, no `onKeyDown` and no `aria-valuetext`.
