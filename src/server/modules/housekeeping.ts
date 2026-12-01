@@ -4,9 +4,9 @@ import type { PrismaClient } from "@/generated/prisma/client";
 import { imageObjectKeys } from "@/lib/artwork";
 import { now as clockNow } from "@/server/clock";
 import { purgeDeletedAccounts } from "@/server/modules/accounts/deletion";
+import { pruneEmailBodies, type sendEmail } from "@/server/modules/email";
 import { sendDailyDigests } from "@/server/modules/notifications/email";
 import { pruneAnalytics } from "@/server/modules/analytics";
-import { pruneEmailBodies } from "@/server/modules/email";
 import { pruneRateLimitBuckets } from "@/server/modules/rate-limit";
 import { drainStorageDeletions, enqueueStorageDeletion } from "@/server/modules/storage/deletion";
 import { waveformStorageKey } from "@/server/modules/tracks/analysis";
@@ -75,35 +75,51 @@ export interface DailyReport {
   analytics: { ipsCleared: number; pageViewsDeleted: number };
 }
 
+/** Vercel's `maxDuration` for the cron route is 60 s; everything shares one deadline inside that. */
+export const CRON_BUDGET_MS = 50_000;
+const PLAY_EVENT_BATCH = 5000;
+
+/** Deletes old play events in batches until none are left or the deadline passes. */
+async function prunePlayEvents(db: PrismaClient, cutoff: Date, deadline: number) {
+  let total = 0;
+  while (Date.now() < deadline) {
+    const count = await db.$executeRaw`DELETE FROM "play_event" WHERE "id" IN (SELECT "id" FROM "play_event" WHERE "createdAt" < ${cutoff} LIMIT ${PLAY_EVENT_BATCH})`;
+    total += count;
+    if (count < PLAY_EVENT_BATCH) break;
+  }
+  return total;
+}
+
 /**
  * The one daily cron job (Vercel Hobby runs crons at most once per day, so nothing time-critical
- * lives here). Every task is idempotent and bounded; later milestones add account purges,
- * notification digests and chart snapshots to this list (PRD BG-1).
+ * lives here). Every task is idempotent and bounded (PRD BG-1). OPS-01: the cheap retention steps run first (the
+ * privacy promises: IPs cleared, buckets and old bodies removed), each step is isolated so one failure does not skip
+ * the rest, all steps share one deadline, and the slow, open-ended work (emails) runs last.
  */
 export async function runDailyHousekeeping(
   db: PrismaClient,
   r2: Pick<S3Client, "send">,
   at: Date = clockNow(),
+  options: { deadline?: number; sendEmail?: typeof sendEmail } = {},
 ): Promise<DailyReport> {
-  const deadline = Date.now() + 40_000;
-  const expiredAssets = await expireUnattachedAssets(db, at);
+  const deadline = options.deadline ?? Date.now() + CRON_BUDGET_MS;
+  const step = async <T>(name: string, fn: () => Promise<T>, failed: T): Promise<T> => {
+    try {
+      return await fn();
+    } catch (error) {
+      console.error(`[cron:daily] ${name} failed`, error);
+      return failed;
+    }
+  };
+  const analytics = await step("analytics", () => pruneAnalytics(db, at), { ipsCleared: -1, pageViewsDeleted: -1 });
+  const rateLimitBuckets = await step("rate-limit", () => pruneRateLimitBuckets(db, at), -1);
+  const usernameRedirects = await step("redirects", async () => (await db.usernameRedirect.deleteMany({ where: { createdAt: { lt: new Date(at.getTime() - 30 * DAY_MS) } } })).count, -1);
+  const emailBodies = await step("email-bodies", () => pruneEmailBodies(db, at), -1);
+  const expiredAssets = await step("expired-assets", () => expireUnattachedAssets(db, at), -1);
   // Before draining: purging a deleted account queues its R2 objects.
-  const accounts = await purgeDeletedAccounts(db, at);
-  const storage = await drainStorageDeletions(db, r2, { limit: 200, deadline });
-  const rateLimitBuckets = await pruneRateLimitBuckets(db, at);
-  const digests = await sendDailyDigests(db, at).catch((error: unknown) => {
-    console.error("[cron:daily] digests failed", error);
-    return -1;
-  });
-  const emailBodies = await pruneEmailBodies(db, at);
-  const playEvents = (
-    await db.playEvent.deleteMany({
-      where: { createdAt: { lt: new Date(at.getTime() - 396 * DAY_MS) } },
-    })
-  ).count;
-  const usernameRedirects = (
-    await db.usernameRedirect.deleteMany({ where: { createdAt: { lt: new Date(at.getTime() - 30 * DAY_MS) } } })
-  ).count;
-  const analytics = await pruneAnalytics(db, at);
+  const accounts = await step("accounts", () => purgeDeletedAccounts(db, at, { deadline }), { purged: -1, removed: -1 });
+  const storage = await step("storage", () => drainStorageDeletions(db, r2, { limit: 200, deadline }), { deleted: -1, failed: -1, remaining: -1 });
+  const playEvents = await step("play-events", () => prunePlayEvents(db, new Date(at.getTime() - 396 * DAY_MS), deadline), -1);
+  const digests = await step("digests", () => sendDailyDigests(db, at, { deadline, send: options.sendEmail }), -1);
   return { expiredAssets, storage, rateLimitBuckets, digests, emailBodies, playEvents, usernameRedirects, accounts, analytics };
 }

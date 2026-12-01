@@ -68,6 +68,29 @@ test("accessibility: player bar, Next up panel, menus and dialogs", async ({ pag
   await expectAccessible(page, "share dialog");
 });
 
+test("player bar: seek and volume work from the keyboard (A11Y-01)", async ({ page }) => {
+  await page.goto("/discover", { waitUntil: "networkidle" });
+  const card = page.locator("article", { hasText: TRACKS.public.title }).first();
+  await card.getByRole("button", { name: `Play ${TRACKS.public.title}` }).click();
+  const bar = page.locator("div.fixed.bottom-0");
+  await expect(bar.getByRole("link", { name: TRACKS.public.title })).toBeVisible();
+
+  const seek = bar.getByRole("slider", { name: "Seek" });
+  await seek.focus();
+  await expect(seek).toBeFocused();
+  await expect(seek).toHaveAttribute("aria-valuetext", /of/);
+
+  const volume = bar.getByRole("slider", { name: "Volume" });
+  await volume.focus();
+  await page.keyboard.press("End");
+  await expect(volume).toHaveAttribute("aria-valuenow", "100");
+  await page.keyboard.press("ArrowLeft");
+  await expect(volume).toHaveAttribute("aria-valuenow", "95");
+  await expect(volume).toHaveAttribute("aria-valuetext", "95%");
+  await expect(bar.getByRole("button", { name: /^(Mute|Unmute)$/ })).toHaveAttribute("aria-pressed", "false");
+  await expectAccessible(page, "player bar sliders");
+});
+
 test("accessibility: phone layout (tab bar, mini player)", async ({ browser, baseURL }) => {
   const context = await browser.newContext({ baseURL, viewport: { width: 390, height: 844 } });
   const page = await context.newPage();

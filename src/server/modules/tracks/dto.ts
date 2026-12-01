@@ -66,7 +66,7 @@ export const trackDtoSelect = {
   creator: creatorSelect,
   artworkAsset: imageAssetSelect,
   audioAsset: {
-    select: { mimeType: true, audioAnalysis: { select: { status: true, waveformVersion: true } } },
+    select: { id: true, mimeType: true, audioAnalysis: { select: { status: true } } },
   },
 } as const satisfies Prisma.TrackSelect;
 
@@ -93,7 +93,7 @@ export function toTrackDto(
   const { artworkAsset, audioAsset, creator, likes, reposts, ...track } = row;
   const mimeType = audioAsset.mimeType;
   const analysis = audioAsset.audioAnalysis;
-  const urls = trackUrls(track.id, { waveformVersion: analysis?.waveformVersion, access: options.access });
+  const urls = trackUrls(track.id, { waveformKey: audioAsset.id, access: options.access });
   const hideStats = !track.statsPublic && options.viewerId !== track.creatorId;
   const art = imageUrls(artworkAsset, urls.artworkFallbackUrl);
   return {

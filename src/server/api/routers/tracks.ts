@@ -12,6 +12,7 @@ import { trackFieldsSchema } from "@/lib/track-fields";
 import { deleteTrack, replaceTrackAudio, resetTrackSecret, slugAvailability, trackDeleteImpact, updateTrack } from "@/server/modules/publishing/edit";
 import { RELEASE_TYPES, collectionPermalink } from "@/server/modules/collections/dto";
 import { resolveSlug, resolveUsername } from "@/server/modules/profiles/resolve";
+import { trackUrls } from "@/server/modules/tracks/access";
 import { trackCollections, trackEngagers } from "@/server/modules/tracks/engagers";
 import { relatedTracks } from "@/server/modules/tracks/related";
 import { authorizeTrack } from "@/server/modules/tracks/authorize";
@@ -210,7 +211,7 @@ export const tracksRouter = createTRPCRouter({
       explicit: track.explicit, buyUrl: track.buyUrl, buyTitle: track.buyTitle, license: track.license, downloadable: track.downloadable,
       commentsEnabled: track.commentsEnabled, statsPublic: track.statsPublic, embeddable: track.embeddable, previewStartMs: track.previewStartMs,
       durationMs: track.durationMs, secretToken: track.secretToken, moderationState: track.moderationState,
-      artworkUrl: art.artworkUrl, artworkAssetId: track.artworkAssetId, waveformUrl: `/api/tracks/${track.id}/waveform`,
+      artworkUrl: art.artworkUrl, artworkAssetId: track.artworkAssetId, waveformUrl: trackUrls(track.id, { waveformKey: track.audioAssetId }).waveformUrl,
       collections: track.collectionEntries.map((e) => e.collection), plan: ctx.account.plan,
     };
   }),

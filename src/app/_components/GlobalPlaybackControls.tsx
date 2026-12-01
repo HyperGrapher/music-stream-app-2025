@@ -213,6 +213,16 @@ function ProgressBar() {
     }
   };
 
+  /** Arrow keys ±5 s, PageUp/PageDown ±10 % of the track, Home/End (A11Y-01). */
+  const handleSeekKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (duration <= 0) return;
+    const steps: Record<string, number> = { ArrowLeft: currentTime - 5, ArrowDown: currentTime - 5, ArrowRight: currentTime + 5, ArrowUp: currentTime + 5, PageDown: currentTime - duration * 0.1, PageUp: currentTime + duration * 0.1, Home: 0, End: duration };
+    const target = steps[e.key];
+    if (target === undefined) return;
+    e.preventDefault();
+    seek(Math.max(0, Math.min(duration, target)));
+  };
+
   const progressPercentage =
     duration > 0
       ? Math.max(0, Math.min(100, (currentTime / duration) * 100))
@@ -225,27 +235,31 @@ function ProgressBar() {
       </span>
       <div
         ref={progressBarRef}
-        className="flex-grow mx-2 h-1 bg-neutral-600 rounded-full cursor-pointer relative group"
+        className="group relative mx-2 flex h-6 flex-grow cursor-pointer items-center rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500"
         onClick={handleProgressChange}
+        onKeyDown={handleSeekKey}
+        role="slider"
+        tabIndex={0}
+        aria-label="Seek"
+        aria-valuemin={0}
+        aria-valuemax={Math.floor(duration)}
+        aria-valuenow={Math.floor(currentTime)}
+        aria-valuetext={`${formatDuration(currentTime)} of ${formatDuration(duration)}`}
         title="Seek"
       >
-        <div
-          className="absolute top-0 left-0 h-full bg-neutral-500 rounded-full"
-          style={{ width: `${duration > 0 ? Math.min(100, (bufferedEnd / duration) * 100) : 0}%` }}
-          aria-hidden
-        />
-        <div
-          className="absolute top-0 left-0 h-full bg-neutral-400 rounded-full group-hover:bg-green-500 transition-colors duration-100"
-          role="slider"
-          aria-label="Seek"
-          aria-valuemin={0}
-          aria-valuemax={Math.floor(duration)}
-          aria-valuenow={Math.floor(currentTime)}
-          style={{
-            width: `${progressPercentage}%`,
-          }}
-        >
-          <div className="absolute right-0 top-1/2 w-3 h-3 bg-white rounded-full -translate-y-1/2 translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity duration-100" />
+        <div className="relative h-1 w-full rounded-full bg-neutral-600">
+          <div
+            className="absolute top-0 left-0 h-full bg-neutral-500 rounded-full"
+            style={{ width: `${duration > 0 ? Math.min(100, (bufferedEnd / duration) * 100) : 0}%` }}
+            aria-hidden
+          />
+          <div
+            className="absolute top-0 left-0 h-full bg-neutral-400 rounded-full group-hover:bg-green-500 group-focus-visible:bg-orange-500 transition-colors duration-100"
+            style={{ width: `${progressPercentage}%` }}
+            aria-hidden
+          >
+            <div className="absolute right-0 top-1/2 w-3 h-3 bg-white rounded-full -translate-y-1/2 translate-x-1/2 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-100" />
+          </div>
         </div>
       </div>
       <span className="text-xs tabular-nums text-gray-400 w-10 text-left pl-2">
@@ -282,6 +296,14 @@ const Volume = memo(function Volume() {
     }
   };
 
+  const handleVolumeKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const steps: Record<string, number> = { ArrowLeft: volume - 0.05, ArrowDown: volume - 0.05, ArrowRight: volume + 0.05, ArrowUp: volume + 0.05, PageDown: volume - 0.1, PageUp: volume + 0.1, Home: 0, End: 1 };
+    const target = steps[e.key];
+    if (target === undefined) return;
+    e.preventDefault();
+    setVolume(Math.max(0, Math.min(1, Math.round(target * 100) / 100)));
+  };
+
   return (
     <div className="flex items-center space-x-2">
       <Button
@@ -290,6 +312,8 @@ const Volume = memo(function Volume() {
         className="h-8 w-8 text-gray-400 hover:text-white"
         onClick={toggleMute}
         disabled={!currentTrack}
+        aria-label={isMuted ? "Unmute" : "Mute"}
+        aria-pressed={isMuted}
         title={isMuted ? "Unmute" : "Mute"}
       >
         {isMuted || volume === 0 ? (
@@ -300,15 +324,26 @@ const Volume = memo(function Volume() {
       </Button>
       <div
         ref={volumeBarRef}
-        className="w-20 h-1 bg-neutral-600 rounded-full cursor-pointer relative group"
+        className="group relative flex h-6 w-20 cursor-pointer items-center rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500"
         onClick={handleVolumeChange}
+        onKeyDown={handleVolumeKey}
+        role="slider"
+        tabIndex={0}
+        aria-label="Volume"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.round(volume * 100)}
+        aria-valuetext={`${Math.round(volume * 100)}%`}
         title="Volume"
       >
-        <div
-          className="absolute top-0 left-0 h-full bg-neutral-400 rounded-full group-hover:bg-green-500 transition-colors duration-100"
-          style={{ width: `${volume * 100}%` }}
-        >
-          <div className="absolute right-0 top-1/2 w-3 h-3 bg-white rounded-full -translate-y-1/2 translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity duration-100" />
+        <div className="relative h-1 w-full rounded-full bg-neutral-600">
+          <div
+            className="absolute top-0 left-0 h-full bg-neutral-400 rounded-full group-hover:bg-green-500 group-focus-visible:bg-orange-500 transition-colors duration-100"
+            style={{ width: `${volume * 100}%` }}
+            aria-hidden
+          >
+            <div className="absolute right-0 top-1/2 w-3 h-3 bg-white rounded-full -translate-y-1/2 translate-x-1/2 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-100" />
+          </div>
         </div>
       </div>
     </div>

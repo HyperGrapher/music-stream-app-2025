@@ -168,6 +168,26 @@ describe("daily housekeeping (18.1)", () => {
     assert.equal(second.expiredAssets, 0);
   });
 
+  it("one failing step does not skip the others, and a shared deadline keeps slow email from starving the run (OPS-01)", async () => {
+    const recipients = await Promise.all([1, 2, 3, 4, 5].map((n) => createUser(`cron-rcpt${n}`)));
+    const actor = await createUser("cron-actor");
+    for (const recipient of recipients) await db.notification.create({ data: { recipientId: recipient, actorId: actor, type: "FOLLOW", groupKey: `f:${recipient}` } });
+    const { client } = fakeR2();
+
+    const failing = await runDailyHousekeeping(db, client, undefined, { sendEmail: () => Promise.reject(new Error("resend down")) });
+    assert.equal(failing.digests, -1);
+    assert.ok(failing.analytics.ipsCleared >= 0, "retention ran although the digests threw");
+
+    await db.notification.updateMany({ where: { recipientId: { in: recipients } }, data: { emailedAt: null } });
+    let sent = 0;
+    const slow = (async () => { sent++; await new Promise((resolve) => setTimeout(resolve, 200)); return {} as never; }) as unknown as typeof sendEmail;
+    const started = Date.now();
+    const limited = await runDailyHousekeeping(db, client, undefined, { deadline: started + 450, sendEmail: slow });
+    assert.ok(Date.now() - started < 1500, "returned near the deadline");
+    assert.ok(sent < 5 || limited.digests < 5, "not every recipient was handled once the deadline passed");
+    assert.ok(limited.playEvents >= 0 && limited.analytics.ipsCleared >= 0, "later steps (retention first) still ran");
+  });
+
   it("prunes stored email bodies after 7 days but keeps the audit row", async () => {
     const row = await db.emailMessage.create({
       data: { to: "old@example.test", template: "t", subject: "s", status: "LOGGED", bodyHtml: "<p>x</p>", createdAt: new Date(Date.now() - 8 * 86_400_000) },
@@ -198,7 +218,7 @@ describe("recountAll (16.4)", () => {
   it("repairs every counter and rebuilds daily stats from the rows", async () => {
     const owner = await createUser("infra-recount");
     const fan = await createUser("infra-recount-fan");
-    const track = await createTrack(owner, { title: "counted", playCount: 99, likeCount: 99 });
+    const track = await createTrack(owner, { title: "counted", playCount: 0, likeCount: 99 });
     const set = await createCollection(owner, { title: "set", trackIds: [track.id] });
     await db.trackLike.create({ data: { userId: fan, trackId: track.id } });
     await db.follow.create({ data: { followerId: fan, followingId: owner } });

@@ -6,7 +6,7 @@ import { useState } from "react";
 import { NotificationItems, type NotificationEntry } from "@/components/notifications/NotificationItems";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { api } from "@/trpc/react";
+import { api, type RouterOutputs } from "@/trpc/react";
 
 const TABS = [["all", "All"], ["likes", "Likes"], ["reposts", "Reposts"], ["comments", "Comments"], ["follows", "Follows"], ["mentions", "Mentions"]] as const;
 
@@ -15,7 +15,7 @@ export function NotificationsPage() {
   const utils = api.useUtils();
   const [filter, setFilter] = useState<(typeof TABS)[number][0]>("all");
   const [more, setMore] = useState<NotificationEntry[]>([]);
-  const [before, setBefore] = useState<Date | null | undefined>(undefined);
+  const [before, setBefore] = useState<RouterOutputs["notifications"]["list"]["nextBefore"] | undefined>(undefined);
   const first = api.notifications.list.useQuery({ filter });
   const markAll = api.notifications.markRead.useMutation({ onSuccess: () => { void utils.notifications.unreadCount.invalidate(); void utils.notifications.list.invalidate(); } });
   const items = [...(first.data?.items ?? []), ...more];

@@ -3,11 +3,49 @@ import type { PrismaClient } from "@/generated/prisma/client";
 /**
  * Repairs every denormalised counter from the rows it summarises (PRD 16.4, `pnpm db:recount`),
  * and rebuilds the daily statistics from raw events. Normal code paths keep counters exact by
- * changing them in the same transaction as the rows; this is for seeds, migrations and account
- * deletion, which change many rows at once.
+ * changing them in the same transaction as the rows; this is for seeds and migrations. Play counts
+ * are only ever raised (never lowered) because old `play_event` rows are pruned.
  */
 export async function recountCounters(db: Pick<PrismaClient, "$executeRawUnsafe">) {
   for (const sql of COUNTER_STATEMENTS) await db.$executeRawUnsafe(sql);
+}
+
+/** Rows whose counters a bulk delete may have changed (collected before the delete). */
+export interface AffectedRows {
+  trackIds: string[];
+  collectionIds: string[];
+  commentIds: string[];
+  userIds: string[];
+}
+
+/**
+ * Recounts likes, reposts, comments, follows and collection totals for the given rows only (account purge).
+ * Play counts are never touched here: `play_event` rows are pruned after 13 months, so a recount from them would
+ * shrink all-time totals. Ids are matched with `= ANY(...)`, so the statements only lock the affected rows.
+ */
+export async function recountRows(db: Pick<PrismaClient, "$executeRaw">, rows: AffectedRows) {
+  const { trackIds, collectionIds, commentIds, userIds } = rows;
+  if (trackIds.length)
+    await db.$executeRaw`UPDATE "track" t SET
+       "likeCount" = (SELECT count(*) FROM "track_like" x WHERE x."trackId" = t."id"),
+       "repostCount" = (SELECT count(*) FROM "track_repost" x WHERE x."trackId" = t."id"),
+       "commentCount" = (SELECT count(*) FROM "comment" x WHERE x."trackId" = t."id")
+       WHERE t."id" = ANY(${trackIds}::text[])`;
+  if (collectionIds.length)
+    await db.$executeRaw`UPDATE "collection" c SET
+       "likeCount" = (SELECT count(*) FROM "collection_like" x WHERE x."collectionId" = c."id"),
+       "repostCount" = (SELECT count(*) FROM "collection_repost" x WHERE x."collectionId" = c."id"),
+       "trackCount" = (SELECT count(*) FROM "collection_track" x WHERE x."collectionId" = c."id"),
+       "durationMs" = COALESCE((SELECT sum(t."durationMs") FROM "collection_track" x JOIN "track" t ON t."id" = x."trackId" WHERE x."collectionId" = c."id"), 0)
+       WHERE c."id" = ANY(${collectionIds}::text[])`;
+  if (commentIds.length)
+    await db.$executeRaw`UPDATE "comment" c SET "likeCount" = (SELECT count(*) FROM "comment_like" x WHERE x."commentId" = c."id")
+       WHERE c."id" = ANY(${commentIds}::text[])`;
+  if (userIds.length)
+    await db.$executeRaw`UPDATE "user" u SET
+       "followerCount" = (SELECT count(*) FROM "follow" x WHERE x."followingId" = u."id"),
+       "followingCount" = (SELECT count(*) FROM "follow" x WHERE x."followerId" = u."id")
+       WHERE u."id" = ANY(${userIds}::text[])`;
 }
 
 export async function rebuildDailyStats(db: Pick<PrismaClient, "$executeRawUnsafe">) {
@@ -24,11 +62,11 @@ const COUNTER_STATEMENTS = [
        "likeCount" = (SELECT count(*) FROM "track_like" x WHERE x."trackId" = t."id"),
        "repostCount" = (SELECT count(*) FROM "track_repost" x WHERE x."trackId" = t."id"),
        "commentCount" = (SELECT count(*) FROM "comment" x WHERE x."trackId" = t."id"),
-       "playCount" = (SELECT count(*) FROM "play_event" x WHERE x."trackId" = t."id" AND x."counted")`,
+       "playCount" = GREATEST(t."playCount", (SELECT count(*) FROM "play_event" x WHERE x."trackId" = t."id" AND x."counted"))`,
     `UPDATE "collection" c SET
        "likeCount" = (SELECT count(*) FROM "collection_like" x WHERE x."collectionId" = c."id"),
        "repostCount" = (SELECT count(*) FROM "collection_repost" x WHERE x."collectionId" = c."id"),
-       "playCount" = (SELECT count(*) FROM "play_event" x WHERE x."collectionId" = c."id" AND x."counted"),
+       "playCount" = GREATEST(c."playCount", (SELECT count(*) FROM "play_event" x WHERE x."collectionId" = c."id" AND x."counted")),
        "trackCount" = (SELECT count(*) FROM "collection_track" x WHERE x."collectionId" = c."id"),
        "durationMs" = COALESCE((SELECT sum(t."durationMs") FROM "collection_track" x JOIN "track" t ON t."id" = x."trackId" WHERE x."collectionId" = c."id"), 0)`,
     `UPDATE "comment" c SET "likeCount" = (SELECT count(*) FROM "comment_like" x WHERE x."commentId" = c."id")`,

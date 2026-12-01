@@ -77,8 +77,9 @@ async function emailEnabled(db: PrismaClient, userId: string, types: Notificatio
 /**
  * NT-8: one email per user with their unread, not-yet-emailed notifications of the last 24 h (only types they
  * email, grouped). Every notification is emailed at most once (`emailedAt`). Users with email off are skipped.
+ * `deadline` (epoch ms) is checked between recipients so the cron stays inside its time limit (OPS-01).
  */
-export async function sendDailyDigests(db: PrismaClient, now = clockNow()) {
+export async function sendDailyDigests(db: PrismaClient, now = clockNow(), { deadline = Infinity, send = sendEmail }: { deadline?: number; send?: typeof sendEmail } = {}) {
   const since = new Date(now.getTime() - 24 * 3_600_000);
   const recipients = await db.notification.findMany({
     where: { readAt: null, emailedAt: null, createdAt: { gte: since }, recipient: { emailFrequency: { not: "OFF" }, status: "ACTIVE" } },
@@ -88,12 +89,13 @@ export async function sendDailyDigests(db: PrismaClient, now = clockNow()) {
   });
   let sent = 0;
   for (const { recipientId } of recipients) {
+    if (Date.now() >= deadline) break; // the rest is sent by tomorrow's run (they stay unread and not emailed while within 24 h)
     const user = await db.user.findUniqueOrThrow({ where: { id: recipientId }, select: { email: true, name: true } });
     const rows = await db.notification.findMany({ where: { recipientId, readAt: null, emailedAt: null, createdAt: { gte: since } }, orderBy: { createdAt: "desc" }, take: 200, select: rowSelect });
     const enabled = await emailEnabled(db, recipientId, [...new Set(rows.map((r) => r.type))]);
     const wanted = rows.filter((r) => enabled.has(r.type));
     if (wanted.length === 0) continue;
-    await sendEmail(db, buildEmail(user.email, user.name, recipientId, groupNotifications(wanted), "digest"));
+    await send(db, buildEmail(user.email, user.name, recipientId, groupNotifications(wanted), "digest"));
     await db.notification.updateMany({ where: { id: { in: wanted.map((r) => r.id) } }, data: { emailedAt: now } });
     sent++;
   }

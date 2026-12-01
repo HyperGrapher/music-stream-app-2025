@@ -182,6 +182,36 @@ describe("account deletion (AU-10)", () => {
     assert.equal(await db.user.count({ where: { id: user } }), 0);
   });
 
+  it("purging an account fixes only the affected counters and never lowers play counts (DB-01)", async () => {
+    const creator = await createUser("keep-creator");
+    const fan = await createUser("keep-fan");
+    const track = await createTrack(creator, { title: "kept" });
+    // 10 plays in total, but only 2 events are left (the rest were pruned after 13 months).
+    await db.track.update({ where: { id: track.id }, data: { playCount: 10, likeCount: 1 } });
+    await db.trackLike.create({ data: { userId: fan, trackId: track.id } });
+    await db.playEvent.createMany({ data: [
+      { trackId: track.id, listenerId: creator, clientHash: null, counted: true },
+      { trackId: track.id, listenerId: creator, clientHash: null, counted: true },
+    ] });
+    await markAccountDeleted(db, fan);
+    await purgeAccountContent(db, fan);
+    const after = await db.track.findUniqueOrThrow({ where: { id: track.id }, select: { playCount: true, likeCount: true } });
+    assert.equal(after.playCount, 10);
+    assert.equal(after.likeCount, 0);
+  });
+
+  it("accounts past retention are not starved by newer deleted accounts (OPS-01)", async () => {
+    const old = await createUser("ret-old");
+    await markAccountDeleted(db, old);
+    await db.user.update({ where: { id: old }, data: { updatedAt: new Date(Date.now() - 40 * 86_400_000) } });
+    const recent = await Promise.all(Array.from({ length: 60 }, (_, n) => createUser(`ret-new${n}`)));
+    for (const id of recent) await db.user.update({ where: { id }, data: { status: "DELETED", email: `gone-${id}@deleted.invalid` } });
+    const result = await purgeDeletedAccounts(db);
+    assert.ok(result.removed >= 1);
+    assert.equal(await db.user.count({ where: { id: old } }), 0);
+    assert.equal(await db.user.count({ where: { id: { in: recent } } }), 60);
+  });
+
   it("purgeAccountContent refuses to run for an active account", async () => {
     const user = await createUser("active-purge");
     await assert.rejects(purgeAccountContent(db, user), /only runs for deleted accounts/);

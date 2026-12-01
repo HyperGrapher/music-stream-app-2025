@@ -72,24 +72,48 @@ export function groupNotifications(rows: Row[]): NotificationItem[] {
   return [...groups.values()];
 }
 
+export interface NotificationCursor { createdAt: Date; id: string }
+
+const groupOf = (row: Row) => (row.actor ? row.groupKey : `${row.groupKey}:${row.id}`);
+
+/**
+ * One page of grouped notifications, newest group first. The page ends at the first raw row that would start group
+ * `limit + 1`, and the cursor is the last raw row used (`createdAt` plus `id`, the same order as the query), so the next
+ * page continues exactly there: no group is skipped and rows that share a timestamp are not lost (BUG-03). A group that
+ * continues past the cut shows its older members on a later page.
+ */
 export async function listNotifications(
   db: PrismaClient,
   userId: string,
-  { filter = "all", before, limit = 20 }: { filter?: NotificationFilter; before?: Date; limit?: number } = {},
+  { filter = "all", before, limit = 20 }: { filter?: NotificationFilter; before?: NotificationCursor; limit?: number } = {},
 ) {
   const types = NOTIFICATION_FILTERS[filter];
   const rows = await db.notification.findMany({
-    where: { recipientId: userId, ...(types ? { type: { in: [...types] } } : {}), ...(before ? { createdAt: { lt: before } } : {}) },
+    where: {
+      recipientId: userId,
+      ...(types ? { type: { in: [...types] } } : {}),
+      ...(before ? { OR: [{ createdAt: { lt: before.createdAt } }, { createdAt: before.createdAt, id: { gt: before.id } }] } : {}),
+    },
     orderBy: [{ createdAt: "desc" }, { id: "asc" }],
     take: RAW_PAGE,
     select,
   });
-  const items = groupNotifications(rows).slice(0, limit);
-  // A group is complete only up to the last raw row we loaded; continue after the oldest row of the page.
-  const lastKept = items.at(-1);
-  const hasMore = rows.length === RAW_PAGE || groupNotifications(rows).length > limit;
-  const oldest = lastKept ? rows.filter((r) => items.some((i) => i.ids.includes(r.id))).at(-1)?.createdAt : undefined;
-  return { items, nextBefore: hasMore ? (oldest ?? null) : null };
+  const seen = new Set<string>();
+  let used = rows.length;
+  let cut = false;
+  for (const [index, row] of rows.entries()) {
+    const key = groupOf(row);
+    if (!seen.has(key) && seen.size >= limit) {
+      used = index;
+      cut = true;
+      break;
+    }
+    seen.add(key);
+  }
+  const page = rows.slice(0, used);
+  const last = page.at(-1);
+  const hasMore = cut || rows.length === RAW_PAGE;
+  return { items: groupNotifications(page), nextBefore: hasMore && last ? ({ createdAt: last.createdAt, id: last.id } satisfies NotificationCursor) : null };
 }
 
 export async function unreadCount(db: PrismaClient, userId: string) {

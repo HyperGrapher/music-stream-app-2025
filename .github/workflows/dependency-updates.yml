@@ -6,7 +6,8 @@ name: Dependency updates
 #   2. candidate  – every candidate is applied on top of master and tested on its own, in parallel
 #                   (type check, lint, integration tests incl. schema-drift guard, end-to-end tests).
 #   3. merge      – all candidates that passed are combined, the combination is tested once more and, if green,
-#                   committed straight to master (falls back to a PR with auto-merge if master is protected).
+#                   committed straight to master (scheduled runs: minor/patch only; a manual run that includes majors
+#                   always opens a pull request without auto-merge) (falls back to a PR with auto-merge if master is protected).
 #                   Majors that break the tests are left out and reported; they are not retried until a newer
 #                   version of that package is released (or you run this workflow with "retry_failed").
 # Pushes made with GITHUB_TOKEN do not start the CI workflow (the tree was just tested) but do notify Vercel.
@@ -62,7 +63,8 @@ jobs:
       - name: Find available updates
         id: plan
         env:
-          NO_MAJOR: ${{ github.event_name == 'workflow_dispatch' && !inputs.majors && '--no-major' || '' }}
+          # OPS-02: unattended (scheduled) runs never take majors; only a manual run with "majors" ticked does.
+          NO_MAJOR: ${{ github.event_name == 'workflow_dispatch' && inputs.majors && '' || '--no-major' }}
         run: node scripts/deps/plan.mjs --check-lockfile --failed deps-failed.json --out deps-plan.json $NO_MAJOR
 
       - uses: actions/upload-artifact@v7
@@ -251,6 +253,8 @@ jobs:
         if: steps.full.outcome == 'success' || steps.fallback.outcome == 'success'
         env:
           BASE_SHA: ${{ steps.base.outputs.sha }}
+          # OPS-02: a run that may include majors never pushes to master and never auto-merges: a human reviews the PR.
+          MAJOR_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.majors && 'true' || 'false' }}
         run: |
           git add package.json pnpm-lock.yaml
           if git diff --cached --quiet; then
@@ -262,13 +266,13 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -q -m "chore(deps): update dependencies" -m "$(cat deps-commit-body.txt)"
 
-          if git push origin HEAD:master; then
+          if [ "$MAJOR_RUN" != "true" ] && git push origin HEAD:master; then
             echo "result=pushed" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
           git fetch -q origin master
-          if [ "$(git rev-parse origin/master)" != "$BASE_SHA" ]; then
+          if [ "$MAJOR_RUN" != "true" ] && [ "$(git rev-parse origin/master)" != "$BASE_SHA" ]; then
             echo "::warning::master moved while the tests ran; the update was not pushed and will be retried on the next run."
             echo "result=master-moved" >> "$GITHUB_OUTPUT"
             exit 0
@@ -284,7 +288,11 @@ jobs:
               --body "$(printf 'Automated dependency update. The exact tree was tested by the Dependency updates workflow.\n\n%s\n' "$(cat deps-commit-body.txt)")") || url=""
           fi
           if [ -n "$url" ]; then
-            gh pr merge "$url" --auto --squash || echo "::warning::Could not enable auto-merge on $url (enable it in the repository settings)."
+            if [ "$MAJOR_RUN" = "true" ]; then
+              echo "Major updates may be included: review and merge $url by hand."
+            else
+              gh pr merge "$url" --auto --squash || echo "::warning::Could not enable auto-merge on $url (enable it in the repository settings)."
+            fi
             echo "result=pull-request" >> "$GITHUB_OUTPUT"
           else
             echo "::error::Could not push to master or open a pull request (check branch protection and 'Allow GitHub Actions to create pull requests')."
