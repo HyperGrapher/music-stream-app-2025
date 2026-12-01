@@ -192,9 +192,18 @@ const isCurrentAudioSource = (audio: HTMLAudioElement) => {
   const currentTrack = usePlayerStore.getState().currentTrack;
   if (!currentTrack || typeof window === "undefined") return false;
 
-  const expectedSource = new URL(getTrackStreamUrl(currentTrack), window.location.href).href;
-  return audio.src === expectedSource;
+  return sameStreamSource(audio.src, getTrackStreamUrl(currentTrack));
 };
+
+/** Equal once the cache-busting `r` parameter of the retry (see `handleError`) is ignored, so events keep working after a retry. */
+export function sameStreamSource(actual: string, expected: string, base = typeof window === "undefined" ? "http://localhost/" : window.location.href) {
+  const strip = (value: string) => {
+    const url = new URL(value, base);
+    url.searchParams.delete("r");
+    return url.href;
+  };
+  return strip(actual) === strip(expected);
+}
 
 /** Autoplay (PL-P5): when the context ends, continue with related tracks, labelled by what they are based on. */
 async function continueWithRelated(seed: Track) {

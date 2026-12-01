@@ -55,6 +55,8 @@ const t = initTRPC.context<typeof createTRPCContext>().create({
   errorFormatter({ shape, error }) {
     return {
       ...shape,
+      // SEC-01: Prisma, pg and R2 exceptions must not reach the browser (schema details); they are logged by the route.
+      message: error.code === "INTERNAL_SERVER_ERROR" && process.env.NODE_ENV === "production" ? "Internal error" : shape.message,
       data: {
         ...shape.data,
         zodError:

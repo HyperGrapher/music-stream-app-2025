@@ -11,6 +11,6 @@
   },
   "_ignore": "Never touched at all (exact names).",
   "ignore": [],
-  "_ignoreMajor": "Minor/patch updates only. @types/node must follow the Node.js version used in CI/Vercel (22), not the newest major. typescript: a new major (native compiler) is adopted by hand, not automatically.",
-  "ignoreMajor": ["@types/node", "typescript"]
+  "_ignoreMajor": "Minor/patch updates only. @types/node must follow the Node.js version used in CI/Vercel (22), not the newest major. typescript: a new major (native compiler) is adopted by hand, not automatically. next, react, prisma (it runs `migrate deploy` in production), tRPC, better-auth, zod and react-query: majors are upgraded by hand (see docs/REFACTOR.md), because CI does not exercise auth, R2 or email.",
+  "ignoreMajor": ["@types/node", "typescript", "next", "react", "prisma", "@prisma/client", "@trpc/server", "better-auth", "zod", "@tanstack/react-query"]
 }

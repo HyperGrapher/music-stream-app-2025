@@ -69,5 +69,6 @@ export function friendlyError(error: TrpcLikeError, fallback = "Something went w
       return error.message || "You can't do that.";
   }
   if (error.data?.code === "UNAUTHORIZED") return "Sign in to do that.";
+  if (error.data?.code === "INTERNAL_SERVER_ERROR") return fallback; // never show internal messages (SEC-01)
   return validationMessage(error.message) ?? (error.message || fallback);
 }

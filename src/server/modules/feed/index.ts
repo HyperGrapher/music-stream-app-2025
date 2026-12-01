@@ -53,11 +53,20 @@ export async function listFeed(
   });
 
   const byTarget = new Map<string, { id: string; at: Date; reposted: boolean; actors: { id: string; name: string; username: string; image: string | null }[]; actorCount: number; track: (typeof rows)[number]["track"]; collection: (typeof rows)[number]["collection"] }>();
+  // BUG-02: stop at the first row of target number limit + 1; the cursor is the last row that was used, so the next
+  // page starts exactly there and no target between the two pages is lost.
+  let lastUsed: (typeof rows)[number] | undefined;
+  let cut = false;
   for (const row of rows) {
     const key = row.track ? `t:${row.track.id}` : row.collection ? `c:${row.collection.id}` : row.id;
     const actor = { id: row.actor.id, name: row.actor.name, username: row.actor.username, image: userAvatarUrl(row.actor) };
     const reposted = row.type === "TRACK_REPOSTED" || row.type === "COLLECTION_REPOSTED";
     const existing = byTarget.get(key);
+    if (!existing && byTarget.size >= limit) {
+      cut = true;
+      break;
+    }
+    lastUsed = row;
     if (!existing) {
       byTarget.set(key, { id: row.id, at: row.createdAt, reposted, actors: [actor], actorCount: 1, track: row.track, collection: row.collection });
     } else if (!existing.actors.some((a) => a.id === actor.id)) {
@@ -66,7 +75,7 @@ export async function listFeed(
     }
   }
 
-  const page = [...byTarget.values()].slice(0, limit);
+  const page = [...byTarget.values()];
   // RP-1: the first reposter's caption (P2) travels with the item.
   const reposts = page.filter((e) => e.reposted && e.actors[0]);
   const [trackCaptions, collectionCaptions] = reposts.length
@@ -92,9 +101,8 @@ export async function listFeed(
     track: entry.track ? toTrackDto(entry.track, { viewerId }) : null,
     collection: entry.collection ? previewed.get(entry.collection.id)! : null,
   }));
-  const lastRaw = rows.at(-1);
-  const exhausted = rows.length < RAW_PAGE && byTarget.size <= limit;
-  return { items, nextCursor: exhausted || !lastRaw ? null : { createdAt: lastRaw.createdAt, id: lastRaw.id } };
+  const exhausted = !cut && rows.length < RAW_PAGE;
+  return { items, nextCursor: exhausted || !lastUsed ? null : { createdAt: lastUsed.createdAt, id: lastUsed.id } };
 }
 
 /** How many feed items are newer than `since` (the "New posts" pill, FD-5). */

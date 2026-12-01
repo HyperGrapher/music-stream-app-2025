@@ -6,7 +6,7 @@ import { listNotifications, markRead, NOTIFICATION_FILTERS, unreadCount } from "
 export const notificationsRouter = createTRPCRouter({
   /** One page of grouped notifications; `before` is the `nextBefore` of the previous page. */
   list: protectedProcedure
-    .input(z.object({ filter: z.enum(Object.keys(NOTIFICATION_FILTERS) as [keyof typeof NOTIFICATION_FILTERS, ...(keyof typeof NOTIFICATION_FILTERS)[]]).default("all"), before: z.date().optional(), limit: z.number().int().min(1).max(50).default(20) }))
+    .input(z.object({ filter: z.enum(Object.keys(NOTIFICATION_FILTERS) as [keyof typeof NOTIFICATION_FILTERS, ...(keyof typeof NOTIFICATION_FILTERS)[]]).default("all"), before: z.object({ createdAt: z.date(), id: z.string() }).optional(), limit: z.number().int().min(1).max(50).default(20) }))
     .query(({ input, ctx }) => listNotifications(ctx.db, ctx.session.user.id, input)),
 
   unreadCount: protectedProcedure.query(({ ctx }) => unreadCount(ctx.db, ctx.session.user.id)),

@@ -111,6 +111,65 @@ describe("reposts, feed and J6", () => {
   });
 });
 
+describe("feed paging (BUG-02)", () => {
+  it("pages cover every target: nothing between two pages is skipped", async () => {
+    const viewer = await createUser("fp-viewer");
+    const creators = await Promise.all([1, 2, 3].map((n) => createUser(`fp-creator${n}`)));
+    const ids: string[] = [];
+    let minute = 0;
+    for (const creator of creators) {
+      await callerFor(viewer).engagement.setFollow({ userId: creator, follow: true });
+      for (let n = 0; n < 10; n++) {
+        const track = await createTrack(creator, { title: `fp ${creator.slice(0, 4)} ${n}` });
+        ids.push(track.id);
+        await db.activity.create({ data: { actorId: creator, type: "TRACK_POSTED", trackId: track.id, createdAt: new Date(Date.now() - 60_000 * ++minute) } });
+      }
+    }
+    const first = await callerFor(viewer).feed.list({ limit: 20 });
+    assert.equal(first.items.length, 20);
+    assert.ok(first.nextCursor);
+    const second = await callerFor(viewer).feed.list({ limit: 20, cursor: first.nextCursor });
+    const got = [...first.items, ...second.items].map((i) => i.track?.id);
+    assert.equal(new Set(got).size, got.length, "no duplicates");
+    assert.deepEqual([...got].sort(), [...ids].sort());
+    assert.equal(second.nextCursor, null);
+  });
+});
+
+describe("notification paging (BUG-03)", () => {
+  const add = (recipientId: string, actorId: string, groupKey: string, createdAt: Date, extra: { id?: string } = {}) =>
+    db.notification.create({ data: { ...extra, recipientId, actorId, type: "FOLLOW", groupKey, createdAt } });
+
+  it("a long-lived group does not make the cursor skip later groups", async () => {
+    const me = await createUser("np-me");
+    const actors = await Promise.all(Array.from({ length: 26 }, (_, n) => createUser(`np-a${n}`)));
+    const base = Date.now() - 3_600_000;
+    // Group g0 has one row at the very beginning (oldest) and one at the top; groups g1..g24 sit in between.
+    await add(me, actors[25]!, "g0", new Date(base));
+    for (let n = 0; n < 25; n++) await add(me, actors[n]!, `g${n}`, new Date(base + (n + 1) * 60_000));
+    const api = callerFor(me).notifications;
+    const first = await api.list({ limit: 20 });
+    assert.ok(first.nextBefore);
+    const second = await api.list({ limit: 20, before: first.nextBefore });
+    const keys = new Set([...first.items, ...second.items].map((i) => i.key));
+    for (let n = 0; n < 25; n++) assert.ok(keys.has(`g${n}`), `group g${n} is reachable`);
+  });
+
+  it("rows with the same timestamp across a page boundary are all returned", async () => {
+    const me = await createUser("np2-me");
+    const actors = await Promise.all(Array.from({ length: 5 }, (_, n) => createUser(`np2-a${n}`)));
+    const at = new Date(Date.now() - 600_000);
+    for (const [n, actor] of actors.entries()) await add(me, actor, `same-${n}`, at);
+    const api = callerFor(me).notifications;
+    const first = await api.list({ limit: 2 });
+    const second = await api.list({ limit: 2, before: first.nextBefore! });
+    const third = await api.list({ limit: 2, before: second.nextBefore! });
+    const keys = [...first.items, ...second.items, ...third.items].map((i) => i.key);
+    assert.equal(new Set(keys).size, 5);
+    assert.equal(third.nextBefore, null);
+  });
+});
+
 describe("notifications", () => {
   it("group at read time, count unread once per group, and mark read", async () => {
     const creator = await createUser("nt-creator");
@@ -176,5 +235,18 @@ describe("library", () => {
     await api.clearHistory();
     assert.equal((await api.history()).length, 0);
     assert.equal(await db.playEvent.count({ where: { trackId: track.id } }), 1, "events are kept for counts");
+  });
+
+  it("history keeps one newest-first row per track however many plays there are (DB-03)", async () => {
+    const owner = await createUser("hist-owner");
+    const me = await createUser("hist-me");
+    const tracks = await Promise.all(Array.from({ length: 50 }, (_, n) => createTrack(owner, { title: `hist ${n}` })));
+    const base = Date.now() - 86_400_000;
+    // 2,000 events: track n is played 40 times, its newest play is at base + n minutes.
+    const data = tracks.flatMap((track, n) => Array.from({ length: 40 }, (_, k) => ({ trackId: track.id, listenerId: me, createdAt: new Date(base + n * 60_000 - k * 1000) })));
+    await db.playEvent.createMany({ data });
+    const history = await callerFor(me).library.history();
+    assert.equal(history.length, 50);
+    assert.deepEqual(history.map((h) => h.track.id), [...tracks].reverse().map((t) => t.id));
   });
 });

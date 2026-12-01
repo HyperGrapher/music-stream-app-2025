@@ -20,6 +20,11 @@ describe("friendlyError", () => {
     assert.ok(!text.startsWith("["));
   });
 
+  it("never shows the message of an internal error (SEC-01)", () => {
+    assert.equal(friendlyError({ message: "Invalid `prisma.track.update()` invocation", data: { code: "INTERNAL_SERVER_ERROR" } }), "Something went wrong. Try again.");
+    assert.equal(friendlyError({ message: "x", data: { code: "INTERNAL_SERVER_ERROR" } }, "fallback"), "fallback");
+  });
+
   it("passes ordinary messages through and still maps application codes", () => {
     assert.equal(friendlyError({ message: "That permalink is taken" }), "That permalink is taken");
     assert.equal(friendlyError({ message: "x", data: { appCode: "PLAN_REQUIRED" } }), "This is a Pro feature.");

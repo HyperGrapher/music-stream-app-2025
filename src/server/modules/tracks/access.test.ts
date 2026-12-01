@@ -19,7 +19,8 @@ describe("helpers", () => {
   });
 
   it("builds same-origin urls", () => {
-    assert.equal(trackUrls("x", { waveformVersion: 3 }).waveformUrl, "/api/tracks/x/waveform?v=3");
+    assert.equal(trackUrls("x", { waveformKey: "asset-9" }).waveformUrl, "/api/tracks/x/waveform?v=asset-9");
+    assert.notEqual(trackUrls("x", { waveformKey: "a" }).waveformUrl, trackUrls("x", { waveformKey: "b" }).waveformUrl);
     assert.equal(trackUrls("x").streamUrl, "/api/tracks/x/stream");
   });
 

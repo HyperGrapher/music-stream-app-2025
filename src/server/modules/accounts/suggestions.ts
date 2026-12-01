@@ -40,10 +40,11 @@ export async function whoToFollow(
     for (const hop of hops) score.set(hop.followingId, (score.get(hop.followingId) ?? 0) + hop._count._all * 3);
   }
   if (genres.length > 0) {
-    const matching = await db.track.findMany({
+    // DB-03: grouped in SQL (LIMIT applies); creators with the most played matching track first.
+    const matching = await db.track.groupBy({
+      by: ["creatorId"],
       where: { AND: [publicTrackWhere(now), { genre: { in: genres } }, { creatorId: { notIn: [...skip] } }] },
-      distinct: ["creatorId"],
-      select: { creatorId: true },
+      orderBy: [{ _max: { playCount: "desc" } }, { creatorId: "asc" }],
       take: 200,
     });
     for (const { creatorId } of matching) score.set(creatorId, (score.get(creatorId) ?? 0) + 2);

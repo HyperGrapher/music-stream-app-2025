@@ -26,10 +26,14 @@ export function accessParamsFromUrl(url: URL | string): AccessParams {
   return { secret: searchParams.get("s"), collectionId: searchParams.get("c") };
 }
 
-/** Same-origin media URLs for a track; `access` is appended so secret-link viewers can load them. */
+/**
+ * Same-origin media URLs for a track; `access` is appended so secret-link viewers can load them.
+ * `waveformKey` identifies the audio the waveform belongs to (the audio asset id): the waveform response is cached
+ * for a year, so replacing the audio must change the URL (CACHE-01).
+ */
 export function trackUrls(
   trackId: string,
-  { waveformVersion = 1, access }: { waveformVersion?: number; access?: AccessParams } = {},
+  { waveformKey = "1", access }: { waveformKey?: string | number; access?: AccessParams } = {},
 ) {
   const query = accessQuery(access);
   const withQuery = (path: string, extra = "") => {
@@ -38,7 +42,7 @@ export function trackUrls(
   };
   return {
     streamUrl: withQuery(`/api/tracks/${trackId}/stream`),
-    waveformUrl: withQuery(`/api/tracks/${trackId}/waveform`, `v=${waveformVersion}`),
+    waveformUrl: withQuery(`/api/tracks/${trackId}/waveform`, `v=${waveformKey}`),
     artworkFallbackUrl: withQuery(`/api/tracks/${trackId}/artwork`),
   };
 }

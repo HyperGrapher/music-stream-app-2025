@@ -111,7 +111,8 @@ describe("discover.tracks", () => {
     assert.equal(item?.duration, 30);
     assert.equal(item?.streamUrl, `/api/tracks/${track.id}/stream`);
     assert.equal(item?.artworkUrl, null);
-    assert.equal(item?.waveformUrl, `/api/tracks/${track.id}/waveform?v=1`);
+    const audioAssetId = (await db.track.findUniqueOrThrow({ where: { id: track.id }, select: { audioAssetId: true } })).audioAssetId;
+    assert.equal(item?.waveformUrl, `/api/tracks/${track.id}/waveform?v=${audioAssetId}`);
     assert.equal(item?.artworkSrcSet, null);
   });
 

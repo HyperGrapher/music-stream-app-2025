@@ -1,7 +1,7 @@
 import type { PrismaClient } from "@/generated/prisma/client";
 import { imageObjectKeys } from "@/lib/artwork";
 import { now as clockNow } from "@/server/clock";
-import { recountCounters } from "@/server/modules/recount";
+import { recountRows } from "@/server/modules/recount";
 import { enqueueStorageDeletion } from "@/server/modules/storage/deletion";
 
 const DAY = 86_400_000;
@@ -34,8 +34,9 @@ export async function markAccountDeleted(db: PrismaClient, userId: string, now: 
 
 /**
  * Step 2 (from `after()`, and by the daily cron for any DELETED account that still has content):
- * removes everything the user created, queues their R2 objects for deletion, then recomputes the
- * counters their rows contributed to (likes, reposts, comments, follows, collection totals).
+ * removes everything the user created, queues their R2 objects for deletion, then recomputes, inside the same
+ * transaction, only the counters their rows contributed to (likes, reposts, comments, follows, collection totals).
+ * Play counts are never recomputed: old `play_event` rows are pruned, so that would shrink all-time totals.
  * The user row itself stays for 30 days so the username is not reused immediately.
  */
 export async function purgeAccountContent(db: PrismaClient, userId: string) {
@@ -43,6 +44,25 @@ export async function purgeAccountContent(db: PrismaClient, userId: string) {
     async (tx) => {
       const user = await tx.user.findUnique({ where: { id: userId }, select: { status: true } });
       if (user?.status !== "DELETED") throw new Error("purgeAccountContent only runs for deleted accounts");
+
+      // Collect what the deletes below will change, before the rows are gone.
+      const ids = (rows: { id: string }[]) => [...new Set(rows.map((r) => r.id))];
+      const [likedTracks, repostedTracks, commentedTracks, likedCollections, repostedCollections, likedComments, follows, inOthersCollections] = await Promise.all([
+        tx.trackLike.findMany({ where: { userId }, select: { trackId: true } }),
+        tx.trackRepost.findMany({ where: { userId }, select: { trackId: true } }),
+        tx.comment.findMany({ where: { authorId: userId }, select: { trackId: true } }),
+        tx.collectionLike.findMany({ where: { userId }, select: { collectionId: true } }),
+        tx.collectionRepost.findMany({ where: { userId }, select: { collectionId: true } }),
+        tx.commentLike.findMany({ where: { userId }, select: { commentId: true } }),
+        tx.follow.findMany({ where: { OR: [{ followerId: userId }, { followingId: userId }] }, select: { followerId: true, followingId: true } }),
+        tx.collectionTrack.findMany({ where: { track: { creatorId: userId }, collection: { ownerId: { not: userId } } }, select: { collectionId: true } }),
+      ]);
+      const affected = {
+        trackIds: ids([...likedTracks, ...repostedTracks, ...commentedTracks].map((r) => ({ id: r.trackId }))),
+        collectionIds: ids([...likedCollections, ...repostedCollections, ...inOthersCollections].map((r) => ({ id: r.collectionId }))),
+        commentIds: ids(likedComments.map((r) => ({ id: r.commentId }))),
+        userIds: ids(follows.flatMap((f) => [{ id: f.followerId }, { id: f.followingId }]).filter((r) => r.id !== userId)),
+      };
 
       const assets = await tx.mediaAsset.findMany({ where: { ownerId: userId } });
       for (const asset of assets) {
@@ -76,36 +96,46 @@ export async function purgeAccountContent(db: PrismaClient, userId: string) {
         data: { avatarAssetId: null, bannerAssetId: null, followerCount: 0, followingCount: 0, publicTrackCount: 0 },
       });
       await tx.mediaAsset.deleteMany({ where: { ownerId: userId } });
+      await recountRows(tx, affected);
     },
     { timeout: 60_000 },
   );
-  // Everything the removed rows contributed to is recomputed from the rows that are left.
-  await recountCounters(db);
 }
 
-/** Daily cron: finish interrupted purges, then remove account rows past the retention period. */
-export async function purgeDeletedAccounts(db: PrismaClient, now: Date = clockNow()) {
-  const pending = await db.user.findMany({
-    where: { status: "DELETED" },
-    select: { id: true, updatedAt: true },
-    take: 50,
-  });
+/**
+ * Daily cron: finish interrupted purges (accounts that still own content), then remove account rows past the
+ * retention period. The two groups are queried separately, oldest first, so accounts past retention are never
+ * starved by 50 newer ones (OPS-01). `deadline` (epoch ms) stops the loops early; the next run continues.
+ */
+export async function purgeDeletedAccounts(db: PrismaClient, now: Date = clockNow(), { deadline = Infinity }: { deadline?: number } = {}) {
   let purged = 0;
   let removed = 0;
-  for (const user of pending) {
-    const hasContent =
-      (await db.track.count({ where: { creatorId: user.id } })) +
-        (await db.mediaAsset.count({ where: { ownerId: user.id } })) +
-        (await db.collection.count({ where: { ownerId: user.id } })) >
-      0;
+  const withContent = await db.user.findMany({
+    where: { status: "DELETED", OR: [{ tracks: { some: {} } }, { mediaAssets: { some: {} } }, { collections: { some: {} } }] },
+    select: { id: true },
+    orderBy: { updatedAt: "asc" },
+    take: 50,
+  });
+  for (const user of withContent) {
+    if (Date.now() >= deadline) return { purged, removed };
+    await purgeAccountContent(db, user.id);
+    purged++;
+  }
+  const expired = await db.user.findMany({
+    where: { status: "DELETED", updatedAt: { lt: new Date(now.getTime() - DELETED_ACCOUNT_RETENTION_DAYS * DAY) } },
+    select: { id: true },
+    orderBy: { updatedAt: "asc" },
+    take: 50,
+  });
+  for (const user of expired) {
+    if (Date.now() >= deadline) break;
+    const hasContent = (await db.track.count({ where: { creatorId: user.id } })) + (await db.mediaAsset.count({ where: { ownerId: user.id } })) + (await db.collection.count({ where: { ownerId: user.id } })) > 0;
     if (hasContent) {
       await purgeAccountContent(db, user.id);
       purged++;
     }
-    if (user.updatedAt.getTime() < now.getTime() - DELETED_ACCOUNT_RETENTION_DAYS * DAY) {
-      await db.user.delete({ where: { id: user.id } });
-      removed++;
-    }
+    await db.user.delete({ where: { id: user.id } });
+    removed++;
   }
   return { purged, removed };
 }

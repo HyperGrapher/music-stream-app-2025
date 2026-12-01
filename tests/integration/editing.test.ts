@@ -265,7 +265,10 @@ describe("replacing the audio file (ED-3, Pro)", () => {
     const oldAudio = (await db.track.findUniqueOrThrow({ where: { id: track.id } })).audioAssetId;
     const replacement = await createAsset(owner, { durationMs: 40_000 });
 
+    const waveformBefore = (await callerFor(owner).tracks.byPermalink({ username: usernameOf(owner), slug: track.slug })).track?.waveformUrl;
     await callerFor(owner).tracks.replaceAudio({ id: track.id, mediaAssetId: replacement.id });
+    const waveformAfter = (await callerFor(owner).tracks.byPermalink({ username: usernameOf(owner), slug: track.slug })).track?.waveformUrl;
+    assert.notEqual(waveformAfter, waveformBefore, "the cached waveform URL changes with the audio (CACHE-01)");
 
     const row = await db.track.findUniqueOrThrow({ where: { id: track.id } });
     assert.deepEqual([row.audioAssetId, row.durationMs, row.previewStartMs, row.slug, row.likeCount], [replacement.id, 40_000, 10_000, track.slug, 1]);

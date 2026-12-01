@@ -260,6 +260,8 @@ model User {
   pageViews               PageView[]
 
   @@index([status])
+  @@index([avatarAssetId])
+  @@index([bannerAssetId])
   @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "user_name_trgm_idx")
   @@index([username(ops: raw("gin_trgm_ops"))], type: Gin, map: "user_username_trgm_idx")
   @@map("user")
@@ -384,6 +386,7 @@ model MediaAsset {
 
   @@index([ownerId, status, expiresAt])
   @@index([kind, status])
+  @@index([status, expiresAt])
   @@map("media_asset")
 }
 
@@ -498,6 +501,9 @@ model Track {
   @@index([visibility, publishedAt])
   @@index([visibility, publishAt])
   @@index([genre])
+  @@index([audioAssetId])
+  @@index([artworkAssetId])
+  @@index([genre, playCount(sort: Desc), id])
   @@index([tags], type: Gin)
   /// Trigram index for typo-tolerant search (migration 1_search); the full-text expression indexes there cannot be modelled.
   @@index([title(ops: raw("gin_trgm_ops"))], type: Gin, map: "track_title_trgm_idx")
@@ -551,6 +557,7 @@ model Collection {
   @@index([ownerId, publishedAt])
   @@index([visibility, publishedAt])
   @@index([type])
+  @@index([artworkAssetId])
   @@index([tags], type: Gin)
   @@index([title(ops: raw("gin_trgm_ops"))], type: Gin, map: "collection_title_trgm_idx")
   @@map("collection")
@@ -571,6 +578,7 @@ model CollectionTrack {
   @@id([collectionId, trackId])
   @@index([collectionId, position])
   @@index([trackId])
+  @@index([addedById, addedAt])
   @@map("collection_track")
 }
 
@@ -724,6 +732,8 @@ model SpotlightItem {
   collection   Collection? @relation(fields: [collectionId], references: [id], onDelete: Cascade)
 
   @@id([userId, position])
+  @@index([trackId])
+  @@index([collectionId])
   @@map("spotlight_item")
 }
 
@@ -753,6 +763,8 @@ model PlayEvent {
   @@index([trackId, counted, createdAt])
   @@index([listenerId, createdAt])
   @@index([trackId, clientHash, createdAt])
+  @@index([collectionId])
+  @@index([createdAt], type: Brin, map: "play_event_created_brin")
   @@map("play_event")
 }
 
@@ -810,6 +822,11 @@ model Notification {
   @@index([recipientId, createdAt])
   @@index([recipientId, readAt])
   @@index([recipientId, groupKey])
+  @@index([recipientId, actorId, type])
+  @@index([actorId])
+  @@index([trackId])
+  @@index([collectionId])
+  @@index([commentId])
   @@map("notification")
 }
 
@@ -861,6 +878,7 @@ model Message {
   removedAt      DateTime?
 
   @@index([conversationId, createdAt])
+  @@index([senderId])
   @@map("message")
 }
 
@@ -883,6 +901,7 @@ model Report {
   @@index([status, createdAt])
   @@index([targetType, targetId])
   @@index([reporterId, targetType, targetId, status])
+  @@index([resolvedById])
   @@map("report")
 }
 
@@ -897,6 +916,7 @@ model ModerationAction {
   createdAt  DateTime     @default(now())
 
   @@index([targetType, targetId, createdAt])
+  @@index([adminId])
   @@map("moderation_action")
 }
 
@@ -965,5 +985,6 @@ model PageView {
   @@index([lastSeenAt])
   @@index([visitorId, startedAt])
   @@index([sessionId, startedAt])
+  @@index([userId])
   @@map("page_view")
 }
