@@ -263,8 +263,8 @@ in the commit that does the work and its hash is filled in by the next commit.
 ### Stage 1: Foundations + landing page
 - [x] Stage 1.1: Design tokens (`tokens.css`) + fonts loaded with `next/font` (ea07121)
 - [x] Stage 1.2: Brand primitives: `PadButton`, `PlayPad`, `CtaPill`, `Reveal`, `Marquee` (9cfff7c)
-- [x] Stage 1.3: `PixelVisualizer` (newsletter-style, music-reactive, perf + reduced motion)
-- [ ] Stage 1.4: `HeroSearch` + shared `useSearchCombobox` (navbar `SearchBox` refactored onto it, unchanged look)
+- [x] Stage 1.3: `PixelVisualizer` (newsletter-style, music-reactive, perf + reduced motion) (c983a28)
+- [x] Stage 1.4: `HeroSearch` + shared `useSearchCombobox` (navbar `SearchBox` refactored onto it, unchanged look)
 - [ ] Stage 1.5: Stock images copied and optimised
 - [ ] Stage 1.6: Landing page sections (hero, ticker, trending rack, how it works, upload, final CTA/footer)
 - [ ] Stage 1.7: Sign-up → onboarding → `next` redirect so "Upload" CTA lands on `/upload`
