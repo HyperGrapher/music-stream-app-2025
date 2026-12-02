@@ -162,7 +162,7 @@ export function Navbar({ initialUser }: NavbarProps) {
             <Button asChild variant="ghost" className="text-sm hover:text-orange-500">
               <Link href="/signin">Sign in</Link>
             </Button>
-            <Button asChild className="bg-orange-700 text-sm text-white hover:bg-orange-800">
+            <Button variant="primary" asChild className="text-sm">
               <Link href="/signup">Sign up</Link>
             </Button>
           </div>

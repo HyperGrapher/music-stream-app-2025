@@ -25,7 +25,7 @@ export function HistoryList() {
         {tracks.length > 0 && (confirming ? (
           <span className="flex items-center gap-2 text-sm">Clear it for good? <Button size="sm" variant="destructive" onClick={() => clear.mutate()}>Clear</Button><Button size="sm" variant="ghost" onClick={() => setConfirming(false)}>Cancel</Button></span>
         ) : (
-          <Button size="sm" variant="outline" className="border-zinc-700 bg-transparent text-white hover:bg-zinc-800" onClick={() => setConfirming(true)}>Clear listening history</Button>
+          <Button size="sm" onClick={() => setConfirming(true)}>Clear listening history</Button>
         ))}
       </div>
       {history.isLoading && <div className="mt-6"><FeedSkeleton /></div>}

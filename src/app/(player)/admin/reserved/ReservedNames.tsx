@@ -52,7 +52,7 @@ export function ReservedNames() {
         <h2 id="add-names" className="font-semibold">Add names</h2>
         <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); if (single.trim()) add.mutate({ text: single }); }}>
           <Input aria-label="Name to reserve" placeholder="A name to reserve" value={single} onChange={(e) => setSingle(e.target.value)} className="max-w-xs border-zinc-700 bg-zinc-900" />
-          <Button type="submit" disabled={!single.trim() || add.isPending} className="bg-orange-700 text-white hover:bg-orange-800">Reserve</Button>
+          <Button variant="primary" type="submit" disabled={!single.trim() || add.isPending}>Reserve</Button>
         </form>
         <div className="flex flex-wrap items-center gap-3">
           <input
@@ -69,7 +69,7 @@ export function ReservedNames() {
               add.mutate({ text: await chosen.text(), note: `file: ${chosen.name}`.slice(0, 100) });
             }}
           />
-          <Button type="button" variant="outline" className="border-zinc-700 bg-transparent text-white hover:bg-zinc-800" disabled={add.isPending} onClick={() => file.current?.click()}><Upload className="h-4 w-4" /> Upload a .txt file</Button>
+          <Button type="button" disabled={add.isPending} onClick={() => file.current?.click()}><Upload className="h-4 w-4" /> Upload a .txt file</Button>
           <span className="text-xs text-zinc-400">One name per line. Blank lines and lines starting with # are ignored. Up to 5 000 names.</span>
         </div>
         {report ? <pre role="status" className="rounded bg-zinc-900 p-3 text-xs whitespace-pre-wrap text-zinc-300">{report}</pre> : null}
@@ -90,7 +90,7 @@ export function ReservedNames() {
                   <td className="p-3">{r.blocked ? <span className="text-red-300">Blocked</span> : <span className="text-green-300">Allowed</span>}</td>
                   <td className="p-3 text-zinc-400">{r.note ?? ""}</td>
                   <td className="flex justify-end gap-2 p-3">
-                    <Button size="sm" variant="outline" className="border-zinc-700 bg-transparent text-white hover:bg-zinc-800" disabled={setBlocked.isPending} onClick={() => setBlocked.mutate({ name: r.name, blocked: !r.blocked })}>{r.blocked ? "Unblock" : "Block"}<span className="sr-only"> {r.name}</span></Button>
+                    <Button size="sm" disabled={setBlocked.isPending} onClick={() => setBlocked.mutate({ name: r.name, blocked: !r.blocked })}>{r.blocked ? "Unblock" : "Block"}<span className="sr-only"> {r.name}</span></Button>
                     <Button size="sm" variant="ghost" className="text-zinc-400 hover:text-red-300" disabled={remove.isPending} onClick={() => remove.mutate({ name: r.name })}><Trash2 className="h-4 w-4" /><span className="sr-only">Remove {r.name}</span></Button>
                   </td>
                 </tr>

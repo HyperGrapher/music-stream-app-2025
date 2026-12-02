@@ -24,8 +24,7 @@ export function GoogleButton({ next = "/", label }: { next?: string; label: stri
   return (
     <Button
       type="button"
-      variant="outline"
-      className="w-full border-zinc-700 bg-transparent text-white hover:bg-zinc-800"
+      className="w-full"
       onClick={() => void authClient.signIn.social({ provider: "google", callbackURL: safeNextPath(next) })}
     >
       {label}
@@ -120,7 +119,7 @@ export function AuthForm({ mode, next = "/", onSuccess, onSwitch }: AuthFormProp
           {error}
         </p>
       )}
-      <Button type="submit" disabled={busy} className="w-full bg-orange-700 text-white hover:bg-orange-800">
+      <Button variant="primary" type="submit" disabled={busy} className="w-full">
         {busy ? "One moment..." : mode === "signin" ? "Sign in" : "Create account"}
       </Button>
       <p className="text-center text-sm text-zinc-400">

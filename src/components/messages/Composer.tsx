@@ -50,7 +50,7 @@ export function Composer({ onSend, pending, disabledReason, autoFocus = false }:
           className="max-h-40 min-h-10 flex-1 resize-none rounded-xl border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-white placeholder:text-zinc-400 focus:border-orange-500 focus:outline-none"
           style={{ fieldSizing: "content" }}
         />
-        <Button type="submit" size="icon" className="h-10 w-10 shrink-0 bg-orange-700 text-white hover:bg-orange-800" disabled={!trimmed || tooLong || pending}>
+        <Button variant="primary" type="submit" size="icon" className="h-10 w-10 shrink-0" disabled={!trimmed || tooLong || pending}>
           <Send className="h-4 w-4" />
           <span className="sr-only">Send message</span>
         </Button>

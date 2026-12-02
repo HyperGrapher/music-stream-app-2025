@@ -32,7 +32,7 @@ function Form({ target, close }: { target: RepostTarget; close: () => void }) {
       <textarea aria-label="Caption" value={caption} onChange={(e) => setCaption(e.target.value)} maxLength={MAX} rows={3} autoFocus placeholder="Say something about it (optional)" className="w-full resize-none rounded border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-white placeholder:text-zinc-400 focus:border-orange-500 focus:outline-none" />
       <div className="flex items-center justify-between">
         <span className="text-xs text-zinc-400">{caption.length} / {MAX}</span>
-        <Button type="submit" disabled={pending} className="bg-orange-700 text-white hover:bg-orange-800">Repost</Button>
+        <Button variant="primary" type="submit" disabled={pending}>Repost</Button>
       </div>
     </form>
   );

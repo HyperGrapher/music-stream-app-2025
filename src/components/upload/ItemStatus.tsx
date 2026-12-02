@@ -31,7 +31,7 @@ export function ItemStatus({ item, compact = false }: { item: BatchItem; compact
         {!compact && <span className="truncate text-zinc-400">{item.file.name}</span>}
         {item.state === "failed" && (
           <>
-            <Button type="button" size="sm" variant="outline" onClick={() => retry(item.id)} className="h-6 border-zinc-700 bg-transparent px-2 text-xs text-white hover:bg-zinc-800">
+            <Button type="button" size="sm" onClick={() => retry(item.id)} className="h-6 px-2 text-xs">
               <RotateCcw className="h-3 w-3" /> Retry
             </Button>
             <Button type="button" size="sm" variant="ghost" onClick={() => remove(item.id)} className="h-6 px-2 text-xs text-zinc-400 hover:bg-zinc-800">

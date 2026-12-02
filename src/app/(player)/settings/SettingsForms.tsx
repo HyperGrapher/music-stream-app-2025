@@ -162,7 +162,7 @@ function ProfileForm({ me }: { me: Me }) {
           </div>
         ))}
         {links.length < 10 && (
-          <Button type="button" variant="outline" size="sm" onClick={() => setLinks((c) => [...c, { url: "", title: "" }])} className="border-zinc-700 bg-transparent text-white hover:bg-zinc-800">
+          <Button type="button" size="sm" onClick={() => setLinks((c) => [...c, { url: "", title: "" }])}>
             <Plus className="h-4 w-4" /> Add link
           </Button>
         )}
@@ -262,7 +262,6 @@ function ConnectedAccounts({ me }: { me: Me }) {
         {google ? (
           <Button
             type="button"
-            variant="outline"
             size="sm"
             disabled={onlyOne}
             title={onlyOne ? "You can't remove your only way to sign in" : undefined}
@@ -276,7 +275,6 @@ function ConnectedAccounts({ me }: { me: Me }) {
                 else await utils.account.me.invalidate();
               })
             }
-            className="border-zinc-700 bg-transparent text-white hover:bg-zinc-800"
           >
             Disconnect
           </Button>
@@ -327,7 +325,7 @@ function SessionsSection() {
                 <span className="block text-xs text-zinc-400">Last active {new Date(session.updatedAt).toLocaleString()}</span>
               </span>
               {session.token !== current && (
-                <Button type="button" variant="outline" size="sm" onClick={() => void authClient.revokeSession({ token: session.token }).then(() => load())} className="border-zinc-700 bg-transparent text-white hover:bg-zinc-800">
+                <Button type="button" size="sm" onClick={() => void authClient.revokeSession({ token: session.token }).then(() => load())}>
                   Sign out
                 </Button>
               )}
@@ -335,7 +333,7 @@ function SessionsSection() {
           ))}
         </ul>
       )}
-      <Button type="button" variant="outline" size="sm" onClick={() => void authClient.revokeOtherSessions().then(() => { toast.success("Signed out everywhere else"); load(); })} className="border-zinc-700 bg-transparent text-white hover:bg-zinc-800">
+      <Button type="button" size="sm" onClick={() => void authClient.revokeOtherSessions().then(() => { toast.success("Signed out everywhere else"); load(); })}>
         Sign out everywhere else
       </Button>
     </Section>
@@ -367,7 +365,7 @@ function DeleteSection({ me }: { me: Me }) {
             <Input value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" className={field} />
           </Label>
           <div className="flex gap-2">
-            <Button type="submit" disabled={typed.trim().toLowerCase() !== me.username || del.isPending} className="bg-red-600 text-white hover:bg-red-700">
+            <Button variant="destructive" type="submit" disabled={typed.trim().toLowerCase() !== me.username || del.isPending}>
               Permanently delete
             </Button>
             <Button type="button" variant="ghost" onClick={() => setOpen(false)} className="text-zinc-300 hover:bg-zinc-800">Cancel</Button>

@@ -25,7 +25,7 @@ export function NotificationsPage() {
     <div className="mx-auto max-w-2xl px-4 py-8 text-white">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold">Notifications</h1>
-        <Button variant="outline" size="sm" className="border-zinc-700 bg-transparent text-white hover:bg-zinc-800" onClick={() => markAll.mutate({})}>Mark all as read</Button>
+        <Button size="sm" onClick={() => markAll.mutate({})}>Mark all as read</Button>
       </div>
       <div role="tablist" className="mt-4 flex flex-wrap gap-2">
         {TABS.map(([value, label]) => (
@@ -39,7 +39,7 @@ export function NotificationsPage() {
       </div>
       {next ? (
         <div className="mt-4 text-center">
-          <Button variant="outline" className="border-zinc-700 bg-transparent text-white hover:bg-zinc-800" onClick={async () => {
+          <Button onClick={async () => {
             const page = await utils.notifications.list.fetch({ filter, before: next });
             setMore((current) => [...current, ...page.items.filter((i) => !current.some((c) => c.key === i.key) && !first.data?.items.some((c) => c.key === i.key))]);
             setBefore(page.nextBefore);

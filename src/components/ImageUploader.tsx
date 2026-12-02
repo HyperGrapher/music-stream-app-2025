@@ -66,7 +66,7 @@ export function ImageUploader({ purpose, label, onUploaded, className }: ImageUp
           if (file) void upload(file);
         }}
       />
-      <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => input.current?.click()} className="border-zinc-700 bg-transparent text-white hover:bg-zinc-800">
+      <Button type="button" size="sm" disabled={busy} onClick={() => input.current?.click()}>
         <ImagePlus className="h-4 w-4" /> {busy ? "Uploading..." : label}
       </Button>
     </div>

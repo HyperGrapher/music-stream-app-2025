@@ -19,7 +19,7 @@ export function SecretLinkBox({ path, token, onReset, resetting }: { path: strin
       <p className="text-xs text-zinc-400">Anyone with this link can listen, even while the item is private.</p>
       <input readOnly value={link} aria-label="Secret link" onFocus={(e) => e.currentTarget.select()} className="w-full rounded border border-zinc-700 bg-zinc-900 px-2 py-1.5 text-xs text-zinc-200" />
       <div className="flex gap-2">
-        <Button type="button" size="sm" variant="outline" onClick={() => copyText(link, "Secret link copied")} className="border-zinc-700 bg-transparent text-white hover:bg-zinc-800">
+        <Button type="button" size="sm" onClick={() => copyText(link, "Secret link copied")}>
           <Copy className="h-3.5 w-3.5" /> Copy secret link
         </Button>
         <Button
@@ -63,7 +63,7 @@ export function ConfirmDialog({
         </DialogHeader>
         <DialogFooter>
           <Button type="button" variant="ghost" onClick={onClose} className="text-zinc-300 hover:bg-zinc-800">Cancel</Button>
-          <Button type="button" disabled={busy} onClick={onConfirm} className="bg-red-600 text-white hover:bg-red-700">{confirmLabel}</Button>
+          <Button variant="destructive" type="button" disabled={busy} onClick={onConfirm}>{confirmLabel}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

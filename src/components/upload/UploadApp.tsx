@@ -65,7 +65,7 @@ export function UploadApp({ username }: { username: string }) {
           <p className="mt-4 text-lg font-semibold">Drag and drop your tracks &amp; albums here</p>
           <p className="mt-1 text-xs text-zinc-400">MP3, WAV, OGG, FLAC, AAC or M4A, up to {Math.round((quota?.maxFileBytes ?? 100 * 1024 * 1024) / (1024 * 1024))} MB each, up to {MAX_UPLOAD_BATCH} files.</p>
           <input ref={input} id="files" type="file" multiple accept={ACCEPTED_EXTENSIONS.map((e) => `.${e}`).join(",")} className="sr-only" aria-label="Choose files" onChange={(e) => { if (e.target.files) choose(e.target.files); e.target.value = ""; }} />
-          <Button type="button" onClick={() => input.current?.click()} className="mt-5 bg-orange-700 text-white hover:bg-orange-800">Choose files</Button>
+          <Button variant="primary" type="button" onClick={() => input.current?.click()} className="mt-5">Choose files</Button>
           <label className="mt-6 flex items-center justify-center gap-2 text-sm text-zinc-300">
             <input type="checkbox" checked={asPlaylist} onChange={(e) => setAsPlaylist(e.target.checked)} className="accent-orange-500" /> Make a playlist when multiple files are selected
           </label>
@@ -109,7 +109,7 @@ export function UploadApp({ username }: { username: string }) {
           {items.map((item) => (
             <SingleTrackStage key={item.id} item={item} username={username} plan={plan} showSave={!saved[item.id]} saved={Boolean(saved[item.id])} onSaved={(permalink) => setSaved((s) => ({ ...s, [item.id]: permalink }))} />
           ))}
-          <Button
+          <Button variant="primary"
             type="button"
             disabled={create.isPending || items.some((i) => i.state !== "ready" && !saved[i.id])}
             onClick={() => {
@@ -127,7 +127,6 @@ export function UploadApp({ username }: { username: string }) {
                 router.push(`/${username}`);
               })();
             }}
-            className="bg-orange-700 text-white hover:bg-orange-800"
           >
             Publish all
           </Button>

@@ -52,7 +52,7 @@ function AddTracks({ collectionId, existing, onAdded, all }: { collectionId: str
         {rows.filter((t) => !existing.has(t.id)).map((t) => (
           <li key={t.id} className="flex items-center justify-between gap-2 text-sm">
             <span className="truncate">{t.title} <span className="text-xs text-zinc-400">{t.user?.name}</span></span>
-            <Button type="button" size="sm" variant="outline" disabled={add.isPending} onClick={() => add.mutate({ id: collectionId, trackIds: [t.id] })} className="border-zinc-700 bg-transparent text-white hover:bg-zinc-800"><Plus className="h-3.5 w-3.5" /> Add</Button>
+            <Button type="button" size="sm" disabled={add.isPending} onClick={() => add.mutate({ id: collectionId, trackIds: [t.id] })}><Plus className="h-3.5 w-3.5" /> Add</Button>
           </li>
         ))}
         {rows.filter((t) => !existing.has(t.id)).length === 0 && <li className="text-xs text-zinc-400">{all && q.length < 2 ? "Type at least 2 characters." : "Nothing to add."}</li>}
@@ -209,7 +209,7 @@ export function CollectionEditor({ initial, returnTo }: { initial: Data; returnT
       </section>
 
       <div className="sticky bottom-24 flex items-center gap-3 rounded-lg border border-zinc-800 bg-zinc-950/95 p-3 backdrop-blur">
-        <Button type="button" disabled={!title.trim() || needsDate || update.isPending} onClick={() => void save()} className="bg-orange-700 text-white hover:bg-orange-800">{update.isPending ? "Saving..." : "Save"}</Button>
+        <Button variant="primary" type="button" disabled={!title.trim() || needsDate || update.isPending} onClick={() => void save()}>{update.isPending ? "Saving..." : "Save"}</Button>
         <Button type="button" variant="ghost" onClick={() => { if (!dirty || window.confirm("Discard your changes?")) router.push(returnTo); }} className="text-zinc-300 hover:bg-zinc-800">Cancel</Button>
       </div>
 

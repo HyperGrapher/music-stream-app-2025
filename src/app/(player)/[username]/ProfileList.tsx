@@ -94,7 +94,7 @@ export function ProfileList({ username, tab, initial, empty }: { username: strin
       {rows}
       {cursor && (
         <div ref={sentinel} className="py-6 text-center">
-          <Button type="button" variant="outline" disabled={loading} onClick={() => void loadMore()} className="border-zinc-700 bg-transparent text-white hover:bg-zinc-800">
+          <Button type="button" disabled={loading} onClick={() => void loadMore()}>
             {loading ? "Loading..." : "Load more"}
           </Button>
         </div>

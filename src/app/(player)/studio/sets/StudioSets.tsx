@@ -33,7 +33,7 @@ export function StudioSets() {
       <UsageBar />
       <div className="flex items-center gap-2">
         <form role="search" onSubmit={(e) => { e.preventDefault(); setSearch(q.trim()); }}><Input aria-label="Search your albums and playlists" placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} className="h-9 w-56 border-zinc-700 bg-zinc-900" /></form>
-        <Button asChild size="sm" className="ml-auto bg-orange-700 text-white hover:bg-orange-800"><Link href="/upload">Upload</Link></Button>
+        <Button variant="primary" asChild size="sm" className="ml-auto"><Link href="/upload">Upload</Link></Button>
       </div>
       <div className="mt-4 overflow-x-auto rounded-lg border border-zinc-800">
         <table className="w-full min-w-[760px] text-sm">

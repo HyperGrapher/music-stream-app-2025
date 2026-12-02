@@ -155,7 +155,7 @@ export function ThreadView({ conversationId }: { conversationId: string }) {
       >
         {cursor ? (
           <div className="mb-3 text-center">
-            <Button variant="outline" size="sm" className="border-zinc-700 bg-transparent text-zinc-200 hover:bg-zinc-800" disabled={loadingOlder} onClick={() => void loadOlder()}>{loadingOlder ? "Loading…" : "Load earlier messages"}</Button>
+            <Button size="sm" className="text-zinc-200" disabled={loadingOlder} onClick={() => void loadOlder()}>{loadingOlder ? "Loading…" : "Load earlier messages"}</Button>
           </div>
         ) : null}
         {messages.length === 0 ? <p className="py-10 text-center text-sm text-zinc-400">No messages yet. Say hello to {other.name}.</p> : null}

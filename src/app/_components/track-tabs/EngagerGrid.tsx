@@ -36,7 +36,7 @@ export function EngagerGrid({ trackId, collectionId, kind, initial }: { trackId?
       </ul>
       {next !== null && (
         <div className="py-6 text-center">
-          <Button type="button" variant="outline" disabled={loading} onClick={() => void more()} className="border-zinc-700 bg-transparent text-white hover:bg-zinc-800">{loading ? "Loading..." : "Load more"}</Button>
+          <Button type="button" disabled={loading} onClick={() => void more()}>{loading ? "Loading..." : "Load more"}</Button>
         </div>
       )}
     </div>

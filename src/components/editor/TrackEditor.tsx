@@ -43,7 +43,7 @@ function ReplaceAudio({ trackId, plan, onDone }: { trackId: string; plan: "FREE"
         <div className="space-y-2">
           <ItemStatus item={item} />
           <div className="flex gap-2">
-            <Button
+            <Button variant="primary"
               type="button"
               disabled={item.state !== "ready" || replace.isPending}
               onClick={() => {
@@ -52,7 +52,6 @@ function ReplaceAudio({ trackId, plan, onDone }: { trackId: string; plan: "FREE"
                   onError: (error) => toast.error(friendlyError(error)),
                 });
               }}
-              className="bg-orange-700 text-white hover:bg-orange-800"
             >
               Replace audio
             </Button>
@@ -141,7 +140,7 @@ export function TrackEditor({ initial, returnTo }: { initial: Data; returnTo: st
       </section>
 
       <div className="sticky bottom-24 flex items-center gap-3 rounded-lg border border-zinc-800 bg-zinc-950/95 p-3 backdrop-blur">
-        <Button type="button" disabled={!fields.title.trim() || update.isPending} onClick={() => void save()} className="bg-orange-700 text-white hover:bg-orange-800">{update.isPending ? "Saving..." : "Save"}</Button>
+        <Button variant="primary" type="button" disabled={!fields.title.trim() || update.isPending} onClick={() => void save()}>{update.isPending ? "Saving..." : "Save"}</Button>
         <Button type="button" variant="ghost" onClick={() => { if (!dirty || window.confirm("Discard your changes?")) router.push(returnTo); }} className="text-zinc-300 hover:bg-zinc-800">Cancel</Button>
         {dirty && <span className="text-xs text-zinc-400">Unsaved changes</span>}
       </div>

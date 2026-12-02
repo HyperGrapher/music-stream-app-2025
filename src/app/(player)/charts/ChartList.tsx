@@ -30,7 +30,7 @@ export function ChartList({ entries, name }: { entries: { rank: number; plays: n
   if (entries.length === 0) return <p className="rounded border border-dashed border-zinc-800 px-6 py-16 text-center text-sm text-zinc-400">Nothing is charting yet. Play something!</p>;
   return (
     <div>
-      <Button className="mb-4 rounded-full bg-orange-700 text-white hover:bg-orange-800" onClick={() => tracks[0] && playContext(tracks, tracks[0], meta)}><Play className="h-4 w-4 fill-current" /> Play all</Button>
+      <Button variant="primary" className="mb-4 rounded-full" onClick={() => tracks[0] && playContext(tracks, tracks[0], meta)}><Play className="h-4 w-4 fill-current" /> Play all</Button>
       <ol>
         {entries.map(({ rank, plays, change, track }) => (
           <li key={track.id} className="flex items-center gap-3 border-b border-zinc-900 py-2.5" data-testid="chart-row">

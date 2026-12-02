@@ -271,8 +271,8 @@ in the commit that does the work and its hash is filled in by the next commit.
 - [x] Stage 1.8: QA: lint, typecheck, build, screenshots (mobile/tablet/desktop), logged-out/in, reduced motion (e0a4756)
 
 ### Stage 2: App-wide foundations
-- [x] Stage 2.1: Warm palette alias (`zinc`/`gray`/`neutral` → warm ink greys, `orange` → ember, `black` → warm near-black) in `tokens.css`; shadcn `.dark` variables point at it (D16)
-- [ ] Stage 2.2: `Button` (`src/components/ui/button.tsx`) variants delegate to `padButtonVariants`
+- [x] Stage 2.1: Warm palette alias (`zinc`/`gray`/`neutral` → warm ink greys, `orange` → ember, `black` → warm near-black) in `tokens.css`; shadcn `.dark` variables point at it (D16) (19f0e7e)
+- [x] Stage 2.2: `Button` (`src/components/ui/button.tsx`) gets the drum-pad look (`default`/`secondary` pad, new `primary` ember pad, `destructive` red pad); app buttons migrated by codemod (D17)
 - [ ] Stage 2.3: Global player bar and `TrackCard` play buttons use `PlayPad`
 - [ ] Stage 2.4: Card restyle (`TrackCard`, `CollectionCard`, `card.tsx`)
 - [ ] Stage 2.5: Navbar restyle (ink-950, display wordmark, ember active state)
@@ -303,6 +303,7 @@ in the commit that does the work and its hash is filled in by the next commit.
 | D13 | Tailwind's `font-mono` now resolves to Geist Mono app-wide | The token replaces the default stack; the few existing uses (admin tables, embed code) only change typeface, which is harmless and consistent. |
 | D14 | Hero bars capped at 40% of the hero height and masked to fade by 70% | At 60% (the DJ value) the bars ran behind the search and genre chips and hurt legibility. |
 | D16 | Stage 2.1 restyles the app by redefining Tailwind's `zinc`, `gray`, `neutral`, `orange` and `black` in `tokens.css` (same lightness per step, warm/ember hue), instead of remapping only the shadcn variables | The app uses ~970 `zinc-*` and ~310 `orange-*` utilities and only 84 semantic-token classes; remapping shadcn alone would change almost nothing. Keeping each step's lightness keeps every contrast pair as it was (checked), so it is a safe, one-file, revertible shift. `zinc-500` is lifted to L 60.5% so it passes AA as text (it was 4.1:1). Hard-coded `bg-[#0d0d0d]`-style greys were replaced with zinc steps. |
+| D17 | Stage 2.2 restyles shadcn `Button` in place with a solid-colour pad recipe (plinth shadow + press travel) instead of wrapping `PadButton`, adds a `primary` (ember) variant, and migrates call sites with a codemod: `bg-orange-700 text-white` overrides → `variant="primary"` (27), the common `outline border-zinc-700 bg-transparent` override → default pad (32), red overrides → `destructive` (2). `outline` and `ghost` stay flat | Keeping `Button`'s API and class order means remaining `className` overrides still merge through tailwind-merge, so no page breaks. Ember buttons now carry ink text (D4), removing the white-on-orange contrast failures. Flat `outline`/`ghost` remain for tinted banners and toolbars where a raised pad would be too loud. |
 | D15 | Upload card animation plays once on reveal and rests on "Ready" | A decorative loop that never stops would be distracting next to the CTA (and WCAG 2.2.2). |
 | D12 | Images pre-optimised to static WebP in `public/` with `srcset`, explicit `width`/`height` | Matches the app's existing `<img srcset>` approach; no CLS. |
 
@@ -314,11 +315,15 @@ in the commit that does the work and its hash is filled in by the next commit.
 
 ## 8. How to continue
 
-**Current stage:** Stage 2 (app-wide foundations). See the first unticked item in section 6.
+**Current stage:** Stage 2 (app-wide foundations), next is 2.3. See the first unticked item in section 6.
 
 **Stage 2.1 check:** before/after screenshots of /discover, a track page, a profile, /charts, /signin, /feed, /upload
 and /settings: identical layouts, warmer greys, ember accents; no regressions found. Known pre-existing contrast gap:
-white text on `orange-600` (hover state of some buttons) is 3.6:1; it goes away when buttons move to pads (2.2).
+white text on `orange-600` (hover state of some buttons) is 3.6:1. Stage 2.2 removed it from every `Button`; 4 non-`Button`
+links/elements styled as orange buttons still use white text and are picked up in Stage 3.2.
+
+**Stage 2.2 check:** `pnpm lint` and `pnpm check-types` clean; screenshots of /signin, /settings/profile, a profile and
+/upload show ember primary pads with ink text and raised grey pads; no layout changes.
 
 **Stage 1 QA results** (production build, local Postgres, seeded demo data; screenshots in
 `docs/screenshots/landing/`):

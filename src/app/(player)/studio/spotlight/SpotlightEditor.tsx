@@ -85,7 +85,7 @@ export function SpotlightEditor() {
         ))}
         {all.length === 0 && <li className="text-sm text-zinc-400">Publish something first.</li>}
       </ul></ScrollPanel>
-      <Button className="mt-5 bg-orange-700 text-white hover:bg-orange-800" disabled={!draft || save.isPending} onClick={() => draft && save.mutate({ items: draft.map(({ kind, id }) => ({ kind, id })) })}>Save spotlight</Button>
+      <Button variant="primary" className="mt-5" disabled={!draft || save.isPending} onClick={() => draft && save.mutate({ items: draft.map(({ kind, id }) => ({ kind, id })) })}>Save spotlight</Button>
       <UpsellDialog open={upsell} onClose={() => setUpsell(false)} feature="More than one Spotlight item" />
     </div>
   );

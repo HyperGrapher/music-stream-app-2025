@@ -27,7 +27,7 @@ export function ProfileMenu({ userId, name }: { userId: string; name: string }) 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button type="button" variant="outline" size="icon" aria-label={`More actions for ${name}`} className="border-zinc-700 bg-transparent text-white hover:bg-zinc-800"><MoreHorizontal className="h-4 w-4" /></Button>
+        <Button type="button" size="icon" aria-label={`More actions for ${name}`}><MoreHorizontal className="h-4 w-4" /></Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <DropdownMenuItem onSelect={() => (user ? set.mutate({ userId, blocked: !isBlocked }) : useAuthPrompt.getState().show("Sign in to block people"))}><Ban /> {isBlocked ? "Unblock" : "Block"}</DropdownMenuItem>

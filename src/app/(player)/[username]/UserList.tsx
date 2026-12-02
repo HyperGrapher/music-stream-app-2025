@@ -53,7 +53,7 @@ export function UserList({ username, direction, initial }: { username: string; d
       )}
       {cursor && (
         <div className="py-6 text-center">
-          <Button type="button" variant="outline" disabled={loading} onClick={() => void load({ cursor, q: query }, false)} className="border-zinc-700 bg-transparent text-white hover:bg-zinc-800">
+          <Button type="button" disabled={loading} onClick={() => void load({ cursor, q: query }, false)}>
             {loading ? "Loading..." : "Load more"}
           </Button>
         </div>

@@ -99,7 +99,7 @@ export async function ProfileShell({ username, active, children }: { username: s
           </nav>
           <div className="flex items-center gap-2 py-2">
             {profile.isOwner ? (
-              <Button asChild variant="outline" size="sm" className="border-zinc-700 bg-transparent text-white hover:bg-zinc-800">
+              <Button asChild size="sm">
                 <Link href="/settings/profile">
                   <Pencil className="h-4 w-4" /> Edit profile
                 </Link>

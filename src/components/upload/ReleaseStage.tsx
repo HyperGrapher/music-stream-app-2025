@@ -209,22 +209,22 @@ export function ReleaseStage({ username, plan }: { username: string; plan: "FREE
         <div className="flex flex-wrap items-center gap-2 rounded-lg border border-zinc-800 bg-zinc-950 p-3 text-sm" aria-label="Bulk actions">
           <span className="text-zinc-400">{items.some((i) => i.selected) ? `${items.filter((i) => i.selected).length} selected` : "All tracks"}:</span>
           <Input aria-label="Bulk artist" placeholder="Artist" value={bulk.artist} onChange={(e) => setBulk({ ...bulk, artist: e.target.value })} className={`${field} h-8 w-32`} />
-          <Button type="button" size="sm" variant="outline" disabled={!bulk.artist} onClick={() => applyBulk({ artistName: bulk.artist })} className="border-zinc-700 bg-transparent text-white hover:bg-zinc-800">Set artist</Button>
+          <Button type="button" size="sm" disabled={!bulk.artist} onClick={() => applyBulk({ artistName: bulk.artist })}>Set artist</Button>
           <select aria-label="Bulk privacy" className={`${selectClass} h-8 w-32`} defaultValue="" onChange={(e) => { if (e.target.value) applyBulk({ privacy: e.target.value as "public" | "private" }); e.target.value = ""; }}>
             <option value="">Privacy...</option><option value="public">Public</option><option value="private">Private</option>
           </select>
           <select aria-label="Bulk license" className={`${selectClass} h-8 w-36`} defaultValue="" onChange={(e) => { if (e.target.value) applyBulk({ license: e.target.value }); e.target.value = ""; }}>
             <option value="">License...</option>{LICENSES.map((l) => <option key={l.value} value={l.value}>{l.label}</option>)}
           </select>
-          <Button type="button" size="sm" variant="outline" onClick={() => applyBulk({ downloadable: true })} className="border-zinc-700 bg-transparent text-white hover:bg-zinc-800">Enable downloads</Button>
-          <Button type="button" size="sm" variant="outline" onClick={() => applyBulk({ commentsEnabled: false })} className="border-zinc-700 bg-transparent text-white hover:bg-zinc-800">Turn comments off</Button>
+          <Button type="button" size="sm" onClick={() => applyBulk({ downloadable: true })}>Enable downloads</Button>
+          <Button type="button" size="sm" onClick={() => applyBulk({ commentsEnabled: false })}>Turn comments off</Button>
           <details className="w-full text-xs text-zinc-400">
             <summary className="cursor-pointer">Genre and tags for the selection</summary>
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <div className="w-48"><GenreField value={bulk.genre} onChange={(g) => setBulk({ ...bulk, genre: g })} /></div>
               <div className="w-64"><TagInput value={bulk.tags} onChange={(t) => setBulk({ ...bulk, tags: t })} /></div>
               <select aria-label="Tag mode" className={`${selectClass} h-8 w-28`} value={bulk.tagMode} onChange={(e) => setBulk({ ...bulk, tagMode: e.target.value as "add" | "replace" })}><option value="add">Add tags</option><option value="replace">Replace tags</option></select>
-              <Button type="button" size="sm" variant="outline" onClick={() => targets.forEach((i) => updateFields(i.id, { ...(bulk.genre ? { genre: bulk.genre } : {}), ...(bulk.tags.length ? { tags: bulk.tagMode === "add" ? [...new Set([...(i.fields.tags ?? []), ...bulk.tags])] : bulk.tags } : {}) }))} className="border-zinc-700 bg-transparent text-white hover:bg-zinc-800">Apply</Button>
+              <Button type="button" size="sm" onClick={() => targets.forEach((i) => updateFields(i.id, { ...(bulk.genre ? { genre: bulk.genre } : {}), ...(bulk.tags.length ? { tags: bulk.tagMode === "add" ? [...new Set([...(i.fields.tags ?? []), ...bulk.tags])] : bulk.tags } : {}) }))}>Apply</Button>
             </div>
           </details>
         </div>
@@ -247,7 +247,7 @@ export function ReleaseStage({ username, plan }: { username: string; plan: "FREE
         )}
 
         <div className="flex items-center gap-3 border-t border-zinc-800 pt-4">
-          <Button type="button" disabled={!valid || create.isPending} onClick={() => void save()} className="bg-orange-700 text-white hover:bg-orange-800">
+          <Button variant="primary" type="button" disabled={!valid || create.isPending} onClick={() => void save()}>
             {create.isPending ? "Publishing..." : privacy === "private" ? "Save release (private)" : "Publish release"}
           </Button>
           {blockers.length > 0 && <span className="text-xs text-amber-300" data-testid="publish-blockers">To publish: {blockers.join(", ")}.</span>}

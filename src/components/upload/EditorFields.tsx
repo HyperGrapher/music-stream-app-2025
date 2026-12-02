@@ -48,7 +48,7 @@ export function UpsellDialog({ open, onClose, feature }: { open: boolean; onClos
           <DialogTitle>{feature} is a Pro feature</DialogTitle>
           <DialogDescription className="text-zinc-400">Switch to Pro in your settings (a demo upgrade, no payment is taken) to use it.</DialogDescription>
         </DialogHeader>
-        <Button asChild className="bg-orange-700 text-white hover:bg-orange-800">
+        <Button variant="primary" asChild>
           <Link href="/settings/plan">See plans</Link>
         </Button>
       </DialogContent>
@@ -263,9 +263,7 @@ export function PreviewPicker({ durationMs, startMs, onChange, audioSrc }: { dur
         {audioSrc && (
           <Button
             type="button"
-            variant="outline"
             size="sm"
-            className="border-zinc-700 bg-transparent text-white hover:bg-zinc-800"
             onClick={() => {
               const node = audio.current;
               if (!node) return;

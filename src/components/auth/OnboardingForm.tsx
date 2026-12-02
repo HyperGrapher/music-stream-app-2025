@@ -114,7 +114,7 @@ export function OnboardingForm({ initialUsername, initialName, initialImage, nex
               ) : null}
             </span>
           </label>
-          <Button disabled={!usernameOk || name.trim().length === 0} onClick={() => setStep(1)} className="bg-orange-700 text-white hover:bg-orange-800">
+          <Button variant="primary" disabled={!usernameOk || name.trim().length === 0} onClick={() => setStep(1)}>
             Continue
           </Button>
         </section>
@@ -141,7 +141,7 @@ export function OnboardingForm({ initialUsername, initialName, initialImage, nex
             <Button variant="ghost" onClick={() => setStep(0)} className="text-zinc-300 hover:bg-zinc-800">
               Back
             </Button>
-            <Button disabled={genres.length < 3} onClick={() => setStep(2)} className="bg-orange-700 text-white hover:bg-orange-800">
+            <Button variant="primary" disabled={genres.length < 3} onClick={() => setStep(2)}>
               Continue ({genres.length}/3)
             </Button>
           </div>
@@ -200,7 +200,7 @@ export function OnboardingForm({ initialUsername, initialName, initialImage, nex
             <Button variant="ghost" onClick={() => setStep(1)} className="text-zinc-300 hover:bg-zinc-800">
               Back
             </Button>
-            <Button disabled={saving} onClick={() => void finish()} className="bg-orange-700 text-white hover:bg-orange-800">
+            <Button variant="primary" disabled={saving} onClick={() => void finish()}>
               {saving ? "Saving..." : follow.size > 0 ? "Finish" : "Skip and finish"}
             </Button>
           </div>

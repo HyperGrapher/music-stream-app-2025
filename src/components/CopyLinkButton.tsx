@@ -10,9 +10,7 @@ export function CopyLinkButton({ path, label = "Share" }: { path: string; label?
   return (
     <Button
       type="button"
-      variant="outline"
       size="sm"
-      className="border-zinc-700 bg-transparent text-white hover:bg-zinc-800"
       onClick={() => {
         void navigator.clipboard
           .writeText(new URL(path, window.location.origin).toString())

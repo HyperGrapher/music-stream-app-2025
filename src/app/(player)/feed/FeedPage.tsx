@@ -79,7 +79,7 @@ export function FeedPage({ empty }: { empty: ReactNode }) {
       </div>
       {next ? (
         <div className="mt-4 text-center">
-          <Button variant="outline" className="border-zinc-700 bg-transparent text-white hover:bg-zinc-800" onClick={async () => {
+          <Button onClick={async () => {
             const page = await utils.feed.list.fetch({ tab, cursor: next });
             const seen = new Set(items.map((i) => (i.track ? `t${i.track.id}` : `c${i.collection?.id}`)));
             setPages((current) => [...current, page.items.filter((i) => !seen.has(i.track ? `t${i.track.id}` : `c${i.collection?.id}`))]);

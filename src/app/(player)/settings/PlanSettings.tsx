@@ -63,11 +63,11 @@ export function PlanSettings() {
       </table>
       <div className="mt-6">
         {pro ? (
-          <Button variant="outline" disabled={setPlan.isPending} onClick={() => setPlan.mutate({ plan: "FREE" })} className="border-zinc-700 bg-transparent text-white hover:bg-zinc-800">
+          <Button disabled={setPlan.isPending} onClick={() => setPlan.mutate({ plan: "FREE" })}>
             Switch back to Free
           </Button>
         ) : (
-          <Button disabled={setPlan.isPending} onClick={() => setPlan.mutate({ plan: "PRO" })} className="bg-orange-700 text-white hover:bg-orange-800">
+          <Button variant="primary" disabled={setPlan.isPending} onClick={() => setPlan.mutate({ plan: "PRO" })}>
             Upgrade to Pro (demo, no payment)
           </Button>
         )}
