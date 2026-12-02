@@ -238,14 +238,14 @@ Kept out on purpose (not bloated): testimonials, pricing, app-store badges, fake
 ## 5. Assets
 
 Stock photography from the DJ repo (`src/images/`, originally from Pexels, free to use), re-encoded with `sharp` to
-WebP at 2 widths and stored in `public/images/landing/`:
+WebP (quality 70) at 1x/2x widths for their largest box and stored in `public/images/landing/`:
 
 | File | Source (DJ repo) | Used in | Alt text |
 | --- | --- | --- | --- |
-| `booth-red-{640,1280}.webp` | `pexels-tolgaaslanturk-10781266.webp` (Tolga Aslantürk) | Upload section | "A producer at the decks in a red-lit booth" |
-| `crowd-hands-{640,1280}.webp` | `pexels-maorattias-5192299.webp` (Maor Attias) | How it works, final CTA | "A crowd with raised hands under stage lights" |
-| `mixer-hand-{640,1280}.webp` | `pexels-gigxels-7918711.webp` (Gigxels) | How it works | "A hand adjusting a lit DJ mixer" |
-| `beam-hands-{640,1280}.webp` | `pexels-narmin-aslanli-701641061-19073186.webp` (Narmin Aslanli) | How it works | "Hands raised into a beam of orange light" |
+| `booth-red-{560,1120}.webp` (11/27 KB) | `pexels-tolgaaslanturk-10781266.webp` (Tolga Aslantürk) | Upload section | "A producer at the decks in a red-lit booth" |
+| `crowd-hands-{800,1600}.webp` (18/50 KB) | `pexels-maorattias-5192299.webp` (Maor Attias) | How it works, final CTA | "A crowd with raised hands under stage lights" |
+| `mixer-hand-{640,1280}.webp` (13/32 KB) | `pexels-gigxels-7918711.webp` (Gigxels) | How it works | "A hand adjusting a lit DJ mixer" |
+| `beam-hands-{560,1120}.webp` (12/30 KB) | `pexels-narmin-aslanli-701641061-19073186.webp` (Narmin Aslanli) | How it works | "Hands raised into a beam of orange light" |
 
 Fonts: Anton, Instrument Serif, Geist, Geist Mono (Google Fonts, SIL OFL), via `next/font/google`.
 Icons: `lucide-react` (already a dependency).
@@ -264,8 +264,8 @@ in the commit that does the work and its hash is filled in by the next commit.
 - [x] Stage 1.1: Design tokens (`tokens.css`) + fonts loaded with `next/font` (ea07121)
 - [x] Stage 1.2: Brand primitives: `PadButton`, `PlayPad`, `CtaPill`, `Reveal`, `Marquee` (9cfff7c)
 - [x] Stage 1.3: `PixelVisualizer` (newsletter-style, music-reactive, perf + reduced motion) (c983a28)
-- [x] Stage 1.4: `HeroSearch` + shared `useSearchCombobox` (navbar `SearchBox` refactored onto it, unchanged look)
-- [ ] Stage 1.5: Stock images copied and optimised
+- [x] Stage 1.4: `HeroSearch` + shared `useSearchCombobox` (navbar `SearchBox` refactored onto it, unchanged look) (55e0b09)
+- [x] Stage 1.5: Stock images copied and optimised
 - [ ] Stage 1.6: Landing page sections (hero, ticker, trending rack, how it works, upload, final CTA/footer)
 - [ ] Stage 1.7: Sign-up → onboarding → `next` redirect so "Upload" CTA lands on `/upload`
 - [ ] Stage 1.8: QA: lint, typecheck, build, screenshots (mobile/tablet/desktop), logged-out/in, reduced motion
