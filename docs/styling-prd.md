@@ -254,13 +254,14 @@ Icons: `lucide-react` (already a dependency).
 
 ## 6. Staged plan
 
-Tick with the commit hash: `- [x] Stage 1.1: ... (abc1234)`.
+Tick with the commit hash: `- [x] Stage 1.1: ... (abc1234)`. A commit cannot contain its own hash, so an item is ticked
+in the commit that does the work and its hash is filled in by the next commit.
 
 ### Stage 0: Discovery
-- [x] Stage 0.1: Explore app + DJ repo, write this PRD (see hash in git log for `docs: add styling PRD`)
+- [x] Stage 0.1: Explore app + DJ repo, write this PRD (f9354cf)
 
 ### Stage 1: Foundations + landing page
-- [ ] Stage 1.1: Design tokens (`tokens.css`) + fonts loaded with `next/font`
+- [x] Stage 1.1: Design tokens (`tokens.css`) + fonts loaded with `next/font`
 - [ ] Stage 1.2: Brand primitives: `PadButton`, `PlayPad`, `CtaPill`, `Reveal`, `Marquee`
 - [ ] Stage 1.3: `PixelVisualizer` (newsletter-style, music-reactive, perf + reduced motion)
 - [ ] Stage 1.4: `HeroSearch` + shared `useSearchCombobox` (navbar `SearchBox` refactored onto it, unchanged look)
@@ -299,6 +300,7 @@ Tick with the commit hash: `- [x] Stage 1.1: ... (abc1234)`.
 | D9 | Logged-out "Upload" CTA goes to `/signup?next=/upload`; `next` is threaded through onboarding | Today sign-up always ends on `/` (then `/discover`); the brief asks for upload after sign-up. Sign-in already honours `next`. |
 | D10 | No sounds on pad presses | The app plays music; surprise UI sounds would clash with the player. |
 | D11 | Brand components in `src/components/brand/`, landing sections in `src/app/(player)/_landing/` (private folder) | Generic vs page-specific; private folder keeps sections out of routing. |
+| D13 | Tailwind's `font-mono` now resolves to Geist Mono app-wide | The token replaces the default stack; the few existing uses (admin tables, embed code) only change typeface, which is harmless and consistent. |
 | D12 | Images pre-optimised to static WebP in `public/` with `srcset`, explicit `width`/`height` | Matches the app's existing `<img srcset>` approach; no CLS. |
 
 ### Open questions

@@ -1,7 +1,7 @@
 import "@/styles/globals.css";
 import { env } from "@/env";
 import { type Metadata, type Viewport } from "next";
-import { Geist } from "next/font/google";
+import { Anton, Geist, Geist_Mono, Instrument_Serif } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner"
 import { TRPCReactProvider } from "@/trpc/react";
 import { getSessionUser } from "@/server/session-user";
@@ -28,13 +28,19 @@ const geist = Geist({
   variable: "--font-geist-sans",
 });
 
+// Ember identity fonts (docs/styling-prd.md 2.2). Self-hosted by next/font with size-adjusted fallbacks (no layout
+// shift). Anton is preloaded because it is the landing page's largest above-the-fold text; the others swap in.
+const anton = Anton({ subsets: ["latin"], weight: "400", variable: "--font-anton-face" });
+const instrumentSerif = Instrument_Serif({ subsets: ["latin"], weight: "400", style: "italic", variable: "--font-instrument-serif-face", preload: false });
+const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono-face", preload: false });
+
 export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   const user = await getSessionUser();
 
   return (
-    <html lang="en" className={`${geist.variable}`}>
+    <html lang="en" className={`${geist.variable} ${anton.variable} ${instrumentSerif.variable} ${geistMono.variable}`}>
       <body className="dark">
         <TRPCReactProvider>
           <AuthProvider initialUser={user} />
