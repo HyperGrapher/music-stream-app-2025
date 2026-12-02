@@ -267,8 +267,8 @@ in the commit that does the work and its hash is filled in by the next commit.
 - [x] Stage 1.4: `HeroSearch` + shared `useSearchCombobox` (navbar `SearchBox` refactored onto it, unchanged look) (55e0b09)
 - [x] Stage 1.5: Stock images copied and optimised (dd221b7)
 - [x] Stage 1.6: Landing page sections (hero, ticker, trending rack, how it works, upload, final CTA/footer) (6eabe81)
-- [x] Stage 1.7: Sign-up → onboarding → `next` redirect so "Upload" CTA lands on `/upload`
-- [ ] Stage 1.8: QA: lint, typecheck, build, screenshots (mobile/tablet/desktop), logged-out/in, reduced motion
+- [x] Stage 1.7: Sign-up → onboarding → `next` redirect so "Upload" CTA lands on `/upload` (a1857ea)
+- [x] Stage 1.8: QA: lint, typecheck, build, screenshots (mobile/tablet/desktop), logged-out/in, reduced motion
 
 ### Stage 2: App-wide foundations (later, separate PRs)
 - [ ] Stage 2.1: Remap shadcn semantic tokens (`--background`, `--primary`, `--ring`, ...) in `.dark` to Ember values
@@ -314,7 +314,23 @@ in the commit that does the work and its hash is filled in by the next commit.
 
 ## 8. How to continue
 
-**Current stage:** see the first unticked item in section 6.
+**Current stage:** Stage 1 (landing page) is done. **Next step:** Stage 2.1, remap the shadcn semantic variables in
+`.dark` (globals.css) to Ember tokens, then review every page with screenshots before continuing to 2.2.
+
+**Stage 1 QA results** (production build, local Postgres, seeded demo data; screenshots in
+`docs/screenshots/landing/`):
+- `pnpm lint`, `pnpm check-types`, `pnpm build`, `pnpm test` (107/107) all clean.
+- 390 / 820 / 1440 px: no horizontal overflow, no console errors.
+- Logged out `/` shows the landing page; logged in `/` redirects to `/discover` (unchanged). `/discover` looks as before.
+- "Upload your track" → `/signup?next=%2Fupload` → `/onboarding?next=%2Fupload` → `/upload` (Playwright, real sign-up).
+  `/signin?next=%2Fupload` → `/upload`.
+- Hero search: `/` focuses it, suggestions with `aria-activedescendant`, Enter → `/search?q=`.
+- Chart play pads start real playback with the chart as the queue; the hero reads "Visualizing <track>" and the bars
+  follow the track.
+- Visualizer + ticker: CLS 0.0009 over a full scroll; 60 fps (p95 frame 16.8 ms) in headless Chromium.
+- Reduced motion: visualizer frames identical over time, ticker animation `none`, upload card shows its end state.
+
+**Re-running the QA:** the Playwright scripts used are simple enough to rewrite; the checks above are the list.
 
 **Run locally**
 ```bash
