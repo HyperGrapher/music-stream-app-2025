@@ -270,8 +270,8 @@ in the commit that does the work and its hash is filled in by the next commit.
 - [x] Stage 1.7: Sign-up → onboarding → `next` redirect so "Upload" CTA lands on `/upload` (a1857ea)
 - [x] Stage 1.8: QA: lint, typecheck, build, screenshots (mobile/tablet/desktop), logged-out/in, reduced motion (e0a4756)
 
-### Stage 2: App-wide foundations (later, separate PRs)
-- [ ] Stage 2.1: Remap shadcn semantic tokens (`--background`, `--primary`, `--ring`, ...) in `.dark` to Ember values
+### Stage 2: App-wide foundations
+- [x] Stage 2.1: Warm palette alias (`zinc`/`gray`/`neutral` → warm ink greys, `orange` → ember, `black` → warm near-black) in `tokens.css`; shadcn `.dark` variables point at it (D16)
 - [ ] Stage 2.2: `Button` (`src/components/ui/button.tsx`) variants delegate to `padButtonVariants`
 - [ ] Stage 2.3: Global player bar and `TrackCard` play buttons use `PlayPad`
 - [ ] Stage 2.4: Card restyle (`TrackCard`, `CollectionCard`, `card.tsx`)
@@ -302,20 +302,23 @@ in the commit that does the work and its hash is filled in by the next commit.
 | D11 | Brand components in `src/components/brand/`, landing sections in `src/app/(player)/_landing/` (private folder) | Generic vs page-specific; private folder keeps sections out of routing. |
 | D13 | Tailwind's `font-mono` now resolves to Geist Mono app-wide | The token replaces the default stack; the few existing uses (admin tables, embed code) only change typeface, which is harmless and consistent. |
 | D14 | Hero bars capped at 40% of the hero height and masked to fade by 70% | At 60% (the DJ value) the bars ran behind the search and genre chips and hurt legibility. |
+| D16 | Stage 2.1 restyles the app by redefining Tailwind's `zinc`, `gray`, `neutral`, `orange` and `black` in `tokens.css` (same lightness per step, warm/ember hue), instead of remapping only the shadcn variables | The app uses ~970 `zinc-*` and ~310 `orange-*` utilities and only 84 semantic-token classes; remapping shadcn alone would change almost nothing. Keeping each step's lightness keeps every contrast pair as it was (checked), so it is a safe, one-file, revertible shift. `zinc-500` is lifted to L 60.5% so it passes AA as text (it was 4.1:1). Hard-coded `bg-[#0d0d0d]`-style greys were replaced with zinc steps. |
 | D15 | Upload card animation plays once on reveal and rests on "Ready" | A decorative loop that never stops would be distracting next to the CTA (and WCAG 2.2.2). |
 | D12 | Images pre-optimised to static WebP in `public/` with `srcset`, explicit `width`/`height` | Matches the app's existing `<img srcset>` approach; no CLS. |
 
 ### Open questions
 - Should the app's name/wordmark change with the identity? (Kept "Music Stream" for now.)
 - Is a light theme ever wanted? Tokens are dark-only today.
-- Stage 2.1 will change every page's colours at once; it may deserve a screenshot review with the team first.
 
 ---
 
 ## 8. How to continue
 
-**Current stage:** Stage 1 (landing page) is done. **Next step:** Stage 2.1, remap the shadcn semantic variables in
-`.dark` (globals.css) to Ember tokens, then review every page with screenshots before continuing to 2.2.
+**Current stage:** Stage 2 (app-wide foundations). See the first unticked item in section 6.
+
+**Stage 2.1 check:** before/after screenshots of /discover, a track page, a profile, /charts, /signin, /feed, /upload
+and /settings: identical layouts, warmer greys, ember accents; no regressions found. Known pre-existing contrast gap:
+white text on `orange-600` (hover state of some buttons) is 3.6:1; it goes away when buttons move to pads (2.2).
 
 **Stage 1 QA results** (production build, local Postgres, seeded demo data; screenshots in
 `docs/screenshots/landing/`):

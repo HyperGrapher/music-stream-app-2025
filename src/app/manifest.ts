@@ -7,8 +7,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: 'Stream and share music from independent creators.',
     start_url: '/',
     display: 'standalone',
-    background_color: '#000000',
-    theme_color: '#000000',
+    background_color: '#0f0d0b',
+    theme_color: '#0f0d0b',
     // icons: [
     //   {
     //     src: '/icon-192x192.png',

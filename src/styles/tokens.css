@@ -104,6 +104,66 @@
   }
 }
 
+/*
+ * Stage 2.1 palette alias (docs/styling-prd.md decision D16). The app colours itself with ~970 `zinc-*` and ~310
+ * `orange-*` utilities, so the identity is rolled out by redefining those scales here instead of editing every
+ * component. Each step keeps Tailwind's lightness (so every existing contrast pair stays the same) and only changes
+ * hue: zinc/gray/neutral become warm "ink" greys, orange becomes ember red-orange. zinc-500 is slightly lighter than
+ * Tailwind's to pass AA as text on zinc-950/900. `black` is a warm near-black (no pure #000).
+ * Delete this block to get the stock Tailwind palette back.
+ */
+@theme {
+  --color-zinc-50: oklch(98.5% 0.004 62);
+  --color-zinc-100: oklch(96.7% 0.006 62);
+  --color-zinc-200: oklch(92% 0.009 62);
+  --color-zinc-300: oklch(87.1% 0.012 62);
+  --color-zinc-400: oklch(70.5% 0.02 62);
+  --color-zinc-500: oklch(60.5% 0.019 62);
+  --color-zinc-600: oklch(44.2% 0.017 62);
+  --color-zinc-700: oklch(37% 0.015 62);
+  --color-zinc-800: oklch(27.4% 0.011 62);
+  --color-zinc-900: oklch(21% 0.01 62);
+  --color-zinc-950: oklch(14.1% 0.008 62);
+
+  --color-gray-50: var(--color-zinc-50);
+  --color-gray-100: var(--color-zinc-100);
+  --color-gray-200: var(--color-zinc-200);
+  --color-gray-300: var(--color-zinc-300);
+  --color-gray-400: var(--color-zinc-400);
+  --color-gray-500: var(--color-zinc-500);
+  --color-gray-600: var(--color-zinc-600);
+  --color-gray-700: var(--color-zinc-700);
+  --color-gray-800: var(--color-zinc-800);
+  --color-gray-900: var(--color-zinc-900);
+  --color-gray-950: var(--color-zinc-950);
+
+  --color-neutral-50: var(--color-zinc-50);
+  --color-neutral-100: var(--color-zinc-100);
+  --color-neutral-200: var(--color-zinc-200);
+  --color-neutral-300: var(--color-zinc-300);
+  --color-neutral-400: var(--color-zinc-400);
+  --color-neutral-500: var(--color-zinc-500);
+  --color-neutral-600: var(--color-zinc-600);
+  --color-neutral-700: var(--color-zinc-700);
+  --color-neutral-800: var(--color-zinc-800);
+  --color-neutral-900: var(--color-zinc-900);
+  --color-neutral-950: var(--color-zinc-950);
+
+  --color-orange-50: oklch(98% 0.016 62);
+  --color-orange-100: oklch(95.4% 0.038 60);
+  --color-orange-200: oklch(90.1% 0.076 55);
+  --color-orange-300: oklch(83.7% 0.128 48);
+  --color-orange-400: oklch(75% 0.183 42);
+  --color-orange-500: oklch(70.5% 0.213 38);
+  --color-orange-600: oklch(64.6% 0.222 36);
+  --color-orange-700: oklch(55.3% 0.195 35);
+  --color-orange-800: oklch(47% 0.157 35);
+  --color-orange-900: oklch(40.8% 0.123 36);
+  --color-orange-950: oklch(26.6% 0.079 36);
+
+  --color-black: oklch(12% 0.007 62);
+}
+
 :root {
   --dur-press: 90ms;
   --dur-fast: 160ms;

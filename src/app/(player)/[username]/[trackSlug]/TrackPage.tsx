@@ -135,7 +135,7 @@ export async function TrackPage(params: TrackPageParams) {
   return (
     <HydrateClient>
       {jsonLd ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} /> : null}
-      <div className="min-h-screen bg-[#0d0d0d] pb-24 text-white">
+      <div className="min-h-screen bg-zinc-950 pb-24 text-white">
         <div className="mx-auto max-w-[1240px] px-4 py-5 sm:px-6">
           {track.isOwner && params.justSaved?.status && (
             <PublishedBanner

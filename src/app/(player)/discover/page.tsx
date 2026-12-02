@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 /** `/discover`: the signed-in Home (PRD 10.1) with a personal sidebar. Visitors see the public modules and a sign-in prompt. */
 export default function DiscoverPage() {
   return (
-    <div className="min-h-screen bg-[#0d0d0d] pb-28 text-white">
+    <div className="min-h-screen bg-zinc-950 pb-28 text-white">
       <div className="mx-auto flex max-w-[1240px] gap-8 px-5 sm:px-7">
         <div className="min-w-0 flex-1">
           <HomeFeed contained={false} />

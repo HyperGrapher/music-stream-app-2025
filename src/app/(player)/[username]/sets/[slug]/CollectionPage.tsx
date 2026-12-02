@@ -71,7 +71,7 @@ export async function CollectionPage(params: CollectionPageParams) {
   const editHref = `/studio/sets/${collection.id}/edit?return=${encodeURIComponent(collection.permalink)}`;
 
   return (
-    <div className="min-h-screen bg-[#0d0d0d] pb-24 text-white">
+    <div className="min-h-screen bg-zinc-950 pb-24 text-white">
       <div className="mx-auto max-w-[1240px] px-4 py-5 sm:px-6">
         {collection.isOwner && params.justSaved?.status && (
           <PublishedBanner

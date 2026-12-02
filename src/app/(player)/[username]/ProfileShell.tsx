@@ -50,8 +50,8 @@ export async function ProfileShell({ username, active, children }: { username: s
   const base = `/${profile.username}`;
 
   return (
-    <div className="min-h-screen bg-[#0d0d0d] pb-24 text-white">
-      <div className="mx-auto max-w-[1240px] border-x border-zinc-900 bg-[#101010]">
+    <div className="min-h-screen bg-zinc-950 pb-24 text-white">
+      <div className="mx-auto max-w-[1240px] border-x border-zinc-900 bg-zinc-950">
         <section className="relative h-[250px] overflow-hidden bg-[radial-gradient(circle_at_72%_36%,#7c2d12_0%,#292524_32%,#09090b_74%)] sm:h-[290px]">
           {profile.bannerUrl && (
             <img src={profile.bannerUrl} srcSet={profile.bannerSrcSet ?? undefined} sizes="(min-width: 1240px) 1240px, 100vw" alt="" className="absolute inset-0 h-full w-full object-cover opacity-65" />

@@ -83,37 +83,39 @@
 }
 
 .dark {
-  --background: oklch(0.141 0.005 285.823);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.21 0.006 285.885);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.21 0.006 285.885);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.92 0.004 286.32);
-  --primary-foreground: oklch(0.21 0.006 285.885);
-  --secondary: oklch(0.274 0.006 286.033);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.274 0.006 286.033);
-  --muted-foreground: oklch(0.705 0.015 286.067);
-  --accent: oklch(0.274 0.006 286.033);
-  --accent-foreground: oklch(0.985 0 0);
+  /* Ember (docs/styling-prd.md Stage 2.1): shadcn's semantic colours follow the warm palette in tokens.css. */
+  --background: var(--color-zinc-950);
+  --foreground: var(--color-paper);
+  --card: var(--color-zinc-900);
+  --card-foreground: var(--color-paper);
+  --popover: var(--color-zinc-900);
+  --popover-foreground: var(--color-paper);
+  /* Stays a light neutral until Stage 2.2 moves Button onto the drum-pad variants. */
+  --primary: var(--color-zinc-200);
+  --primary-foreground: var(--color-zinc-900);
+  --secondary: var(--color-zinc-800);
+  --secondary-foreground: var(--color-paper);
+  --muted: var(--color-zinc-800);
+  --muted-foreground: var(--color-zinc-400);
+  --accent: var(--color-zinc-800);
+  --accent-foreground: var(--color-paper);
   --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.552 0.016 285.938);
-  --chart-1: oklch(0.488 0.243 264.376);
+  --border: var(--color-line);
+  --input: var(--color-line-strong);
+  --ring: var(--color-ember-400);
+  --chart-1: var(--color-ember-500);
   --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
+  --chart-3: var(--color-brass);
   --chart-4: oklch(0.627 0.265 303.9);
   --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.21 0.006 285.885);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.274 0.006 286.033);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.552 0.016 285.938);
+  --sidebar: var(--color-zinc-900);
+  --sidebar-foreground: var(--color-paper);
+  --sidebar-primary: var(--color-ember-500);
+  --sidebar-primary-foreground: var(--color-ink-950);
+  --sidebar-accent: var(--color-zinc-800);
+  --sidebar-accent-foreground: var(--color-paper);
+  --sidebar-border: var(--color-line);
+  --sidebar-ring: var(--color-ember-400);
 }
 
 @layer base {
@@ -136,7 +138,7 @@
 @layer base {
   :root {
     /* Native checkboxes, radios and range inputs follow the brand colour instead of browser blue. */
-    accent-color: #f97316;
+    accent-color: var(--color-ember-500);
   }
 
   /*
@@ -163,7 +165,7 @@
   /* One scrollbar look everywhere: thin, dark, rounded by the browser, no light-grey default. */
   * {
     scrollbar-width: thin;
-    scrollbar-color: #52525b transparent;
+    scrollbar-color: var(--color-zinc-600) transparent;
   }
 
   ::selection {
