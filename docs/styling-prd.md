@@ -268,7 +268,7 @@ in the commit that does the work and its hash is filled in by the next commit.
 - [x] Stage 1.5: Stock images copied and optimised (dd221b7)
 - [x] Stage 1.6: Landing page sections (hero, ticker, trending rack, how it works, upload, final CTA/footer) (6eabe81)
 - [x] Stage 1.7: Sign-up → onboarding → `next` redirect so "Upload" CTA lands on `/upload` (a1857ea)
-- [x] Stage 1.8: QA: lint, typecheck, build, screenshots (mobile/tablet/desktop), logged-out/in, reduced motion
+- [x] Stage 1.8: QA: lint, typecheck, build, screenshots (mobile/tablet/desktop), logged-out/in, reduced motion (e0a4756)
 
 ### Stage 2: App-wide foundations (later, separate PRs)
 - [ ] Stage 2.1: Remap shadcn semantic tokens (`--background`, `--primary`, `--ring`, ...) in `.dark` to Ember values
