@@ -24,6 +24,7 @@ import WaveformVisualizer from "./WaveformVisualizer";
 import { ARTWORK_SIZES } from "@/lib/artwork";
 import { genreLabel } from "@/lib/genres";
 import { formatCount } from "@/lib/utils";
+import { transportVariants } from "@/components/brand/TransportButton";
 
 interface WaveformTrackItemProps {
   track: Track & {
@@ -118,15 +119,16 @@ export const WaveformTrackItem = memo(function WaveformTrackItem({
             <button
               type="button"
               onClick={handlePlayPause}
-              className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white text-black transition hover:scale-105 hover:bg-orange-500 hover:text-white"
+              className={transportVariants({ size: "md", className: "mt-0.5" })}
+              data-playing={isPlaying || undefined}
               aria-label={
                 isPlaying ? `Pause ${track.title}` : `Play ${track.title}`
               }
             >
               {isPlaying ? (
-                <Pause className="h-5 w-5 fill-current" />
+                <Pause />
               ) : (
-                <Play className="ml-0.5 h-5 w-5 fill-current" />
+                <Play className="translate-x-[1.5px]" />
               )}
             </button>
 

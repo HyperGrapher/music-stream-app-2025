@@ -54,7 +54,6 @@ export const TrackCard = memo(function TrackCard({ track, playlist, context }: T
           track={track}
           queue={playlist}
           context={context}
-          idleVariant="ember"
           className={`absolute right-3 bottom-3 focus-visible:opacity-100 ${isCurrentTrack ? "opacity-100" : "opacity-0 group-hover:opacity-100"}`}
         />
         <TrackMenu track={track} className="absolute top-1.5 left-1.5 bg-ink-950/70 backdrop-blur opacity-0 group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100" />

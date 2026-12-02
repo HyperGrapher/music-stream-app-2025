@@ -6,6 +6,7 @@ import { useAudioEvents, usePlayerStore } from "@/store/player";
 import { EmbedWaveform } from "./EmbedWaveform";
 import { formatDuration } from "@/lib/utils";
 import type { PlayerTrack } from "@/types/player-track";
+import { transportVariants } from "@/components/brand/TransportButton";
 
 /** Compact player for iframes (PRD sharing): plays one track or a set, links back to the full page. */
 export function EmbedPlayer({ tracks, title, href, collectionId }: { tracks: PlayerTrack[]; title: string; href: string; collectionId?: string }) {
@@ -41,8 +42,8 @@ export function EmbedPlayer({ tracks, title, href, collectionId }: { tracks: Pla
           <a href={href} target="_blank" rel="noopener noreferrer" className="block truncate font-semibold hover:underline">{current.title}</a>
           <p className="truncate text-sm text-zinc-400">{current.artistName ?? current.user?.name}</p>
           <div className="mt-2 flex items-center gap-2">
-            <button type="button" onClick={() => toggle(current)} aria-label={playing ? "Pause" : "Play"} className="flex size-9 items-center justify-center rounded-full bg-cyan-600 hover:bg-cyan-500">
-              {playing ? <Pause className="size-4" /> : <Play className="size-4" />}
+            <button type="button" onClick={() => toggle(current)} aria-label={playing ? "Pause" : "Play"} className={transportVariants({ tone: "porcelain", size: "sm" })} data-playing={playing || undefined}>
+              {playing ? <Pause /> : <Play className="translate-x-px" />}
             </button>
             <input
               type="range"

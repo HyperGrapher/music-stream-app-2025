@@ -15,6 +15,7 @@ import { CollectionTrackList } from "./CollectionTrackList";
 import { CollectionWaveform } from "./CollectionWaveform";
 import { collectionMeta, type ListedCollection, type ListedTrack, TYPE_LABEL } from "./types";
 import { useCollectionQueue } from "./useCollectionQueue";
+import { transportVariants } from "@/components/brand/TransportButton";
 
 export const SHOWN_TRACKS = 5;
 
@@ -51,8 +52,8 @@ export const CollectionListItem = memo(function CollectionListItem({ collection,
 
         <div className="min-w-0 flex-1">
           <div className="flex items-start gap-3">
-            <button type="button" onClick={() => void start()} aria-label={playing ? `Pause ${collection.title}` : `Play ${collection.title}`} className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white text-black transition hover:scale-105 hover:bg-orange-500 hover:text-white">
-              {playing ? <Pause className="h-5 w-5 fill-current" /> : <Play className="ml-0.5 h-5 w-5 fill-current" />}
+            <button type="button" onClick={() => void start()} aria-label={playing ? `Pause ${collection.title}` : `Play ${collection.title}`} className={transportVariants({ size: "md", className: "mt-0.5" })} data-playing={playing || undefined}>
+              {playing ? <Pause /> : <Play className="translate-x-[1.5px]" />}
             </button>
             <div className="min-w-0 flex-1">
               <Link href={`/${collection.owner.username}`} className="block truncate py-0.5 text-sm font-medium text-zinc-400 transition hover:text-zinc-300">{collection.owner.name}</Link>

@@ -3,7 +3,7 @@
 import { useRef, memo } from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { PadButton } from '@/components/brand/PadButton';
+import { TransportButton } from '@/components/brand/TransportButton';
 import {
   Heart,
   Pause,
@@ -149,21 +149,18 @@ const PlaybackButtons = memo(function PlaybackButtons() {
       >
         <SkipBack className="w-4 h-4 stroke-[1.5]" />
       </Button>
-      <PadButton
-        variant="ember"
-        size="icon-sm"
-        className="mx-1"
+      <TransportButton
+        tone="porcelain"
+        size="sm"
+        className="mx-1.5"
         onClick={togglePlay}
         disabled={!currentTrack}
+        playing={isPlaying}
         title={isPlaying ? "Pause" : "Play"}
         aria-label={isPlaying ? "Pause" : "Play"}
       >
-        {isPlaying ? (
-          <Pause className="size-4 fill-current" />
-        ) : (
-          <Play className="size-4 fill-current translate-x-px" />
-        )}
-      </PadButton>
+        {isPlaying ? <Pause /> : <Play className="translate-x-px" />}
+      </TransportButton>
       <Button
         variant="ghost"
         size="icon"
@@ -381,9 +378,9 @@ function MiniPlayer() {
             <span className="block truncate text-xs text-gray-400">{currentTrack.artistName ?? currentTrack.user?.name}</span>
           </span>
         </button>
-        <PadButton variant="ember" size="icon-sm" onClick={togglePlay} aria-label={status === 'playing' ? 'Pause' : 'Play'}>
-          {status === 'playing' ? <Pause className="size-4 fill-current" /> : <Play className="size-4 fill-current translate-x-px" />}
-        </PadButton>
+        <TransportButton tone="porcelain" size="sm" onClick={togglePlay} playing={status === 'playing'} aria-label={status === 'playing' ? 'Pause' : 'Play'}>
+          {status === 'playing' ? <Pause /> : <Play className="translate-x-px" />}
+        </TransportButton>
       </div>
     </div>
   );

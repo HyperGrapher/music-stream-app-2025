@@ -27,6 +27,7 @@ import { RepostButton } from "./RepostButton";
 import WaveformVisualizer from "./WaveformVisualizer";
 import { ARTWORK_SIZES } from "@/lib/artwork";
 import { genreLabel } from "@/lib/genres";
+import { transportVariants } from "@/components/brand/TransportButton";
 
 const roundActionClass =
   "flex h-10 w-10 items-center justify-center rounded-full border border-zinc-700 bg-black/50 text-zinc-300 backdrop-blur transition hover:border-zinc-400 hover:text-white";
@@ -100,15 +101,16 @@ export function TrackDetailHero({ track, editHref }: { track: PlayerTrack & { li
             <button
               type="button"
               onClick={handlePlayPause}
-              className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full border border-zinc-700 bg-black/70 text-white transition hover:scale-105 hover:border-orange-500 hover:text-orange-500"
+              className={transportVariants({ tone: "porcelain", size: "xl" })}
+              data-playing={isPlaying || undefined}
               aria-label={
                 isPlaying ? `Pause ${track.title}` : `Play ${track.title}`
               }
             >
               {isPlaying ? (
-                <Pause className="h-7 w-7 fill-current" />
+                <Pause />
               ) : (
-                <Play className="ml-1 h-7 w-7 fill-current" />
+                <Play className="translate-x-0.5" />
               )}
             </button>
             <div className="min-w-0 pt-0.5">

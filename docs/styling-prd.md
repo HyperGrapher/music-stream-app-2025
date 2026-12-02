@@ -147,11 +147,20 @@ Based on the DJ footer drum pads ("10 pads · hit them").
   glow) for toggles.
 - Exposes `padButtonVariants` (cva) so links can use the look via `asChild`.
 
-### 3.2 `PlayPad` (playback control, `src/components/brand/PlayPad.tsx`)
+### 3.2 `TransportButton` and `PlayPad` (playback controls, `src/components/brand/`)
 
-A `PadButton` icon variant that plays/pauses a track within a list (queue), wired to `usePlayerStore`
-(`playContext` / `togglePlay`). Shows play, pause or a loading pulse; `aria-label` "Play X" / "Pause X";
-`aria-pressed` reflects playing. Ember variant when the track is current.
+Every play/pause control in the app is a round **transport key** (`.transport` in `tokens.css`, `transportVariants` /
+`TransportButton`). It is built like the DJ site's drum pads (radial gradient body lit from the top-left, a bright top
+lip, an inner shadow, a concave dish in the cap, a solid plinth and a soft drop shadow; pressing drops it 2px onto the
+plinth) but is round and never orange (D20).
+- **Graphite** (default): warm dark metal with a paper icon. Lists, rows, cards, artwork overlays.
+- **Porcelain** (`tone="porcelain"`): warm cream with an ink icon. The one main play control of a view: the player bar
+  and mini player, track and collection heroes, the #1 chart feature, "Play all", the embed player.
+- **Playing:** `playing` / `data-playing` lights a cream halo ring and glow. Disabled sits pressed at 45% opacity.
+- Sizes `sm` 36px, `md` 44px, `lg` 56px, `xl` 72px, and `pill` (44px high, for labelled actions such as Play all/Shuffle).
+
+`PlayPad` wraps it for one track in a list (queue), wired to `usePlayerStore` (`playContext` / `togglePlay`): play,
+pause or a loading pulse; `aria-label` "Play X" / "Pause X"; `aria-pressed` reflects playing.
 
 ### 3.3 `CtaPill` (marketing CTAs, `src/components/brand/CtaPill.tsx`)
 
@@ -286,6 +295,9 @@ in the commit that does the work and its hash is filled in by the next commit.
 ### Stage 4: Remaining pages
 - [x] Stage 4.1: Page titles on studio (insights, spotlight), settings, library (`/you/*`), notifications, search, tags, upload, editors, onboarding, status/error/404 pages use `display text-display-sm` (D18); admin tools, the messages panel and collection titles keep Geist. Waveform canvas colours follow the tokens (paper-dim bars, ink-600 reflection, ember progress); `#282828` borders on the player bar and phone tab bar become `border-line`; upload drop zone on an ink card with a pad icon that lifts on drag (motion-safe) and an ember hover/drag state; settings forms use `variant="primary"` (c49687f)
 
+### Stage 5: Shared identity pass
+- [x] Stage 5.1: Round transport keys replace every play/pause control (player bar, mini player, track cards, mixes, feed/profile rows, chart rows and Play all, Likes Play all/Shuffle, track and collection heroes, collection list items, posts viewer, embed player, landing chart) (D20)
+
 ---
 
 ## 7. Decision log
@@ -309,6 +321,7 @@ in the commit that does the work and its hash is filled in by the next commit.
 | D17 | Stage 2.2 restyles shadcn `Button` in place with a solid-colour pad recipe (plinth shadow + press travel) instead of wrapping `PadButton`, adds a `primary` (ember) variant, and migrates call sites with a codemod: `bg-orange-700 text-white` overrides → `variant="primary"` (27), the common `outline border-zinc-700 bg-transparent` override → default pad (32), red overrides → `destructive` (2). `outline` and `ghost` stay flat | Keeping `Button`'s API and class order means remaining `className` overrides still merge through tailwind-merge, so no page breaks. Ember buttons now carry ink text (D4), removing the white-on-orange contrast failures. Flat `outline`/`ghost` remain for tinted banners and toolbars where a raised pad would be too loud. |
 | D18 | Display type only on page titles and profile names; track titles stay in Geist | Track titles are user-supplied and often long; Anton uppercase would truncate them early and shout. A smaller `text-display-sm` (36–52px) keeps app pages calmer than the landing page. |
 | D19 | Visual baselines are opt-in (`E2E_VISUAL=1`, `pnpm test:visual`) and the landing page is shot per section | Pixel baselines depend on the machine's font rasteriser; generated here (Linux Chromium), they could fail on CI runners for reasons unrelated to a change, and "don't break existing pages" includes CI. Chromium's full-page capture drops composited image layers far below the fold, so one tall shot silently missed the photos. |
+| D20 | Play controls are round graphite/porcelain transport keys, not orange square pads | Feedback: the square orange pads read as generic buttons, not a high-end player. Round keys keep the drum pad's physical build (lip, plinth, press travel) while the cream/graphite materials read premium; orange stays for actions and accents, so playback no longer competes with CTAs. Porcelain marks the single main play control of a view. |
 | D15 | Upload card animation plays once on reveal and rests on "Ready" | A decorative loop that never stops would be distracting next to the CTA (and WCAG 2.2.2). |
 | D12 | Images pre-optimised to static WebP in `public/` with `srcset`, explicit `width`/`height` | Matches the app's existing `<img srcset>` approach; no CLS. |
 
@@ -320,7 +333,7 @@ in the commit that does the work and its hash is filled in by the next commit.
 
 ## 8. How to continue
 
-**Current stage:** Stage 2 (app-wide foundations), Stages 0–4 are done; see open questions for what could come next. See the first unticked item in section 6.
+**Current stage:** Stage 2 (app-wide foundations), Stage 5 (shared identity pass) in progress. See the first unticked item in section 6.
 
 **Stage 2.1 check:** before/after screenshots of /discover, a track page, a profile, /charts, /signin, /feed, /upload
 and /settings: identical layouts, warmer greys, ember accents; no regressions found. Known pre-existing contrast gap:

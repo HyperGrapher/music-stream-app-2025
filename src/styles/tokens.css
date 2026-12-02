@@ -194,6 +194,117 @@
   }
 }
 
+/*
+ * Transport keys (docs/styling-prd.md 3.2b): the round play/pause control. Built like the DJ site's drum pads (a
+ * gradient body with a lit top edge on a solid plinth that really travels when pressed) but round and never orange:
+ * graphite for lists and artwork, porcelain for the one main play button of a view. Playing = a soft cream halo.
+ */
+@layer components {
+  .transport {
+    --t-face: radial-gradient(120% 120% at 32% 18%, #463d34 0%, #2a241f 48%, #171411 100%);
+    --t-face-hover: radial-gradient(120% 120% at 32% 18%, #53483e 0%, #312a24 48%, #1b1714 100%);
+    --t-plinth: #090706;
+    --t-lip: rgb(255 244 228 / 0.16);
+    --t-shade: rgb(0 0 0 / 0.5);
+    --t-halo: rgb(241 235 224 / 0.38);
+    position: relative;
+    isolation: isolate;
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 9999px;
+    color: var(--color-paper);
+    background: var(--t-face);
+    box-shadow:
+      inset 0 1px 0 var(--t-lip),
+      inset 0 -3px 6px var(--t-shade),
+      0 0 0 1px rgb(0 0 0 / 0.55),
+      0 3px 0 var(--t-plinth),
+      0 12px 22px -8px rgb(0 0 0 / 0.75);
+    transition:
+      translate var(--dur-fast) var(--ease-out-expo),
+      box-shadow var(--dur-fast) var(--ease-out-expo),
+      color var(--dur-fast);
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  /* A concave dish in the middle of the key, like a pressed-in cap. */
+  .transport::before {
+    content: "";
+    position: absolute;
+    inset: 14%;
+    z-index: -1;
+    border-radius: inherit;
+    background: radial-gradient(circle at 50% 30%, rgb(255 255 255 / 0.07), transparent 68%);
+    box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.35);
+    pointer-events: none;
+  }
+  .transport:hover {
+    background: var(--t-face-hover);
+  }
+  .transport:active,
+  .transport[data-pressed="true"] {
+    translate: 0 2px;
+    transition-duration: var(--dur-press);
+    box-shadow:
+      inset 0 1px 0 var(--t-lip),
+      inset 0 -2px 4px var(--t-shade),
+      0 0 0 1px rgb(0 0 0 / 0.55),
+      0 1px 0 var(--t-plinth),
+      0 6px 12px -6px rgb(0 0 0 / 0.7);
+  }
+  .transport[data-playing="true"] {
+    box-shadow:
+      inset 0 1px 0 var(--t-lip),
+      inset 0 -3px 6px var(--t-shade),
+      0 0 0 1px var(--t-halo),
+      0 3px 0 var(--t-plinth),
+      0 0 26px -4px var(--t-halo),
+      0 12px 22px -8px rgb(0 0 0 / 0.75);
+  }
+  .transport:focus-visible {
+    outline: 2px solid var(--color-paper);
+    outline-offset: 3px;
+  }
+  .transport:disabled,
+  .transport[aria-disabled="true"] {
+    pointer-events: none;
+    opacity: 0.45;
+    translate: 0 2px;
+    box-shadow: inset 0 1px 0 var(--t-lip), 0 0 0 1px rgb(0 0 0 / 0.55);
+  }
+  .transport svg {
+    pointer-events: none;
+    flex-shrink: 0;
+    fill: currentColor;
+    filter: drop-shadow(0 1px 0 rgb(0 0 0 / 0.45));
+  }
+
+  /* Porcelain: warm cream with an ink icon, for the main play button of a view. */
+  .transport-porcelain {
+    --t-face: radial-gradient(120% 120% at 32% 18%, #fffbf4 0%, #ece4d6 46%, #cbbfad 100%);
+    --t-face-hover: radial-gradient(120% 120% at 32% 18%, #ffffff 0%, #f4ede1 46%, #d6cbba 100%);
+    --t-plinth: #6d6356;
+    --t-lip: rgb(255 255 255 / 0.95);
+    --t-shade: rgb(90 70 45 / 0.28);
+    --t-halo: rgb(241 235 224 / 0.6);
+    color: var(--color-ink-950);
+  }
+  .transport-porcelain::before {
+    background: radial-gradient(circle at 50% 30%, rgb(255 255 255 / 0.7), transparent 70%);
+    box-shadow: inset 0 1px 2px rgb(90 70 45 / 0.25);
+  }
+  .transport-porcelain svg {
+    filter: drop-shadow(0 1px 0 rgb(255 255 255 / 0.6));
+  }
+  .transport-porcelain:focus-visible {
+    outline-color: var(--color-paper);
+  }
+}
+
 @layer utilities {
   /** Mono uppercase label: `(01) Section name`. */
   .eyebrow {

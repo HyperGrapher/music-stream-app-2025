@@ -16,6 +16,7 @@ import { iconActionButton } from "@/app/_components/action-buttons";
 import { CollectionActionBar, barButton } from "./CollectionActionBar";
 import { CollectionWaveform } from "./CollectionWaveform";
 import { collectionMeta, type ListedCollection, type ListedTrack, TYPE_LABEL } from "./types";
+import { transportVariants } from "@/components/brand/TransportButton";
 
 /** Header of the playlist/album page: like the track hero (artwork, play, title, waveform, actions) but with no comment avatars. */
 export function CollectionHero({ collection, tracks, editHref }: { collection: ListedCollection; tracks: ListedTrack[]; editHref?: string }) {
@@ -45,9 +46,10 @@ export function CollectionHero({ collection, tracks, editHref }: { collection: L
               disabled={tracks.length === 0}
               onClick={() => (isCurrent ? togglePlay() : tracks[0] && playContext(tracks, tracks[0], meta))}
               aria-label={playing ? `Pause ${collection.title}` : `Play ${collection.title}`}
-              className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full border border-zinc-700 bg-black/70 text-white transition hover:scale-105 hover:border-orange-500 hover:text-orange-500 disabled:opacity-40"
+              className={transportVariants({ tone: "porcelain", size: "xl" })}
+              data-playing={playing || undefined}
             >
-              {playing ? <Pause className="h-7 w-7 fill-current" /> : <Play className="ml-1 h-7 w-7 fill-current" />}
+              {playing ? <Pause /> : <Play className="translate-x-0.5" />}
             </button>
             <div className="min-w-0 flex-1 pt-0.5">
               <h1 className="truncate text-2xl font-bold tracking-tight sm:text-3xl lg:text-4xl">{collection.title}</h1>

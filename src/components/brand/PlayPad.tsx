@@ -8,22 +8,20 @@ import { cn } from "@/lib/utils";
 import { usePlayerStore, type ContextMeta } from "@/store/player";
 import type { PlayerTrack } from "@/types/player-track";
 
-import { PadButton, type PadButtonProps } from "./PadButton";
+import { TransportButton, type TransportButtonProps } from "./TransportButton";
 
-interface PlayPadProps extends Omit<PadButtonProps, "onClick" | "children" | "variant"> {
+interface PlayPadProps extends Omit<TransportButtonProps, "onClick" | "children" | "playing"> {
   track: PlayerTrack;
   /** The list the track belongs to; it becomes the player queue (same contract as TrackCard). */
   queue: PlayerTrack[];
   context?: ContextMeta;
-  /** Pad look when this track is not the current one. The current track is always ember. */
-  idleVariant?: "pad" | "ember";
 }
 
 /**
- * Drum-pad play/pause for one track in a list (docs/styling-prd.md 3.2). Starts the track with `queue` as its context,
- * or toggles it when it is already the current track. While loading, the icon pulses.
+ * Play/pause key for one track in a list (docs/styling-prd.md 3.2b). Starts the track with `queue` as its context,
+ * or toggles it when it is already the current track. While loading, the icon pulses; while playing, the halo lights.
  */
-export function PlayPad({ track, queue, context, idleVariant = "pad", size = "icon", className, ...props }: PlayPadProps) {
+export function PlayPad({ track, queue, context, className, ...props }: PlayPadProps) {
   const { isCurrent, status } = usePlayerStore(
     useShallow((s) => ({ isCurrent: s.currentTrack?.id === track.id, status: s.currentTrack?.id === track.id ? s.status : "idle" })),
   );
@@ -37,16 +35,15 @@ export function PlayPad({ track, queue, context, idleVariant = "pad", size = "ic
   }, [context, queue, track]);
 
   return (
-    <PadButton
+    <TransportButton
       {...props}
-      size={size}
-      variant={isCurrent ? "ember" : idleVariant}
       onClick={onClick}
+      playing={isCurrent}
       aria-label={`${isPlaying ? "Pause" : "Play"} ${track.title}`}
       aria-pressed={isPlaying}
       className={cn(isLoading && "[&_svg]:animate-pulse", className)}
     >
-      {isPlaying ? <Pause className="fill-current" /> : <Play className="translate-x-px fill-current" />}
-    </PadButton>
+      {isPlaying ? <Pause /> : <Play className="translate-x-[1.5px]" />}
+    </TransportButton>
   );
 }

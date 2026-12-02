@@ -111,7 +111,7 @@ function Feature({ entry, queue }: { entry: ChartEntry; queue: ChartEntry["track
               </Link>
             ) : null}
           </div>
-          <PlayPad track={track} queue={queue} context={CONTEXT} size="icon-lg" idleVariant="ember" />
+          <PlayPad track={track} queue={queue} context={CONTEXT} tone="porcelain" size="lg" />
         </div>
         <PixelWaveform entry={entry} />
         <dl className="eyebrow mt-auto flex flex-wrap gap-x-6 gap-y-2 text-paper-mute">
@@ -172,7 +172,7 @@ function Row({ entry, queue }: { entry: ChartEntry; queue: ChartEntry["track"][]
       <p className="eyebrow hidden text-right text-paper-mute sm:block">
         {playing ? <span className="text-ember-400">Playing</span> : <>{formatCount(entry.plays)} plays</>}
       </p>
-      <PlayPad track={track} queue={queue} context={CONTEXT} size="icon" />
+      <PlayPad track={track} queue={queue} context={CONTEXT} size="md" />
     </li>
   );
 }

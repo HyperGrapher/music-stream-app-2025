@@ -17,6 +17,7 @@ import { useDialogs } from "@/store/dialogs";
 import { usePlayerStore } from "@/store/player";
 import { type PostArtist, usePostsViewer } from "@/store/posts-viewer";
 import { api } from "@/trpc/react";
+import { transportVariants } from "@/components/brand/TransportButton";
 
 /** Each post plays this long, then the viewer moves on. */
 const POST_MS = 15_000;
@@ -273,7 +274,7 @@ function Viewer({ artists, startId }: { artists: PostArtist[]; startId: string }
           <div className="group relative aspect-square w-[min(400px,calc(100vw-9rem))] overflow-hidden rounded-xl bg-zinc-800 shadow-2xl sm:w-[min(400px,calc(100vw-26rem))] sm:min-w-64">
             {artwork ? <img src={artwork} alt={title} className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center p-4 text-center text-zinc-500">{title}</div>}
             <button type="button" onClick={open} aria-label={`Open ${title}`} className="absolute inset-0 flex items-center justify-center bg-black/0 opacity-0 transition group-hover:bg-black/40 group-hover:opacity-100 focus-visible:bg-black/40 focus-visible:opacity-100">
-              <span className="flex h-16 w-16 items-center justify-center rounded-full bg-orange-600 shadow-lg"><Play className="h-7 w-7 translate-x-0.5 fill-current" /></span>
+              <span className={transportVariants({ tone: "porcelain", size: "xl" })}><Play className="translate-x-0.5" /></span>
             </button>
           </div>
           <button type="button" onClick={next} aria-label="Next" className="rounded-full border border-zinc-700 p-2 hover:bg-zinc-800"><ChevronRight className="h-6 w-6" /></button>
@@ -283,7 +284,7 @@ function Viewer({ artists, startId }: { artists: PostArtist[]; startId: string }
         {item.kind === "collection" ? <p className="max-w-[400px] truncate text-center text-xs text-zinc-400">Playing: {item.track.title}</p> : null}
 
         <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-          <button type="button" onClick={() => setPaused((p) => !p)} aria-label={paused ? "Play" : "Pause"} className={buttonClass}>{paused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}</button>
+          <button type="button" onClick={() => setPaused((p) => !p)} aria-label={paused ? "Play" : "Pause"} data-playing={!paused || undefined} className={transportVariants({ size: "sm" })}>{paused ? <Play className="translate-x-px" /> : <Pause />}</button>
           {/* One keyed wrapper per post: its like/repost state is rebuilt for each post and the previous post's buttons go away with it. */}
           <PostActions key={item.id} item={item} />
         </div>
