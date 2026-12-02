@@ -1,6 +1,7 @@
 "use client";
 import { hardNavigate } from "@/lib/navigate";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { AudioLines, ChevronDown, Copyright, Heart, Info, Keyboard, Library, LogOut, MessageSquare, MoreHorizontal, Scale, Settings, ShieldCheck, Smartphone, User, Users } from "lucide-react";
 import {
@@ -34,6 +35,8 @@ interface NavbarProps {
 
 export function Navbar({ initialUser }: NavbarProps) {
   const { user, signOut } = useUser();
+  // The landing page has its own focal search (HeroSearch); a second box in the navbar would compete with it.
+  const showSearch = usePathname() !== "/";
 
   // Use initial user data for first render, then use store data after hydration
   const displayUser = user || initialUser;
@@ -91,7 +94,7 @@ export function Navbar({ initialUser }: NavbarProps) {
 
       {/* Center section - Search */}
       <div className="mx-6 hidden max-w-md flex-1 md:flex">
-        <SearchBox />
+        {showSearch && <SearchBox />}
       </div>
 
       {/* Right section - Actions */}

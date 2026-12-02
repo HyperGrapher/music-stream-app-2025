@@ -265,8 +265,8 @@ in the commit that does the work and its hash is filled in by the next commit.
 - [x] Stage 1.2: Brand primitives: `PadButton`, `PlayPad`, `CtaPill`, `Reveal`, `Marquee` (9cfff7c)
 - [x] Stage 1.3: `PixelVisualizer` (newsletter-style, music-reactive, perf + reduced motion) (c983a28)
 - [x] Stage 1.4: `HeroSearch` + shared `useSearchCombobox` (navbar `SearchBox` refactored onto it, unchanged look) (55e0b09)
-- [x] Stage 1.5: Stock images copied and optimised
-- [ ] Stage 1.6: Landing page sections (hero, ticker, trending rack, how it works, upload, final CTA/footer)
+- [x] Stage 1.5: Stock images copied and optimised (dd221b7)
+- [x] Stage 1.6: Landing page sections (hero, ticker, trending rack, how it works, upload, final CTA/footer)
 - [ ] Stage 1.7: Sign-up → onboarding → `next` redirect so "Upload" CTA lands on `/upload`
 - [ ] Stage 1.8: QA: lint, typecheck, build, screenshots (mobile/tablet/desktop), logged-out/in, reduced motion
 
@@ -301,6 +301,8 @@ in the commit that does the work and its hash is filled in by the next commit.
 | D10 | No sounds on pad presses | The app plays music; surprise UI sounds would clash with the player. |
 | D11 | Brand components in `src/components/brand/`, landing sections in `src/app/(player)/_landing/` (private folder) | Generic vs page-specific; private folder keeps sections out of routing. |
 | D13 | Tailwind's `font-mono` now resolves to Geist Mono app-wide | The token replaces the default stack; the few existing uses (admin tables, embed code) only change typeface, which is harmless and consistent. |
+| D14 | Hero bars capped at 40% of the hero height and masked to fade by 70% | At 60% (the DJ value) the bars ran behind the search and genre chips and hurt legibility. |
+| D15 | Upload card animation plays once on reveal and rests on "Ready" | A decorative loop that never stops would be distracting next to the CTA (and WCAG 2.2.2). |
 | D12 | Images pre-optimised to static WebP in `public/` with `srcset`, explicit `width`/`height` | Matches the app's existing `<img srcset>` approach; no CLS. |
 
 ### Open questions

@@ -22,7 +22,7 @@ import { usePlayerStore } from "@/store/player";
 type Variant = "hero" | "floor";
 
 const PRESETS: Record<Variant, { cell: number; gap: number; maxFrac: number; dim: number; glowRadius: number; idleGain: number }> = {
-  hero: { cell: 14, gap: 3, maxFrac: 0.6, dim: 0.05, glowRadius: 150, idleGain: 1 },
+  hero: { cell: 14, gap: 3, maxFrac: 0.4, dim: 0.05, glowRadius: 150, idleGain: 1 },
   floor: { cell: 12, gap: 3, maxFrac: 0.92, dim: 0.04, glowRadius: 110, idleGain: 0.8 },
 };
 
