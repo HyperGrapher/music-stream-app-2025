@@ -10,7 +10,7 @@ export async function WhoToFollow({ limit = 6 }: { limit?: number }) {
   if (suggestions.length === 0) return null;
   return (
     <section aria-labelledby="who-to-follow">
-      <h2 id="who-to-follow" className="mb-4 text-xl font-bold">
+      <h2 id="who-to-follow" className="mb-4 text-xl font-semibold tracking-tight text-paper">
         Who to follow
       </h2>
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

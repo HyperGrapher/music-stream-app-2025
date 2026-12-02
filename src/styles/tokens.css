@@ -45,6 +45,8 @@
   --text-display-xl--line-height: 0.86;
   --text-display-lg: clamp(2.75rem, 6.5vw, 6rem);
   --text-display-lg--line-height: 0.88;
+  --text-display-sm: clamp(2.25rem, 3.6vw, 3.25rem);
+  --text-display-sm--line-height: 0.92;
   --text-display-md: clamp(2.25rem, 4.5vw, 4rem);
   --text-display-md--line-height: 0.9;
   --text-eyebrow: 0.6875rem;

@@ -18,7 +18,7 @@ export function RelatedTracks({ trackId, seeAllHref }: { trackId: string; seeAll
   return (
     <section aria-labelledby="related-heading" className="rounded-xl border border-zinc-800 bg-zinc-900/70 p-4">
       <div className="flex items-baseline justify-between pb-3">
-        <h2 id="related-heading" className="text-xs font-bold tracking-wide text-zinc-300 uppercase">Related tracks</h2>
+        <h2 id="related-heading" className="eyebrow text-paper-dim">Related tracks</h2>
         {seeAllHref ? <Link href={seeAllHref} className="text-xs font-semibold text-zinc-400 hover:text-white">See all</Link> : null}
       </div>
       <ul className="space-y-3">

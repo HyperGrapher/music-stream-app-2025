@@ -25,7 +25,7 @@ export default async function ChartsPage({ searchParams }: { searchParams: Promi
   };
   return (
     <div className="mx-auto max-w-[1000px] px-5 pt-8 pb-28 text-white sm:px-7">
-      <h1 className="text-3xl font-bold">Charts</h1>
+      <h1 className="display text-display-sm text-paper">Charts</h1>
       <nav aria-label="Chart" className="mt-5 flex gap-2">
         <Link href={href({ genre: g })} className={chip(!hot)} aria-current={!hot ? "page" : undefined}>Top 50</Link>
         <Link href={href({ genre: g, kind: "hot" })} className={chip(hot)} aria-current={hot ? "page" : undefined}>New &amp; Hot</Link>
@@ -34,7 +34,7 @@ export default async function ChartsPage({ searchParams }: { searchParams: Promi
         <Link href={href({ kind })} className={chip(!g)}>All music genres</Link>
         {GENRES.slice(0, 20).map((x) => <Link key={x.value} href={href({ kind, genre: x.value })} className={chip(g === x.value)}>{x.label}</Link>)}
       </nav>
-      <h2 className="mt-8 mb-3 text-lg font-semibold text-zinc-300">{hot ? "New & Hot" : "Top 50"}{g ? `: ${genreLabel(g)}` : ""}</h2>
+      <h2 className="eyebrow mt-10 mb-3 text-paper-mute">{hot ? "New & Hot" : "Top 50"}{g ? `: ${genreLabel(g)}` : ""}</h2>
       <ChartList entries={entries.map((e) => ({ rank: e.rank, plays: e.plays, track: e.track }))} name={`${hot ? "New & Hot" : "Top 50"}${g ? `: ${genreLabel(g)}` : ""}`} />
     </div>
   );

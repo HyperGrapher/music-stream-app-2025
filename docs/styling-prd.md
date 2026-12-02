@@ -275,8 +275,8 @@ in the commit that does the work and its hash is filled in by the next commit.
 - [x] Stage 2.2: `Button` (`src/components/ui/button.tsx`) gets the drum-pad look (`default`/`secondary` pad, new `primary` ember pad, `destructive` red pad); app buttons migrated by codemod (D17) (e973410)
 - [x] Stage 2.3: Global player bar (desktop + mobile mini player) play/pause is an ember `PadButton`; `TrackCard` uses `PlayPad`; seek/progress fills are ember; app `<main>` reserves the bar's 69px on desktop (a0c6739)
 - [x] Stage 2.4: Card restyle: `TrackCard`/`CollectionCard` artwork on `rounded-xl` ink tiles with a `line` ring, hover lift + `shadow-card` (motion-safe), slow expo zoom, ember ring/glow on the current track, mono duration/play counts, paper text tokens; `card.tsx` uses `rounded-card`, `border-line`, `shadow-card` (3b56fb4)
-- [x] Stage 2.5: Navbar restyle: warm ink bar with `line` border, ember logo + Anton wordmark (xl+), `NavLink` with `aria-current` and an ember underline (half on hover), Upload as a pad (icon-only below lg so search keeps room), ember avatar ring
-- [ ] Stage 2.6: Headings on `/discover`, `/charts`, profiles use the type scale (display only for page titles)
+- [x] Stage 2.5: Navbar restyle: warm ink bar with `line` border, ember logo + Anton wordmark (xl+), `NavLink` with `aria-current` and an ember underline (half on hover), Upload as a pad (icon-only below lg so search keeps room), ember avatar ring (05bbb46)
+- [x] Stage 2.6: Headings: page titles (/discover, /charts, /feed, profile name) in Anton via new `text-display-sm`; section titles `text-xl font-semibold tracking-tight text-paper`; small uppercase section labels (Spotlight, Details, Comments, Related, In playlists, chart name) become `.eyebrow` (D18)
 
 ### Stage 3: Polish
 - [ ] Stage 3.1: Auth pages (`AuthShell`) with visualizer background
@@ -304,6 +304,7 @@ in the commit that does the work and its hash is filled in by the next commit.
 | D14 | Hero bars capped at 40% of the hero height and masked to fade by 70% | At 60% (the DJ value) the bars ran behind the search and genre chips and hurt legibility. |
 | D16 | Stage 2.1 restyles the app by redefining Tailwind's `zinc`, `gray`, `neutral`, `orange` and `black` in `tokens.css` (same lightness per step, warm/ember hue), instead of remapping only the shadcn variables | The app uses ~970 `zinc-*` and ~310 `orange-*` utilities and only 84 semantic-token classes; remapping shadcn alone would change almost nothing. Keeping each step's lightness keeps every contrast pair as it was (checked), so it is a safe, one-file, revertible shift. `zinc-500` is lifted to L 60.5% so it passes AA as text (it was 4.1:1). Hard-coded `bg-[#0d0d0d]`-style greys were replaced with zinc steps. |
 | D17 | Stage 2.2 restyles shadcn `Button` in place with a solid-colour pad recipe (plinth shadow + press travel) instead of wrapping `PadButton`, adds a `primary` (ember) variant, and migrates call sites with a codemod: `bg-orange-700 text-white` overrides → `variant="primary"` (27), the common `outline border-zinc-700 bg-transparent` override → default pad (32), red overrides → `destructive` (2). `outline` and `ghost` stay flat | Keeping `Button`'s API and class order means remaining `className` overrides still merge through tailwind-merge, so no page breaks. Ember buttons now carry ink text (D4), removing the white-on-orange contrast failures. Flat `outline`/`ghost` remain for tinted banners and toolbars where a raised pad would be too loud. |
+| D18 | Display type only on page titles and profile names; track titles stay in Geist | Track titles are user-supplied and often long; Anton uppercase would truncate them early and shout. A smaller `text-display-sm` (36–52px) keeps app pages calmer than the landing page. |
 | D15 | Upload card animation plays once on reveal and rests on "Ready" | A decorative loop that never stops would be distracting next to the CTA (and WCAG 2.2.2). |
 | D12 | Images pre-optimised to static WebP in `public/` with `srcset`, explicit `width`/`height` | Matches the app's existing `<img srcset>` approach; no CLS. |
 
@@ -315,12 +316,15 @@ in the commit that does the work and its hash is filled in by the next commit.
 
 ## 8. How to continue
 
-**Current stage:** Stage 2 (app-wide foundations), next is 2.6. See the first unticked item in section 6.
+**Current stage:** Stage 2 (app-wide foundations), Stage 2 done; next is Stage 3.1. See the first unticked item in section 6.
 
 **Stage 2.1 check:** before/after screenshots of /discover, a track page, a profile, /charts, /signin, /feed, /upload
 and /settings: identical layouts, warmer greys, ember accents; no regressions found. Known pre-existing contrast gap:
 white text on `orange-600` (hover state of some buttons) is 3.6:1. Stage 2.2 removed it from every `Button`; 4 non-`Button`
 links/elements styled as orange buttons still use white text and are picked up in Stage 3.2.
+
+**Stage 2.6 check:** /charts, a profile, /feed, a track page and /discover screenshotted at 1280px; titles fit, no
+wrapping regressions; lint and typecheck clean.
 
 **Stage 2.5 check:** navbar at 1440/820/390, logged out and in, on /charts: active underline, hover state, no
 overflow; `pnpm test` 107/107.

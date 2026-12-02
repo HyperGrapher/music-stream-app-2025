@@ -40,7 +40,7 @@ export function FeedPage({ empty }: { empty: ReactNode }) {
 
   return (
     <div className="py-8 text-white">
-      <h1 className="text-2xl font-bold">Your feed</h1>
+      <h1 className="display text-display-sm text-paper">Your feed</h1>
       <div role="tablist" className="mt-4 flex flex-wrap gap-2">
         {TABS.map(([value, label]) => (
           <button key={value} role="tab" aria-selected={tab === value} onClick={() => { setTab(value); setPages([]); setCursor(undefined); setLoadedAt(new Date()); }} className={cn("rounded-full border px-3 py-1 text-sm", tab === value ? "border-orange-500 bg-orange-500/15 text-orange-300" : "border-zinc-700 text-zinc-300 hover:border-zinc-500")}>{label}</button>

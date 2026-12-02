@@ -63,7 +63,7 @@ export async function ProfileShell({ username, active, children }: { username: s
               <AvatarFallback className="bg-zinc-800 text-4xl font-bold">{profile.name.charAt(0).toUpperCase()}</AvatarFallback>
             </Avatar>
             <div className="mb-1 min-w-0">
-              <h1 className="inline bg-black/80 decoration-clone px-3 py-1 text-2xl leading-[1.55] font-bold sm:text-4xl">
+              <h1 className="display inline bg-ink-950/80 decoration-clone px-3 py-1 text-3xl leading-[1.45] text-paper sm:text-5xl">
                 {profile.name}
                 {profile.verified && <span title="Verified" aria-label="Verified" className="ml-2 text-orange-400">✓</span>}
                 {profile.plan === "PRO" && <span className="ml-2 rounded bg-orange-700 px-1.5 py-0.5 align-middle text-xs font-bold text-white">PRO</span>}

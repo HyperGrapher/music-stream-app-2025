@@ -48,7 +48,7 @@ export async function HomeFeed({ contained = true, heading = true }: { contained
 
   return (
       <div className={contained ? "mx-auto max-w-[1240px] space-y-12 px-5 pt-8 sm:px-7" : "space-y-12 pt-8"}>
-        {heading && <h1 className={user ? "text-3xl font-bold" : "sr-only"}>{user ? "Discover" : "Browse music"}</h1>}
+        {heading && <h1 className={user ? "display text-display-sm text-paper" : "sr-only"}>{user ? "Discover" : "Browse music"}</h1>}
         {user && personal && (
           <>
             <TrackCarousel id="recent" title="Recently played" href="/you/history" tracks={personal[0].map((h) => h.track)} context={{ name: "Recently played", source: "HISTORY" }} />
@@ -72,7 +72,7 @@ export async function HomeFeed({ contained = true, heading = true }: { contained
             {trending.length > 0 && (
               <section aria-labelledby="trending">
                 <div className="mb-4 flex items-baseline justify-between">
-                  <h2 id="trending" className="text-xl font-bold">Trending now</h2>
+                  <h2 id="trending" className="text-xl font-semibold tracking-tight text-paper">Trending now</h2>
                   <Link href="/charts" className={sectionLink}>Charts</Link>
                 </div>
                 <TrackGrid tracks={trending.slice(0, 6)} context={{ name: "Trending now", source: "HOME" }} />
@@ -85,7 +85,7 @@ export async function HomeFeed({ contained = true, heading = true }: { contained
             )}
             <section aria-labelledby="latest">
               <div className="mb-4 flex items-baseline justify-between">
-                <h2 id="latest" className="text-xl font-bold">Fresh tracks</h2>
+                <h2 id="latest" className="text-xl font-semibold tracking-tight text-paper">Fresh tracks</h2>
               </div>
               <TrackGrid tracks={latest.slice(0, 6)} context={{ name: "Fresh tracks", source: "HOME" }} />
             </section>
@@ -94,7 +94,7 @@ export async function HomeFeed({ contained = true, heading = true }: { contained
 
         {!user && genres.length > 0 && (
           <section aria-labelledby="genres">
-            <h2 id="genres" className="mb-4 text-xl font-bold">Browse by genre</h2>
+            <h2 id="genres" className="mb-4 text-xl font-semibold tracking-tight text-paper">Browse by genre</h2>
             <ul className="flex flex-wrap gap-3">
               {genres.slice(0, 12).map(({ genre }) => (
                 <li key={genre}><Link href={`/charts?genre=${genre}`} className="block rounded-lg bg-zinc-900 px-5 py-4 font-semibold hover:bg-zinc-800">{genreLabel(genre)}</Link></li>
@@ -104,7 +104,7 @@ export async function HomeFeed({ contained = true, heading = true }: { contained
         )}
         {!user && creators.length > 0 && (
           <section aria-labelledby="creators">
-            <h2 id="creators" className="mb-4 text-xl font-bold">Popular creators</h2>
+            <h2 id="creators" className="mb-4 text-xl font-semibold tracking-tight text-paper">Popular creators</h2>
             <ul className="flex flex-wrap gap-4">{creators.map((c) => <li key={c.id}><Link href={`/${c.username}`} className="text-sm font-semibold text-zinc-200 hover:text-orange-400">{c.name}</Link></li>)}</ul>
           </section>
         )}

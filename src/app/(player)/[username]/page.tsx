@@ -26,7 +26,7 @@ export default async function Page({ params }: { params: Params }) {
     <ProfileShell username={username} active="all">
       {spotlight.length > 0 && (
         <section aria-labelledby="spotlight" className="mb-8">
-          <h2 id="spotlight" className="border-b border-zinc-800 pb-2 text-xs font-bold tracking-wide uppercase">
+          <h2 id="spotlight" className="border-b border-zinc-800 pb-2 eyebrow text-paper-dim">
             Spotlight
           </h2>
           {spotlight.map((item) =>

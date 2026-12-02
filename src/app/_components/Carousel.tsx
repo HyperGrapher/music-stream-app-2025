@@ -11,7 +11,7 @@ export function Carousel({ id, title, href, children }: { id: string; title: str
   return (
     <section aria-labelledby={id}>
       <div className="mb-4 flex items-center justify-between gap-3">
-        <h2 id={id} className="text-xl font-bold">{title}</h2>
+        <h2 id={id} className="text-xl font-semibold tracking-tight text-paper">{title}</h2>
         <div className="flex items-center gap-2">
           {href ? <Link href={href} className="text-sm font-semibold text-zinc-400 hover:text-white">See all</Link> : null}
           <button type="button" aria-label={`Scroll ${title} left`} onClick={() => scroll(-1)} className="hidden h-8 w-8 items-center justify-center rounded-full border border-zinc-700 text-zinc-300 hover:text-white md:flex"><ChevronLeft className="h-4 w-4" /></button>

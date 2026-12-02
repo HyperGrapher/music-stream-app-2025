@@ -347,7 +347,7 @@ export function CommentsSection({ track }: { track: PlayerTrack }) {
   return (
     <section aria-labelledby="comments-heading">
       <div className="flex items-center justify-between border-b border-zinc-800 pb-3">
-        <h2 id="comments-heading" className="text-xs font-bold tracking-wide uppercase">
+        <h2 id="comments-heading" className="eyebrow text-paper-dim">
           {data?.total ?? 0} {data?.total === 1 ? "comment" : "comments"}
         </h2>
         <select aria-label="Sort comments" value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} className="rounded border border-zinc-700 bg-zinc-900 px-2 py-1 text-xs text-zinc-300">
