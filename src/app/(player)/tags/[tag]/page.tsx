@@ -25,7 +25,7 @@ export default async function TagPage({ params, searchParams }: { params: Params
   const result = await api.discover.byTag({ tag, sort: order });
   return (
     <div className="mx-auto max-w-[1240px] px-5 pt-8 pb-28 text-white sm:px-7">
-      <h1 className="text-3xl font-bold">#{genreLabel(tag)}</h1>
+      <h1 className="display text-display-sm text-paper">#{genreLabel(tag)}</h1>
       <nav aria-label="Sort" className="mt-4 flex gap-2">
         <Link href={`/tags/${encodeURIComponent(tag)}`} className={chip(order === "popular")}>Popular</Link>
         <Link href={`/tags/${encodeURIComponent(tag)}?sort=latest`} className={chip(order === "latest")}>Latest</Link>

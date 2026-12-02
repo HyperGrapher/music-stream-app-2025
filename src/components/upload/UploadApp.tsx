@@ -54,20 +54,22 @@ export function UploadApp({ username }: { username: string }) {
   if (items.length === 0) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-10 text-white">
-        <h1 className="mb-6 text-2xl font-bold">Upload</h1>
+        <h1 className="mb-6 display text-display-sm text-paper">Upload</h1>
         <div
           onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
           onDragLeave={() => setDragging(false)}
           onDrop={(e) => { e.preventDefault(); setDragging(false); choose(e.dataTransfer.files); }}
-          className={`rounded-xl border-2 border-dashed p-12 text-center transition ${dragging ? "border-orange-500 bg-orange-500/10" : "border-zinc-700 bg-zinc-950"}`}
+          className={`group/drop rounded-card border-2 border-dashed p-12 text-center transition-colors duration-[var(--dur-base)] ${dragging ? "border-ember-500 bg-ember-500/10" : "border-line-strong bg-ink-900 hover:border-ember-500/50"}`}
         >
-          <UploadCloud className="mx-auto h-10 w-10 text-zinc-400" />
-          <p className="mt-4 text-lg font-semibold">Drag and drop your tracks &amp; albums here</p>
+          <div className={`mx-auto grid size-16 place-items-center rounded-[14px] bg-ink-800 shadow-pad transition-[translate,color] duration-[var(--dur-base)] ease-spring ${dragging ? "text-ember-400 motion-safe:-translate-y-1.5" : "text-paper-dim group-hover/drop:text-ember-400"}`}>
+            <UploadCloud className="size-8" aria-hidden />
+          </div>
+          <p className="mt-5 text-lg font-semibold text-paper">Drag and drop your tracks &amp; albums here</p>
           <p className="mt-1 text-xs text-zinc-400">MP3, WAV, OGG, FLAC, AAC or M4A, up to {Math.round((quota?.maxFileBytes ?? 100 * 1024 * 1024) / (1024 * 1024))} MB each, up to {MAX_UPLOAD_BATCH} files.</p>
           <input ref={input} id="files" type="file" multiple accept={ACCEPTED_EXTENSIONS.map((e) => `.${e}`).join(",")} className="sr-only" aria-label="Choose files" onChange={(e) => { if (e.target.files) choose(e.target.files); e.target.value = ""; }} />
           <Button variant="primary" type="button" onClick={() => input.current?.click()} className="mt-5">Choose files</Button>
           <label className="mt-6 flex items-center justify-center gap-2 text-sm text-zinc-300">
-            <input type="checkbox" checked={asPlaylist} onChange={(e) => setAsPlaylist(e.target.checked)} className="accent-orange-500" /> Make a playlist when multiple files are selected
+            <input type="checkbox" checked={asPlaylist} onChange={(e) => setAsPlaylist(e.target.checked)} className="accent-ember-500" /> Make a playlist when multiple files are selected
           </label>
         </div>
         {quota && (
@@ -92,7 +94,7 @@ export function UploadApp({ username }: { username: string }) {
   return (
     <div className="mx-auto max-w-6xl space-y-5 px-4 py-8 text-white">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">{items.length === 1 ? "Upload a track" : stacked ? "Upload tracks" : "Upload a release"}</h1>
+        <h1 className="display text-display-sm text-paper">{items.length === 1 ? "Upload a track" : stacked ? "Upload tracks" : "Upload a release"}</h1>
         <div className="w-full max-w-xs text-xs text-zinc-400" aria-live="polite">
           <p data-testid="batch-progress">{readyCount} of {items.length} ready{busy ? "" : ""}</p>
           <Progress value={(readyCount / items.length) * 100} aria-label="Files ready" className="mt-1 h-1" />

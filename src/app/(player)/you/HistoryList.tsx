@@ -21,7 +21,7 @@ export function HistoryList() {
   return (
     <div>
       <div className="flex items-center justify-between">
-        <h1 className="text-xl font-bold">Listening history</h1>
+        <h1 className="display text-display-sm text-paper">Listening history</h1>
         {tracks.length > 0 && (confirming ? (
           <span className="flex items-center gap-2 text-sm">Clear it for good? <Button size="sm" variant="destructive" onClick={() => clear.mutate()}>Clear</Button><Button size="sm" variant="ghost" onClick={() => setConfirming(false)}>Cancel</Button></span>
         ) : (

@@ -39,7 +39,7 @@ export function PlanSettings() {
   const pro = data.plan === "PRO";
   return (
     <div>
-      <h1 className="mb-2 text-2xl font-bold">Plan</h1>
+      <h1 className="mb-2 display text-display-sm text-paper">Plan</h1>
       <p className="mb-6 text-sm text-zinc-400">
         You are on <strong className="text-white">{pro ? "Pro" : "Free"}</strong>. This is a demo: switching plans is instant and <strong>no payment is taken</strong>. Going back to Free never deletes or hides anything you uploaded.
       </p>

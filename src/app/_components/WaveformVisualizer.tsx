@@ -80,9 +80,10 @@ export default function WaveformVisualizer({
   height = 72,
   variant = "list",
   isLoading = false,
-  color = "#b7b9bd",
-  reflectionColor = "#4b4d52",
-  progressColor = "#ff5500",
+  // Canvas needs literal colours: these mirror tokens.css (paper-dim, ink-600, ember-500, a dark ember).
+  color = "#c2b9ab",
+  reflectionColor = "#4a4138",
+  progressColor = "#ff5a1f",
   progressReflectionColor = "#8f300f",
 }: WaveformProps) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -204,7 +205,7 @@ export default function WaveformVisualizer({
             className="h-2/3 w-full animate-pulse opacity-40"
             style={{
               backgroundImage:
-                "repeating-linear-gradient(90deg, #71717a 0, #71717a 1px, transparent 1px, transparent 3px)",
+                "repeating-linear-gradient(90deg, #968c7e 0, #968c7e 1px, transparent 1px, transparent 3px)",
             }}
             aria-label={
               isLoading ? "Waveform is processing" : "Waveform unavailable"

@@ -18,7 +18,7 @@ export function StatusCard({ tone, title, subtitle, children }: { tone: keyof ty
         <div className={cn("mx-auto flex h-16 w-16 items-center justify-center rounded-full", ring)}>
           <Icon className="h-8 w-8" aria-hidden />
         </div>
-        <h1 className="mt-5 text-2xl font-bold">{title}</h1>
+        <h1 className="mt-5 display text-display-sm text-paper">{title}</h1>
         {subtitle && <p className="mt-2 text-sm text-zinc-400">{subtitle}</p>}
         {children ? <div className="mt-6 flex justify-center text-sm">{children}</div> : null}
       </div>

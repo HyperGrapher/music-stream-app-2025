@@ -18,7 +18,6 @@ import { PASSWORD_PROBLEM_MESSAGES, passwordProblem } from "@/lib/passwords";
 import { api } from "@/trpc/react";
 
 const field = "border-zinc-700 bg-zinc-900 text-white";
-const primary = "bg-orange-700 text-white hover:bg-orange-800";
 const select = "h-9 w-full rounded-md border border-zinc-700 bg-zinc-900 px-3 text-sm text-white";
 
 function Section({ title, description, children }: { title: string; description?: string; children?: React.ReactNode }) {
@@ -105,7 +104,7 @@ function ProfileForm({ me }: { me: Me }) {
 
   return (
     <form onSubmit={(event) => void save(event)} aria-label="Edit profile">
-      <h1 className="mb-6 text-2xl font-bold">Profile</h1>
+      <h1 className="mb-6 display text-display-sm text-paper">Profile</h1>
       <Section title="Images">
         <div className="flex items-center gap-4">
           <Avatar className="h-20 w-20">
@@ -167,7 +166,7 @@ function ProfileForm({ me }: { me: Me }) {
           </Button>
         )}
       </Section>
-      <Button type="submit" disabled={update.isPending} className={primary}>
+      <Button type="submit" disabled={update.isPending} variant="primary">
         {update.isPending ? "Saving..." : "Save changes"}
       </Button>
     </form>
@@ -181,7 +180,7 @@ export function AccountSettings() {
   if (!me) return <p className="text-sm text-zinc-400">Loading...</p>;
   return (
     <div>
-      <h1 className="mb-6 text-2xl font-bold">Account</h1>
+      <h1 className="mb-6 display text-display-sm text-paper">Account</h1>
       <EmailSection me={me} />
       <PasswordSection me={me} />
       <ConnectedAccounts me={me} />
@@ -210,7 +209,7 @@ function EmailSection({ me }: { me: Me }) {
           }}
         >
           <Input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="New email address" aria-label="New email address" className={field} />
-          <Button type="submit" className={primary}>Change email</Button>
+          <Button type="submit" variant="primary">Change email</Button>
         </form>
       )}
     </Section>
@@ -245,7 +244,7 @@ function PasswordSection({ me }: { me: Me }) {
       >
         <Label text="Current password"><Input type="password" required value={current} onChange={(e) => setCurrent(e.target.value)} autoComplete="current-password" className={field} /></Label>
         <Label text="New password"><Input type="password" required minLength={8} value={next} onChange={(e) => setNext(e.target.value)} autoComplete="new-password" className={field} /></Label>
-        <Button type="submit" className={primary}>Change password</Button>
+        <Button type="submit" variant="primary">Change password</Button>
       </form>
     </Section>
   );
@@ -279,7 +278,7 @@ function ConnectedAccounts({ me }: { me: Me }) {
             Disconnect
           </Button>
         ) : (
-          <Button type="button" size="sm" className={primary} onClick={() => void authClient.linkSocial({ provider: "google", callbackURL: "/settings/account" })}>
+          <Button type="button" size="sm" variant="primary" onClick={() => void authClient.linkSocial({ provider: "google", callbackURL: "/settings/account" })}>
             Connect
           </Button>
         )}
@@ -405,7 +404,7 @@ export function PrivacySettings() {
   if (!me) return <p className="text-sm text-zinc-400">Loading...</p>;
   return (
     <div>
-      <h1 className="mb-6 text-2xl font-bold">Privacy</h1>
+      <h1 className="mb-6 display text-display-sm text-paper">Privacy</h1>
       <Section title="Messages">
         <Label text="Who can message me">
           <select
@@ -440,7 +439,7 @@ export function ContentSettings() {
   if (!me) return <p className="text-sm text-zinc-400">Loading...</p>;
   return (
     <div>
-      <h1 className="mb-6 text-2xl font-bold">Content</h1>
+      <h1 className="mb-6 display text-display-sm text-paper">Content</h1>
       <Section title="Uploads">
         <Label text="Default license for new tracks">
           <select value={me.defaultLicense} onChange={(e) => save({ defaultLicense: e.target.value as (typeof LICENSES)[number][0] })} className={select}>
@@ -492,7 +491,7 @@ export function NotificationSettings() {
   if (!me) return <p className="text-sm text-zinc-400">Loading...</p>;
   return (
     <div>
-      <h1 className="mb-6 text-2xl font-bold">Notifications</h1>
+      <h1 className="mb-6 display text-display-sm text-paper">Notifications</h1>
       <Section title="Email" description="How often we email you about activity on your account.">
         <select aria-label="Email frequency" value={me.emailFrequency} onChange={(e) => save({ emailFrequency: e.target.value as "OFF" | "DAILY" | "IMMEDIATE" })} className={select}>
           <option value="OFF">Off</option>

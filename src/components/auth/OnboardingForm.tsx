@@ -82,7 +82,7 @@ export function OnboardingForm({ initialUsername, initialName, initialImage, nex
 
       {step === 0 && (
         <section className="space-y-5">
-          <h1 className="text-2xl font-bold">Set up your profile</h1>
+          <h1 className="display text-display-sm text-paper">Set up your profile</h1>
           <div className="flex items-center gap-4">
             <Avatar className="h-20 w-20">
               <AvatarImage src={avatar?.preview ?? initialImage ?? ""} alt="" />
@@ -122,7 +122,7 @@ export function OnboardingForm({ initialUsername, initialName, initialImage, nex
 
       {step === 1 && (
         <section className="space-y-5">
-          <h1 className="text-2xl font-bold">What do you listen to?</h1>
+          <h1 className="display text-display-sm text-paper">What do you listen to?</h1>
           <p className="text-sm text-zinc-400">Pick at least 3. We use them to suggest music and creators.</p>
           <div className="flex flex-wrap gap-2">
             {GENRES.map((genre) => (
@@ -150,7 +150,7 @@ export function OnboardingForm({ initialUsername, initialName, initialImage, nex
 
       {step === 2 && (
         <section className="space-y-5">
-          <h1 className="text-2xl font-bold">Follow some creators</h1>
+          <h1 className="display text-display-sm text-paper">Follow some creators</h1>
           <p className="text-sm text-zinc-400">Their new tracks will show up in your feed. You can skip this.</p>
           {suggestions.isLoading ? (
             <p className="text-sm text-zinc-400">Finding creators...</p>

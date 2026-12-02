@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Account suspended | Music Stream", r
 export default function SuspendedPage() {
   return (
     <div className="mx-auto max-w-lg px-4 py-20 text-center text-white">
-      <h1 className="text-2xl font-bold">This account is suspended</h1>
+      <h1 className="display text-display-sm text-paper">This account is suspended</h1>
       <p className="mt-3 text-zinc-300">
         We suspended this account because it broke our community rules. While it is suspended you can&apos;t sign in, and its music and profile are hidden.
       </p>

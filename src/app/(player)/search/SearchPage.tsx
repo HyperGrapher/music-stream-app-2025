@@ -111,7 +111,7 @@ export function SearchPage({ q, tab, filters }: { q: string; tab: Tab; filters: 
 
   return (
     <div className="mx-auto max-w-[1100px] px-4 py-8 text-white">
-      <h1 className="text-2xl font-bold">{q ? <>Results for “{q}”</> : "Search"}</h1>
+      <h1 className="display text-display-sm text-paper">{q ? <>Results for “{q}”</> : "Search"}</h1>
       <div role="tablist" className="mt-4 flex flex-wrap gap-2">
         {(Object.keys(TAB_LABEL) as Tab[]).map((t) => (
           <button key={t} role="tab" aria-selected={tab === t} onClick={() => go({ tab: t })} className={cn("rounded-full border px-3 py-1 text-sm", tab === t ? "border-orange-500 bg-orange-500/15 text-orange-300" : "border-zinc-700 text-zinc-300 hover:border-zinc-500")}>{TAB_LABEL[t]}</button>

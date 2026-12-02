@@ -92,7 +92,7 @@ export function InsightsView() {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold">Insights</h1>
+      <h1 className="display text-display-sm text-paper">Insights</h1>
       <div className="mt-4 flex flex-wrap items-center gap-2">
         {(Object.keys(RANGE_LABEL) as Range[]).map((r) => {
           const allowed = r === "7" || r === "all" || pro;

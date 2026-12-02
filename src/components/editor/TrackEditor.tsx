@@ -113,7 +113,7 @@ export function TrackEditor({ initial, returnTo }: { initial: Data; returnTo: st
     <div className="mx-auto max-w-3xl space-y-8 px-4 pt-8 pb-48 text-white">
       <header>
         <p className="text-xs tracking-wide text-orange-400 uppercase">Edit track</p>
-        <h1 className="text-2xl font-bold">{data.title}</h1>
+        <h1 className="display text-display-sm text-paper">{data.title}</h1>
         {data.moderationState === "REMOVED" && <p role="alert" className="mt-2 rounded border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-200">This track was removed by moderators and is hidden from everyone but you.</p>}
         {data.collections.length > 0 && <p className="mt-1 text-xs text-zinc-400">In: {data.collections.map((c) => c.title).join(", ")}</p>}
       </header>

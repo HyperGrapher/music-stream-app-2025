@@ -281,7 +281,10 @@ in the commit that does the work and its hash is filled in by the next commit.
 ### Stage 3: Polish
 - [x] Stage 3.1: Auth pages (`AuthShell`: sign in, sign up, forgot/reset password): `.ember` scope, raised ink card (`rounded-card`, `shadow-card`, `line` ring, blur) with an eyebrow + Anton title, over a masked `floor` visualizer and a soft ember glow (fa0c881)
 - [x] Stage 3.2: Inputs/textarea/select trigger (`h-10`, `rounded-pad`, ember focus ring, hover border), dialogs (`rounded-card`, `line` border, `shadow-card`, blurred ink overlay, ember close focus), dropdown/select popovers (`rounded-xl`, `shadow-card`), Sonner toasts (ink-850, `line-strong`, pad radius); last white-on-`orange-600` controls (comment Post, Discover sidebar Sign in, mix play, suspended page) moved to ember with ink text (31d2cf1)
-- [x] Stage 3.3: Visual regression in Playwright (`tests/e2e/visual.e2e.spec.ts`, opt-in via `pnpm test:visual`): landing (per section) and sign-in at 390/820/1440, discover/charts/track/profile at 1440, a hovered track card and the navbar; reduced motion, relative dates masked (D19). `Reveal` no longer hides content under reduced motion
+- [x] Stage 3.3: Visual regression in Playwright (`tests/e2e/visual.e2e.spec.ts`, opt-in via `pnpm test:visual`): landing (per section) and sign-in at 390/820/1440, discover/charts/track/profile at 1440, a hovered track card and the navbar; reduced motion, relative dates masked (D19). `Reveal` no longer hides content under reduced motion (ca39d8d)
+
+### Stage 4: Remaining pages
+- [x] Stage 4.1: Page titles on studio (insights, spotlight), settings, library (`/you/*`), notifications, search, tags, upload, editors, onboarding, status/error/404 pages use `display text-display-sm` (D18); admin tools, the messages panel and collection titles keep Geist. Waveform canvas colours follow the tokens (paper-dim bars, ink-600 reflection, ember progress); `#282828` borders on the player bar and phone tab bar become `border-line`; upload drop zone on an ink card with a pad icon that lifts on drag (motion-safe) and an ember hover/drag state; settings forms use `variant="primary"`
 
 ---
 
@@ -317,12 +320,17 @@ in the commit that does the work and its hash is filled in by the next commit.
 
 ## 8. How to continue
 
-**Current stage:** Stage 2 (app-wide foundations), All planned stages (0–3) are done; see open questions for what could come next. See the first unticked item in section 6.
+**Current stage:** Stage 2 (app-wide foundations), Stages 0–4 are done; see open questions for what could come next. See the first unticked item in section 6.
 
 **Stage 2.1 check:** before/after screenshots of /discover, a track page, a profile, /charts, /signin, /feed, /upload
 and /settings: identical layouts, warmer greys, ember accents; no regressions found. Known pre-existing contrast gap:
 white text on `orange-600` (hover state of some buttons) is 3.6:1. Stage 2.2 removed it from every `Button` and Stage 3.2 from the remaining
 controls. White on `orange-700` (badges, chips, unread counts) is 5.2:1 and passes AA.
+
+**Stage 4.1 check:** studio, insights, messages, notifications, library, upload, settings, feed and a track page
+screenshotted logged in at 1280px; `pnpm test` 107/107; `pnpm test:visual` 11/11 (changes stay inside the 1% tolerance,
+so no baseline moved). Note: running the e2e production build while `pnpm dev` is up corrupts the dev server's `.next`
+(endless recompiles, client data never loads); stop the dev server and delete `.next` before switching.
 
 **Stage 3.3 check:** `pnpm test:visual` (fresh seeded test DB, production build) passes 11/11 twice in a row
 against the committed baselines; the default `pnpm test:e2e` run skips the visual spec. Found and fixed on the way:

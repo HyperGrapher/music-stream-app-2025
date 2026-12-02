@@ -11,7 +11,7 @@ export default async function Page() {
   const tracks = initial.items.flatMap((item) => ("kind" in item && item.kind === "track" ? [item.track as PlayerTrack] : []));
   return (
     <>
-      <h1 className="mb-4 text-xl font-bold">Likes</h1>
+      <h1 className="mb-4 display text-display-sm text-paper">Likes</h1>
       <LikesActions tracks={tracks} />
       <ProfileList username={user.username} tab="likes" initial={initial} empty="Tracks and albums you like show up here." />
     </>

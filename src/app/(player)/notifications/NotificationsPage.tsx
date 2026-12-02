@@ -24,7 +24,7 @@ export function NotificationsPage() {
   return (
     <div className="mx-auto max-w-2xl px-4 py-8 text-white">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Notifications</h1>
+        <h1 className="display text-display-sm text-paper">Notifications</h1>
         <Button size="sm" onClick={() => markAll.mutate({})}>Mark all as read</Button>
       </div>
       <div role="tablist" className="mt-4 flex flex-wrap gap-2">
