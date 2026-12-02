@@ -29,7 +29,12 @@ export const TrackCard = memo(function TrackCard({ track, playlist, context }: T
 
   return (
     <article className="group min-w-0">
-      <div className="relative aspect-square overflow-hidden rounded-md bg-zinc-900" {...preview}>
+      <div
+        className={`relative aspect-square overflow-hidden rounded-xl bg-ink-900 ring-1 transition-[translate,box-shadow] duration-[var(--dur-base)] ease-out-expo motion-safe:group-hover:-translate-y-1 group-hover:shadow-card ${
+          isCurrentTrack ? "shadow-[0_0_40px_-14px_var(--color-ember-500)] ring-ember-500/60" : "ring-line group-hover:ring-line-strong"
+        }`}
+        {...preview}
+      >
         <Link href={track.permalink ?? "#"} className="block h-full w-full" tabIndex={-1}>
           <img
             src={track.artworkUrl ?? "/placeholder-track.jpg"}
@@ -37,11 +42,11 @@ export const TrackCard = memo(function TrackCard({ track, playlist, context }: T
             sizes={ARTWORK_SIZES.card}
             alt={`${track.title} artwork`}
             loading="lazy"
-            className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+            className="h-full w-full object-cover transition-transform duration-[var(--dur-reveal)] ease-out-expo motion-safe:group-hover:scale-[1.04]"
           />
         </Link>
         <div
-          className={`pointer-events-none absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent transition-opacity ${
+          className={`pointer-events-none absolute inset-0 bg-gradient-to-t from-ink-950/80 via-transparent to-transparent transition-opacity ${
             isCurrentTrack ? "opacity-100" : "opacity-0 group-hover:opacity-100"
           }`}
         />
@@ -52,18 +57,18 @@ export const TrackCard = memo(function TrackCard({ track, playlist, context }: T
           idleVariant="ember"
           className={`absolute right-3 bottom-3 focus-visible:opacity-100 ${isCurrentTrack ? "opacity-100" : "opacity-0 group-hover:opacity-100"}`}
         />
-        <TrackMenu track={track} className="absolute top-1.5 left-1.5 bg-black/60 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100" />
+        <TrackMenu track={track} className="absolute top-1.5 left-1.5 bg-ink-950/70 backdrop-blur opacity-0 group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100" />
         {track.duration > 0 && (
-          <span className="pointer-events-none absolute top-2 right-2 rounded bg-black/70 px-1.5 py-0.5 text-[11px] font-medium text-zinc-200">
+          <span className="pointer-events-none absolute top-2 right-2 rounded-md bg-ink-950/70 px-1.5 py-0.5 font-mono text-[11px] text-paper tabular-nums backdrop-blur">
             {formatDuration(track.duration)}
           </span>
         )}
       </div>
 
-      <div className="mt-2.5 min-w-0">
+      <div className="mt-3 min-w-0">
         <Link
           href={track.permalink ?? "#"}
-          className="block truncate text-sm leading-6 font-semibold text-white hover:text-orange-400"
+          className="block truncate text-sm leading-6 font-semibold text-paper transition-colors hover:text-ember-400"
           title={track.title}
         >
           {track.title}
@@ -71,13 +76,13 @@ export const TrackCard = memo(function TrackCard({ track, playlist, context }: T
         {track.user?.username && (
           <Link
             href={`/${track.user.username}`}
-            className="block truncate text-sm leading-6 text-zinc-400 hover:text-white"
+            className="block truncate text-sm leading-6 text-paper-dim transition-colors hover:text-paper"
           >
             {track.user.name}
           </Link>
         )}
-        <div className="mt-1 flex items-center gap-3 text-xs text-zinc-400">
-          <span className="inline-flex items-center gap-1">
+        <div className="mt-1 flex items-center gap-3 text-xs text-paper-mute">
+          <span className="inline-flex items-center gap-1 font-mono tabular-nums">
             <Headphones className="h-3.5 w-3.5" />
             {formatCount(track.playCount ?? 0)}
           </span>

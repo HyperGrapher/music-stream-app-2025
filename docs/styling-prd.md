@@ -273,8 +273,8 @@ in the commit that does the work and its hash is filled in by the next commit.
 ### Stage 2: App-wide foundations
 - [x] Stage 2.1: Warm palette alias (`zinc`/`gray`/`neutral` → warm ink greys, `orange` → ember, `black` → warm near-black) in `tokens.css`; shadcn `.dark` variables point at it (D16) (19f0e7e)
 - [x] Stage 2.2: `Button` (`src/components/ui/button.tsx`) gets the drum-pad look (`default`/`secondary` pad, new `primary` ember pad, `destructive` red pad); app buttons migrated by codemod (D17) (e973410)
-- [x] Stage 2.3: Global player bar (desktop + mobile mini player) play/pause is an ember `PadButton`; `TrackCard` uses `PlayPad`; seek/progress fills are ember; app `<main>` reserves the bar's 69px on desktop
-- [ ] Stage 2.4: Card restyle (`TrackCard`, `CollectionCard`, `card.tsx`)
+- [x] Stage 2.3: Global player bar (desktop + mobile mini player) play/pause is an ember `PadButton`; `TrackCard` uses `PlayPad`; seek/progress fills are ember; app `<main>` reserves the bar's 69px on desktop (a0c6739)
+- [x] Stage 2.4: Card restyle: `TrackCard`/`CollectionCard` artwork on `rounded-xl` ink tiles with a `line` ring, hover lift + `shadow-card` (motion-safe), slow expo zoom, ember ring/glow on the current track, mono duration/play counts, paper text tokens; `card.tsx` uses `rounded-card`, `border-line`, `shadow-card`
 - [ ] Stage 2.5: Navbar restyle (ink-950, display wordmark, ember active state)
 - [ ] Stage 2.6: Headings on `/discover`, `/charts`, profiles use the type scale (display only for page titles)
 
@@ -315,12 +315,15 @@ in the commit that does the work and its hash is filled in by the next commit.
 
 ## 8. How to continue
 
-**Current stage:** Stage 2 (app-wide foundations), next is 2.4. See the first unticked item in section 6.
+**Current stage:** Stage 2 (app-wide foundations), next is 2.5. See the first unticked item in section 6.
 
 **Stage 2.1 check:** before/after screenshots of /discover, a track page, a profile, /charts, /signin, /feed, /upload
 and /settings: identical layouts, warmer greys, ember accents; no regressions found. Known pre-existing contrast gap:
 white text on `orange-600` (hover state of some buttons) is 3.6:1. Stage 2.2 removed it from every `Button`; 4 non-`Button`
 links/elements styled as orange buttons still use white text and are picked up in Stage 3.2.
+
+**Stage 2.4 check:** /discover track and collection carousels hovered and playing at 1280px; lift stays inside
+the carousel's padding (no clipping); lint and typecheck clean.
 
 **Stage 2.3 check:** player bar, hovered/playing `TrackCard`, phone mini player and the bottom of /discover
 screenshotted while playing; content clears the bar; play/pause labels toggle.
