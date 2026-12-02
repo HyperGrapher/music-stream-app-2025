@@ -3,6 +3,7 @@
 import { Pause, Play } from "lucide-react";
 
 import { genreLabel } from "@/lib/genres";
+import { padButtonVariants } from "@/components/brand/PadButton";
 import { usePlayerStore } from "@/store/player";
 import type { PlayerTrack } from "@/types/player-track";
 
@@ -37,9 +38,9 @@ export function MixesCarousel({ mixes }: { mixes: Mix[] }) {
                 type="button"
                 aria-label={active && playing ? `Pause ${name}` : `Play ${name}`}
                 onClick={() => (active ? togglePlay() : playContext(mix.tracks, mix.tracks[0]!, { name, source: "HOME" }))}
-                className="absolute right-2 bottom-2 flex h-10 w-10 items-center justify-center rounded-full bg-orange-700 text-white shadow-lg hover:bg-orange-600"
+                className={padButtonVariants({ variant: "ember", size: "icon", className: "absolute right-2 bottom-2" })}
               >
-                {active && playing ? <Pause className="h-5 w-5 fill-current" /> : <Play className="ml-0.5 h-5 w-5 fill-current" />}
+                {active && playing ? <Pause className="fill-current" /> : <Play className="translate-x-px fill-current" />}
               </button>
             </div>
             <h3 className="mt-2 truncate text-sm font-semibold text-white">{name}</h3>

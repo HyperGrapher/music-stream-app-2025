@@ -279,8 +279,8 @@ in the commit that does the work and its hash is filled in by the next commit.
 - [x] Stage 2.6: Headings: page titles (/discover, /charts, /feed, profile name) in Anton via new `text-display-sm`; section titles `text-xl font-semibold tracking-tight text-paper`; small uppercase section labels (Spotlight, Details, Comments, Related, In playlists, chart name) become `.eyebrow` (D18) (3dc9cf2)
 
 ### Stage 3: Polish
-- [x] Stage 3.1: Auth pages (`AuthShell`: sign in, sign up, forgot/reset password): `.ember` scope, raised ink card (`rounded-card`, `shadow-card`, `line` ring, blur) with an eyebrow + Anton title, over a masked `floor` visualizer and a soft ember glow
-- [ ] Stage 3.2: Toasts, dialogs, inputs on Ember tokens
+- [x] Stage 3.1: Auth pages (`AuthShell`: sign in, sign up, forgot/reset password): `.ember` scope, raised ink card (`rounded-card`, `shadow-card`, `line` ring, blur) with an eyebrow + Anton title, over a masked `floor` visualizer and a soft ember glow (fa0c881)
+- [x] Stage 3.2: Inputs/textarea/select trigger (`h-10`, `rounded-pad`, ember focus ring, hover border), dialogs (`rounded-card`, `line` border, `shadow-card`, blurred ink overlay, ember close focus), dropdown/select popovers (`rounded-xl`, `shadow-card`), Sonner toasts (ink-850, `line-strong`, pad radius); last white-on-`orange-600` controls (comment Post, Discover sidebar Sign in, mix play, suspended page) moved to ember with ink text
 - [ ] Stage 3.3: Visual regression screenshots in Playwright
 
 ---
@@ -316,12 +316,15 @@ in the commit that does the work and its hash is filled in by the next commit.
 
 ## 8. How to continue
 
-**Current stage:** Stage 2 (app-wide foundations), Stage 3; next is 3.2. See the first unticked item in section 6.
+**Current stage:** Stage 2 (app-wide foundations), Stage 3; next is 3.3. See the first unticked item in section 6.
 
 **Stage 2.1 check:** before/after screenshots of /discover, a track page, a profile, /charts, /signin, /feed, /upload
 and /settings: identical layouts, warmer greys, ember accents; no regressions found. Known pre-existing contrast gap:
-white text on `orange-600` (hover state of some buttons) is 3.6:1. Stage 2.2 removed it from every `Button`; 4 non-`Button`
-links/elements styled as orange buttons still use white text and are picked up in Stage 3.2.
+white text on `orange-600` (hover state of some buttons) is 3.6:1. Stage 2.2 removed it from every `Button` and Stage 3.2 from the remaining
+controls. White on `orange-700` (badges, chips, unread counts) is 5.2:1 and passes AA.
+
+**Stage 3.2 check:** focused input on /signin, Discover sidebar button, the More menu and the keyboard-shortcuts
+dialog screenshotted at 1280px; lint and typecheck clean.
 
 **Stage 3.1 check:** /signin, /signup at 1440/820/390 and /forgot-password at 1440: card centred, no overflow,
 visualizer stays behind the card; lint and typecheck clean.

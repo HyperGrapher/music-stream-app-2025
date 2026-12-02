@@ -194,7 +194,7 @@ function Composer({
             <button
               type="submit"
               disabled={!text.trim() || create.isPending}
-              className="rounded-full bg-orange-700 px-4 py-1.5 text-sm font-semibold text-white transition hover:bg-orange-600 disabled:opacity-40"
+              className="rounded-full bg-ember-500 px-4 py-1.5 text-sm font-semibold text-ink-950 transition-colors hover:bg-ember-400 active:translate-y-px disabled:opacity-40"
             >
               {parentId ? "Reply" : "Post"}
             </button>
