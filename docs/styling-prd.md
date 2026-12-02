@@ -1,0 +1,329 @@
+# Styling PRD: "Ember" visual identity
+
+> Living document. Another agent must be able to continue from this file alone. Update it **in the same commit** as the
+> work it describes, tick checkboxes with the commit hash, and add to the decision log whenever a choice is made.
+
+Branch: `new-design` (from `master`). Reference repo (read-only): `HyperGrapher/web-musician-dj-design` ("DJ repo").
+
+---
+
+## 1. Vision
+
+Music Stream currently looks like a generic dark web app: zinc greys, system-ish type, flat buttons and a landing page
+that is just `/discover` with a hero. The new identity, **Ember**, should feel like a warm, dark club room lit by one
+orange light: energetic and with character, but calm enough to browse for hours.
+
+**Mood words:** warm dark, tactile, signal-orange, poster type, hardware (pads, meters, LEDs), editorial.
+
+### Design principles
+
+1. **One light in the room.** Warm near-black surfaces, cream text, and a single signal colour (ember orange) used for
+   what matters: the primary action, what is playing, focus. If everything glows, nothing does.
+2. **Things you can press look pressable.** Buttons and playback controls borrow from hardware drum pads: a raised
+   body, a plinth shadow, a real pressed state. Links stay links.
+3. **Poster type, readable body.** Big condensed display type gives the page a voice; body text stays a calm
+   grotesk at comfortable sizes. Display type is never used below `text-3xl`.
+4. **Motion has a job.** Motion confirms an action (press), shows life (what is playing), or guides attention
+   (enter-on-scroll). Nothing loops forever without a way to stop it; everything honours `prefers-reduced-motion`.
+5. **Generous rhythm.** Sections breathe (`--spacing-section`), content sits on a consistent gutter, and hierarchy
+   comes from size and space before colour.
+6. **Accessible by default.** WCAG AA contrast, a visible ember focus ring on every interactive element, full keyboard
+   support, semantic landmarks.
+
+---
+
+## 2. Design tokens
+
+**Where they live:** `src/styles/tokens.css` (imported first by `src/styles/globals.css`). Colours, fonts, type scale,
+spacing, radii, shadows and easings are Tailwind 4 `@theme` tokens, so each one is also a utility (`bg-ink-900`,
+`text-ember-500`, `font-display`, `text-display-xl`, `py-section`, `rounded-pad`, `shadow-pad`, `ease-out-expo`).
+Durations and a few composite values are plain CSS custom properties on `:root`. Font files are loaded with
+`next/font/google` in `src/app/layout.tsx`, which sets the `--font-*-face` variables the tokens reference.
+
+Change a value there and it changes everywhere. Do not hard-code hex values in components.
+
+### 2.1 Palette
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `ink-950` | `#0f0d0b` | Page background (warm near-black, never pure `#000`) |
+| `ink-900` | `#161310` | Raised sections, footer |
+| `ink-850` | `#1d1915` | Cards, inputs |
+| `ink-800` | `#26211c` | Pad body (top of gradient), hover surfaces |
+| `ink-700` | `#342d26` | Pad hover, strong borders |
+| `ink-600` | `#4a4138` | Disabled fills, dividers on raised surfaces |
+| `paper` | `#f1ebe0` | Primary text (16.4:1 on ink-950) |
+| `paper-dim` | `#c2b9ab` | Secondary text (10:1) |
+| `paper-mute` | `#968c7e` | Tertiary text, meta labels (5.9:1 on ink-950, 4.8:1 on ink-800: AA) |
+| `ember-300` | `#ff9566` | Hover tint, small highlights |
+| `ember-400` | `#ff7340` | Focus ring, links on dark (7.2:1) |
+| `ember-500` | `#ff5a1f` | **Brand accent**, primary buttons, active/playing (6.2:1 as text on ink-950) |
+| `ember-600` | `#e8420c` | Primary pressed / gradient bottom |
+| `ember-700` | `#b8320a` | Primary plinth (3D edge) |
+| `brass` | `#e0b77a` | Rare warm secondary accent (serif accents, peak LEDs) |
+| `line` | `rgb(255 236 214 / 0.09)` | Hairlines |
+| `line-strong` | `rgb(255 236 214 / 0.16)` | Input borders, card borders on hover |
+
+**Rule:** text on ember is **ink**, never white (white on `ember-500` is only 2.6:1; ink is 6.2:1).
+
+### 2.2 Typography
+
+| Role | Family | Token | Notes |
+| --- | --- | --- | --- |
+| Display | **Anton** (400) | `font-display` | Condensed poster grotesk, always uppercase, tight leading (0.88). Headlines only. |
+| Accent | **Instrument Serif** (italic) | `font-serif` | One or two words inside a headline or a pull line, for contrast and warmth. |
+| Body / UI | **Geist** (variable) | `font-sans` | Already the app font. Everything that is read. |
+| Meta / labels | **Geist Mono** (variable) | `font-mono` | Eyebrows, counters, durations, keyboard hints. Uppercase + tracking for eyebrows. |
+
+Why: Anton gives the DJ-poster energy, the italic serif adds a human, editorial counterpoint, and keeping Geist for body
+means the app-wide reading experience does not change while the identity rolls out. All four come from
+`next/font/google` (self-hosted at build time, `display: swap`, size-adjusted fallbacks, so no layout shift); only Geist
+and Geist Mono are variable, Anton and Instrument Serif load a single style each.
+
+Type scale (fluid, `@theme --text-*`):
+
+| Token | Size | Line height |
+| --- | --- | --- |
+| `text-display-2xl` | `clamp(4rem, 13vw, 13rem)` | 0.84 |
+| `text-display-xl` | `clamp(3.25rem, 9vw, 8.5rem)` | 0.86 |
+| `text-display-lg` | `clamp(2.75rem, 6.5vw, 6rem)` | 0.88 |
+| `text-display-md` | `clamp(2.25rem, 4.5vw, 4rem)` | 0.9 |
+| `text-eyebrow` | `0.6875rem` (11px) | 1.4, `tracking-[0.16em]`, uppercase, mono |
+| body | Tailwind defaults (`text-base` 16px, `text-lg` for lead copy) | |
+
+### 2.3 Spacing and layout
+
+- Base: Tailwind's 4px scale.
+- `--spacing-gutter`: `clamp(1.25rem, 4vw, 3rem)` page side padding (`px-gutter`).
+- `--spacing-section`: `clamp(5rem, 11vw, 10rem)` vertical rhythm between landing sections (`py-section`).
+- `--container-page`: `1320px` max content width (`max-w-page`).
+
+### 2.4 Radii
+
+`rounded-pad` 10px (pads, inputs), `rounded-card` 18px (cards, panels), `rounded-full` (pills).
+
+### 2.5 Shadows (elevation)
+
+| Token | Purpose |
+| --- | --- |
+| `shadow-pad` | Raised drum pad: inner top highlight + 4px solid plinth + soft drop |
+| `shadow-pad-pressed` | Pressed pad: plinth collapses to 1px |
+| `shadow-pad-ember` / `shadow-pad-ember-pressed` | Same for the orange primary pad (plinth in `ember-700`) |
+| `shadow-card` | Floating panels (search listbox, cards on hover) |
+| `shadow-glow` | Ember halo for the focused search box and "now playing" |
+
+### 2.6 Motion
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `ease-out-expo` | `cubic-bezier(0.19, 1, 0.22, 1)` | Default for reveals, sliding labels (from DJ repo) |
+| `ease-spring` | `cubic-bezier(0.34, 1.56, 0.64, 1)` | Pad release (slight overshoot) |
+| `--dur-press` | `90ms` | Pad press down |
+| `--dur-fast` | `160ms` | Hover colour changes |
+| `--dur-base` | `320ms` | Most transitions |
+| `--dur-slow` | `600ms` | Label swaps, reveals |
+| `--dur-reveal` | `900ms` | Enter-on-scroll |
+
+Reduced motion: a global rule in `tokens.css` sets durations to ~0 and stops CSS animations under
+`prefers-reduced-motion: reduce`; JS-driven motion (visualizer, marquee) checks the media query itself and renders a
+static frame.
+
+---
+
+## 3. Component specs
+
+All new brand components live in `src/components/brand/`. They are generic (no landing-page knowledge), so later stages
+can adopt them app-wide.
+
+### 3.1 `PadButton` (app-wide buttons, `src/components/brand/PadButton.tsx`)
+
+Based on the DJ footer drum pads ("10 pads · hit them").
+- **Variants:** `pad` (dark raised, default), `ember` (primary, orange), `ghost` (flat, for tertiary actions; still gets
+  the press feedback).
+- **Sizes:** `sm` (h-9), `md` (h-11), `lg` (h-14), `icon-sm` / `icon` / `icon-lg` (square, for playback).
+- **States:** rest (raised, 4px plinth) → hover (lighter body) → active/pressed (translateY 3px, plinth 1px, quick
+  ember glow flash from inside, `--dur-press`) → release (spring back). `focus-visible`: 2px ember-400 outline, 3px
+  offset. `disabled`: flat, 50% opacity, no plinth. `data-state="on"` / `aria-pressed="true"`: lit LED (ember inner
+  glow) for toggles.
+- Exposes `padButtonVariants` (cva) so links can use the look via `asChild`.
+
+### 3.2 `PlayPad` (playback control, `src/components/brand/PlayPad.tsx`)
+
+A `PadButton` icon variant that plays/pauses a track within a list (queue), wired to `usePlayerStore`
+(`playContext` / `togglePlay`). Shows play, pause or a loading pulse; `aria-label` "Play X" / "Pause X";
+`aria-pressed` reflects playing. Ember variant when the track is current.
+
+### 3.3 `CtaPill` (marketing CTAs, `src/components/brand/CtaPill.tsx`)
+
+The DJ repo's rounded pill with an icon disc: the label slides up to reveal a copy of itself, the disc swaps its icon
+diagonally, and a fill wipes up from the bottom on hover. **No magnetic effect**: the button never moves with the
+pointer. Variants `ember` (primary), `paper` (light), `ink` (outline on dark). Renders a `next/link` when given
+`href`, else a `<button>`. Any lucide icon can go in the disc (default: arrow up-right).
+
+### 3.4 `PixelVisualizer` (section backgrounds, `src/components/brand/PixelVisualizer.tsx`)
+
+Evolution of the DJ "(08) Newsletter" dot-matrix spectrum.
+- Canvas 2D; device pixel ratio capped at 2; the dim grid is pre-rendered once to an offscreen canvas per resize, so
+  each frame only paints lit cells.
+- **Reacts to real music:** when the global player is playing, bar heights follow the current track's actual waveform
+  peaks around the playhead (the stored waveform JSON, via `useTrackWaveform`), interpolated between `timeupdate` events.
+  No Web Audio analyser, so no CORS risk with presigned R2 audio. Idle: a slow, layered procedural "breathing" pattern.
+- **Pointer:** a soft ember glow follows the pointer; a click/tap sends a ripple ring through the grid.
+- Mirrored spectrum (bass in the centre), peak-hold LEDs in `brass`, cell colour ramps from dim ember to bright ember.
+- **Performance:** pauses when off-screen (IntersectionObserver) and when the tab is hidden; frame rate is capped at 60
+  and degrades to 30 if frames run long; no allocations per frame.
+- **Reduced motion:** draws one static, attractive frame and never starts the loop.
+- `aria-hidden`; tokens (colours) read from CSS variables at mount.
+
+### 3.5 `HeroSearch` (`src/components/brand/HeroSearch.tsx`)
+
+Large, focal search field. Shares its logic with the navbar `SearchBox` through `useSearchCombobox`
+(`src/hooks/useSearchCombobox.ts`): debounced suggestions (`api.search.suggest`), recent searches, ARIA combobox +
+listbox, arrow keys / Enter / Escape. Submits to `/search?q=`. Visuals: 64px tall pad-like field on `ink-850`, inset
+shadow, ember focus ring + glow, animated equaliser glyph that "listens" while you type, a `/` keyboard shortcut hint
+(pressing `/` anywhere focuses it), and a pad-style submit button.
+`placeholder="Search for artists, bands, tracks, podcasts"`.
+
+### 3.6 `Marquee` (`src/components/brand/Marquee.tsx`)
+
+Seamless CSS-transform ticker. Pauses on hover and focus-within, has a visible pause/play toggle (WCAG 2.2.2), and is
+static under reduced motion. Duplicated content is `aria-hidden`.
+
+### 3.7 `Reveal` (`src/components/brand/Reveal.tsx`)
+
+Enter-on-scroll wrapper: IntersectionObserver sets `data-shown`; CSS does a short rise + fade with `ease-out-expo`.
+Content is visible without JS (progressive enhancement: hidden state only applies once the observer is attached) and
+under reduced motion.
+
+### 3.8 Cards
+
+`TrendingRow` / `TrendingFeature` are landing-specific compositions (in `src/app/(player)/_landing/`). The general
+`Card` restyle (ink-850 body, `rounded-card`, hairline border that warms on hover, artwork lift) is specified here and
+scheduled for Stage 2.
+
+---
+
+## 4. Landing page spec (`/`)
+
+Route: `src/app/(player)/page.tsx`. **Logged-in users keep today's behaviour** (server redirect to `/discover`). The
+global navbar and player bar stay as they are; on `/` the navbar hides its own search box because the hero search is the
+focal point.
+
+Sections (in order):
+
+1. **Hero: "Hear it first."** Full-bleed `PixelVisualizer` background, eyebrow `(01) Independent music, streamed live`,
+   display headline "Hear it / *first.*" (serif italic accent), one-line lead copy, and the **HeroSearch** as the focal
+   element, with quick genre chips under it. Secondary links: "Start listening" (to `/discover`) and "Sign up free".
+2. **Ticker band:** a `Marquee` of the current trending titles and genres, between the hero and the chart.
+3. **"Hear what's trending":** the real 7-day chart (`api.charts.top`, falling back to most played like `HomeFeed`).
+   Proposed instead of an artwork marquee: a **ranked chart rack**. #1 is a feature tile (big artwork, waveform, big
+   `PlayPad`), #2 to #10 are compact rows with rank numeral, rank change (up/down/new), artwork, title, artist, 7-day
+   plays and a `PlayPad`. All play within the chart as the queue. Why: a moving target is hard to read and click,
+   ranks tell a story ("what's rising"), and it works identically on touch, keyboard and with reduced motion. The motion
+   lives in the ticker band and the visualizer instead.
+4. **How it works:** three numbered pad-cards: *Upload* (any format, waveform in seconds), *Share* (links, embeds,
+   timed comments), *Grow* (followers, charts, insights). Short copy, one stock photo strip.
+5. **"Upload your own":** "Your sound. / Your scene. / Your moment." (three lines, revealed line by line), sub-copy
+   "From your first track to a global following: all it takes is an upload.", primary `CtaPill` "Upload your track"
+   (upload icon). Logged-out visitors go to `/signup?next=/upload`; after sign-up and onboarding they land on `/upload`.
+   A duotone photo plus a small animated "upload card" (Queued → Analysing → Ready with a waveform drawing in) on the
+   right. A second, lower-intensity visualizer as the section floor.
+6. **Final CTA + footer:** "Press play." with sign-up pill and "Browse charts", then a row of drum-pad navigation
+   (Discover, Charts, genres, Upload, Sign in) and a small legal/credits line.
+
+Kept out on purpose (not bloated): testimonials, pricing, app-store badges, fake usage numbers.
+
+---
+
+## 5. Assets
+
+Stock photography from the DJ repo (`src/images/`, originally from Pexels, free to use), re-encoded with `sharp` to
+WebP at 2 widths and stored in `public/images/landing/`:
+
+| File | Source (DJ repo) | Used in | Alt text |
+| --- | --- | --- | --- |
+| `booth-red-{640,1280}.webp` | `pexels-tolgaaslanturk-10781266.webp` (Tolga Aslantürk) | Upload section | "A producer at the decks in a red-lit booth" |
+| `crowd-hands-{640,1280}.webp` | `pexels-maorattias-5192299.webp` (Maor Attias) | How it works, final CTA | "A crowd with raised hands under stage lights" |
+| `mixer-hand-{640,1280}.webp` | `pexels-gigxels-7918711.webp` (Gigxels) | How it works | "A hand adjusting a lit DJ mixer" |
+| `beam-hands-{640,1280}.webp` | `pexels-narmin-aslanli-701641061-19073186.webp` (Narmin Aslanli) | How it works | "Hands raised into a beam of orange light" |
+
+Fonts: Anton, Instrument Serif, Geist, Geist Mono (Google Fonts, SIL OFL), via `next/font/google`.
+Icons: `lucide-react` (already a dependency).
+
+---
+
+## 6. Staged plan
+
+Tick with the commit hash: `- [x] Stage 1.1: ... (abc1234)`.
+
+### Stage 0: Discovery
+- [x] Stage 0.1: Explore app + DJ repo, write this PRD (see hash in git log for `docs: add styling PRD`)
+
+### Stage 1: Foundations + landing page
+- [ ] Stage 1.1: Design tokens (`tokens.css`) + fonts loaded with `next/font`
+- [ ] Stage 1.2: Brand primitives: `PadButton`, `PlayPad`, `CtaPill`, `Reveal`, `Marquee`
+- [ ] Stage 1.3: `PixelVisualizer` (newsletter-style, music-reactive, perf + reduced motion)
+- [ ] Stage 1.4: `HeroSearch` + shared `useSearchCombobox` (navbar `SearchBox` refactored onto it, unchanged look)
+- [ ] Stage 1.5: Stock images copied and optimised
+- [ ] Stage 1.6: Landing page sections (hero, ticker, trending rack, how it works, upload, final CTA/footer)
+- [ ] Stage 1.7: Sign-up → onboarding → `next` redirect so "Upload" CTA lands on `/upload`
+- [ ] Stage 1.8: QA: lint, typecheck, build, screenshots (mobile/tablet/desktop), logged-out/in, reduced motion
+
+### Stage 2: App-wide foundations (later, separate PRs)
+- [ ] Stage 2.1: Remap shadcn semantic tokens (`--background`, `--primary`, `--ring`, ...) in `.dark` to Ember values
+- [ ] Stage 2.2: `Button` (`src/components/ui/button.tsx`) variants delegate to `padButtonVariants`
+- [ ] Stage 2.3: Global player bar and `TrackCard` play buttons use `PlayPad`
+- [ ] Stage 2.4: Card restyle (`TrackCard`, `CollectionCard`, `card.tsx`)
+- [ ] Stage 2.5: Navbar restyle (ink-950, display wordmark, ember active state)
+- [ ] Stage 2.6: Headings on `/discover`, `/charts`, profiles use the type scale (display only for page titles)
+
+### Stage 3: Polish
+- [ ] Stage 3.1: Auth pages (`AuthShell`) with visualizer background
+- [ ] Stage 3.2: Toasts, dialogs, inputs on Ember tokens
+- [ ] Stage 3.3: Visual regression screenshots in Playwright
+
+---
+
+## 7. Decision log
+
+| # | Decision | Why |
+| --- | --- | --- |
+| D1 | Tokens in a new `src/styles/tokens.css` as Tailwind 4 `@theme` tokens, imported by `globals.css` | One place to change values; tokens become utilities; shadcn's existing semantic variables are untouched until Stage 2, so no existing page changes. |
+| D2 | Warm near-black `ink` scale instead of zinc/pure black | Brief: no pure `#000`; warm tones read richer next to orange. |
+| D3 | Ember `#ff5a1f` (a touch brighter than the DJ repo's `#f2441d`) | Keeps 6.2:1 as text on ink and stays vivid on small UI. |
+| D4 | Text on ember is ink, never white | White fails AA (2.6:1). |
+| D5 | Anton + Instrument Serif italic + Geist + Geist Mono | Poster energy + editorial warmth; body font unchanged so the rollout is incremental. |
+| D6 | Trending as a ranked chart rack + a text ticker, not an artwork marquee | Readable and clickable, keyboard/touch friendly, works under reduced motion; rank change adds a story. |
+| D7 | Visualizer reacts to the current track's stored waveform peaks, not a Web Audio analyser | Audio is served from presigned cross-origin R2 URLs; routing it through an analyser needs CORS on the bucket and risks muting playback. Peaks are already fetched for waveforms. |
+| D8 | Keep the global app navbar and player bar on `/` (navbar search hidden on `/` only) | Don't restyle everything at once; two search boxes on one screen would compete. |
+| D9 | Logged-out "Upload" CTA goes to `/signup?next=/upload`; `next` is threaded through onboarding | Today sign-up always ends on `/` (then `/discover`); the brief asks for upload after sign-up. Sign-in already honours `next`. |
+| D10 | No sounds on pad presses | The app plays music; surprise UI sounds would clash with the player. |
+| D11 | Brand components in `src/components/brand/`, landing sections in `src/app/(player)/_landing/` (private folder) | Generic vs page-specific; private folder keeps sections out of routing. |
+| D12 | Images pre-optimised to static WebP in `public/` with `srcset`, explicit `width`/`height` | Matches the app's existing `<img srcset>` approach; no CLS. |
+
+### Open questions
+- Should the app's name/wordmark change with the identity? (Kept "Music Stream" for now.)
+- Is a light theme ever wanted? Tokens are dark-only today.
+- Stage 2.1 will change every page's colours at once; it may deserve a screenshot review with the team first.
+
+---
+
+## 8. How to continue
+
+**Current stage:** see the first unticked item in section 6.
+
+**Run locally**
+```bash
+pnpm install
+# Local Postgres (cloud sessions: the shell may export DATABASE_URL for production; always override it)
+export DATABASE_URL="postgresql://app:app@localhost:5432/streamapp"
+unset DATABASE_URL_POOLED DATABASE_URL_UNPOOLED RESEND_API_KEY
+pnpm db:migrate && pnpm db:seed      # seed reads demo media from R2 (needs the R2_* variables)
+pnpm dev                             # http://localhost:3000
+```
+Demo login: `demo@example.test` / `DemoPassword123!`.
+
+**Checks:** `pnpm lint`, `pnpm check-types`, `pnpm build` (needs env; `SKIP_ENV_VALIDATION=1` for a dry build),
+`pnpm test`.
+
+**Known issues:** (none yet)
