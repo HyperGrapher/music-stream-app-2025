@@ -261,8 +261,8 @@ in the commit that does the work and its hash is filled in by the next commit.
 - [x] Stage 0.1: Explore app + DJ repo, write this PRD (f9354cf)
 
 ### Stage 1: Foundations + landing page
-- [x] Stage 1.1: Design tokens (`tokens.css`) + fonts loaded with `next/font`
-- [ ] Stage 1.2: Brand primitives: `PadButton`, `PlayPad`, `CtaPill`, `Reveal`, `Marquee`
+- [x] Stage 1.1: Design tokens (`tokens.css`) + fonts loaded with `next/font` (ea07121)
+- [x] Stage 1.2: Brand primitives: `PadButton`, `PlayPad`, `CtaPill`, `Reveal`, `Marquee`
 - [ ] Stage 1.3: `PixelVisualizer` (newsletter-style, music-reactive, perf + reduced motion)
 - [ ] Stage 1.4: `HeroSearch` + shared `useSearchCombobox` (navbar `SearchBox` refactored onto it, unchanged look)
 - [ ] Stage 1.5: Stock images copied and optimised
