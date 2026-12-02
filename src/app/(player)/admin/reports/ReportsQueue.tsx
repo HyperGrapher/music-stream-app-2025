@@ -9,7 +9,6 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { friendlyError } from "@/lib/error-messages";
-import { cn } from "@/lib/utils";
 import { api } from "@/trpc/react";
 
 type Status = "OPEN" | "RESOLVED" | "DISMISSED";
@@ -72,12 +71,12 @@ export function ReportsQueue() {
     <div>
       <h1 className="text-2xl font-bold">Reports</h1>
       <div className="mt-4 flex flex-wrap items-center gap-2">
-        {STATUSES.map((s) => <button key={s} aria-pressed={status === s} onClick={() => setStatus(s)} className={cn("rounded-full border px-3 py-1 text-sm", status === s ? "border-orange-500 bg-orange-500/15 text-orange-300" : "border-zinc-700 text-zinc-300")}>{label(s)}</button>)}
+        {STATUSES.map((s) => <button key={s} aria-pressed={status === s} onClick={() => setStatus(s)} className="chip">{label(s)}</button>)}
         <span className="mx-2 text-zinc-400">|</span>
-        <button aria-pressed={!type} onClick={() => setType(undefined)} className={cn("rounded-full border px-3 py-1 text-sm", !type ? "border-orange-500 bg-orange-500/15 text-orange-300" : "border-zinc-700 text-zinc-300")}>All types</button>
-        {TYPES.map((t) => <button key={t} aria-pressed={type === t} onClick={() => setType(t)} className={cn("rounded-full border px-3 py-1 text-sm", type === t ? "border-orange-500 bg-orange-500/15 text-orange-300" : "border-zinc-700 text-zinc-300")}>{label(t)}</button>)}
+        <button aria-pressed={!type} onClick={() => setType(undefined)} className="chip">All types</button>
+        {TYPES.map((t) => <button key={t} aria-pressed={type === t} onClick={() => setType(t)} className="chip">{label(t)}</button>)}
       </div>
-      <div className="mt-4 overflow-x-auto rounded-lg border border-zinc-800">
+      <div className="mt-4 overflow-x-auto rounded-xl surface">
         <table className="w-full min-w-[720px] text-sm">
           <thead className="bg-zinc-900/70 text-left text-xs text-zinc-400"><tr><th className="p-3">Reported</th><th className="p-3">Type</th><th className="p-3 text-right">Reporters</th><th className="p-3">Reasons</th><th className="p-3 text-right">Oldest</th></tr></thead>
           <tbody>

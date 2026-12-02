@@ -16,6 +16,7 @@ import { normalizeUsername } from "@/lib/names";
 import { cn } from "@/lib/utils";
 import { usePlayerStore } from "@/store/player";
 import { api } from "@/trpc/react";
+import { Eyebrow } from "@/components/brand/Eyebrow";
 
 const field = "border-zinc-700 bg-zinc-900 text-white";
 const STEPS = ["Profile", "Genres", "Follow"] as const;
@@ -82,7 +83,7 @@ export function OnboardingForm({ initialUsername, initialName, initialImage, nex
 
       {step === 0 && (
         <section className="space-y-5">
-          <h1 className="display text-display-sm text-paper">Set up your profile</h1>
+          <div><Eyebrow className="mb-2">Welcome</Eyebrow><h1 className="display text-display-sm text-paper">Set up your profile</h1></div>
           <div className="flex items-center gap-4">
             <Avatar className="h-20 w-20">
               <AvatarImage src={avatar?.preview ?? initialImage ?? ""} alt="" />
@@ -122,7 +123,7 @@ export function OnboardingForm({ initialUsername, initialName, initialImage, nex
 
       {step === 1 && (
         <section className="space-y-5">
-          <h1 className="display text-display-sm text-paper">What do you listen to?</h1>
+          <div><Eyebrow className="mb-2">Your taste</Eyebrow><h1 className="display text-display-sm text-paper">What do you listen to?</h1></div>
           <p className="text-sm text-zinc-400">Pick at least 3. We use them to suggest music and creators.</p>
           <div className="flex flex-wrap gap-2">
             {GENRES.map((genre) => (
@@ -131,7 +132,7 @@ export function OnboardingForm({ initialUsername, initialName, initialImage, nex
                 type="button"
                 aria-pressed={genres.includes(genre.value)}
                 onClick={() => toggleGenre(genre.value)}
-                className={cn("rounded-full border px-3 py-1.5 text-sm transition", genres.includes(genre.value) ? "border-orange-500 bg-orange-500/15 text-orange-300" : "border-zinc-700 text-zinc-300 hover:border-zinc-500")}
+                className="chip"
               >
                 {genre.label}
               </button>
@@ -150,7 +151,7 @@ export function OnboardingForm({ initialUsername, initialName, initialImage, nex
 
       {step === 2 && (
         <section className="space-y-5">
-          <h1 className="display text-display-sm text-paper">Follow some creators</h1>
+          <div><Eyebrow className="mb-2">Your scene</Eyebrow><h1 className="display text-display-sm text-paper">Follow some creators</h1></div>
           <p className="text-sm text-zinc-400">Their new tracks will show up in your feed. You can skip this.</p>
           {suggestions.isLoading ? (
             <p className="text-sm text-zinc-400">Finding creators...</p>
@@ -161,7 +162,7 @@ export function OnboardingForm({ initialUsername, initialName, initialImage, nex
               {suggestions.data?.map((creator) => {
                 const on = follow.has(creator.id);
                 return (
-                  <li key={creator.id} className="flex items-center gap-3 rounded-lg border border-zinc-800 bg-zinc-900/60 p-3">
+                  <li key={creator.id} className="flex items-center gap-3 rounded-xl surface p-3">
                     <Avatar className="h-12 w-12">
                       <AvatarImage src={creator.image ?? ""} alt="" />
                       <AvatarFallback>{creator.name.charAt(0)}</AvatarFallback>
@@ -187,7 +188,7 @@ export function OnboardingForm({ initialUsername, initialName, initialImage, nex
                       aria-pressed={on}
                       variant={on ? "outline" : "default"}
                       onClick={() => setFollow((current) => { const next = new Set(current); if (on) next.delete(creator.id); else next.add(creator.id); return next; })}
-                      className={on ? "border-zinc-600 bg-transparent text-white" : "bg-white text-black hover:bg-zinc-200"}
+                      className={on ? "border-zinc-600 bg-transparent text-white" : "bg-[linear-gradient(180deg,#fffaf1,#e6dccb)] text-ink-950 shadow-[inset_0_1px_0_rgb(255_255_255/0.9),0_0_0_1px_rgb(0_0_0/0.4),0_2px_0_#6d6356] hover:brightness-105"}
                     >
                       {on ? <><Check className="h-3.5 w-3.5" /> Following</> : "Follow"}
                     </Button>

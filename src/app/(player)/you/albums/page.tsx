@@ -1,5 +1,6 @@
 import { LibraryCollections } from "../LibraryCollections";
+import { Eyebrow } from "@/components/brand/Eyebrow";
 
 export default function Page() {
-  return (<><h1 className="mb-4 display text-display-sm text-paper">Albums</h1><LibraryCollections kind="albums" /></>);
+  return (<><div className="mb-4"><Eyebrow className="mb-2">Your library</Eyebrow><h1 className="display text-display-sm text-paper">Albums</h1></div><LibraryCollections kind="albums" /></>);
 }

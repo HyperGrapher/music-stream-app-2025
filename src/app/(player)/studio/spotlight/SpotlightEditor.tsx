@@ -12,6 +12,7 @@ import { UpsellDialog } from "@/components/upload/EditorFields";
 import { Button } from "@/components/ui/button";
 import { friendlyError } from "@/lib/error-messages";
 import { api } from "@/trpc/react";
+import { Eyebrow } from "@/components/brand/Eyebrow";
 
 type Pick = { kind: "track" | "collection"; id: string; title: string };
 
@@ -56,7 +57,7 @@ export function SpotlightEditor() {
 
   return (
     <div>
-      <h1 className="display text-display-sm text-paper">Spotlight</h1>
+      <div><Eyebrow className="mb-2">Studio</Eyebrow><h1 className="display text-display-sm text-paper">Spotlight</h1></div>
       <p className="mt-1 text-sm text-zinc-400">Pin up to {limit} of your public tracks or collections to the top of your profile. {limit < 5 && <>Pro creators can pin 5.</>}</p>
       {hidden > 0 && <p className="mt-3 rounded border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-100">Your plan shows {limit} item. The other {hidden} {hidden === 1 ? "is" : "are"} kept and will show again if you upgrade.</p>}
       <h2 className="mt-6 mb-2 text-sm font-bold tracking-wide text-zinc-400 uppercase">On your profile ({items.length}/{limit})</h2>

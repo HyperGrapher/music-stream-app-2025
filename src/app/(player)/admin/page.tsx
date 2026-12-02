@@ -12,7 +12,7 @@ export default async function Page() {
       <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {tiles.map(([label, value, href]) => {
           const body = <><p className="text-xs tracking-wide text-zinc-400 uppercase">{label}</p><p className="mt-1 text-3xl font-bold tabular-nums">{value.toLocaleString()}</p></>;
-          return href ? <Link key={label} href={href} className="rounded-lg border border-zinc-800 bg-zinc-900/60 p-4 hover:border-zinc-600" data-testid={`stat-${label}`}>{body}</Link> : <div key={label} className="rounded-lg border border-zinc-800 bg-zinc-900/60 p-4" data-testid={`stat-${label}`}>{body}</div>;
+          return href ? <Link key={label} href={href} className="rounded-xl surface p-4 hover:bg-ink-850" data-testid={`stat-${label}`}>{body}</Link> : <div key={label} className="rounded-xl surface p-4" data-testid={`stat-${label}`}>{body}</div>;
         })}
       </div>
     </div>

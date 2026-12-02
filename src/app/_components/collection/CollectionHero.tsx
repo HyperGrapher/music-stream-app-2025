@@ -35,7 +35,7 @@ export function CollectionHero({ collection, tracks, editHref }: { collection: L
   const meta = collectionMeta(collection);
 
   return (
-    <section className="relative overflow-hidden rounded-xl border border-zinc-800 bg-black">
+    <section className="relative overflow-hidden rounded-card surface bg-black">
       {collection.artworkUrl && <img src={collection.artworkUrl} alt="" fetchPriority="low" decoding="async" className="absolute inset-0 h-full w-full scale-110 object-cover opacity-20 blur-3xl" />}
       <div className="absolute inset-0 bg-gradient-to-r from-black via-black/95 to-black/60" />
       <div className="relative grid min-h-[380px] gap-8 p-6 md:grid-cols-[minmax(0,1fr)_320px] lg:p-8">

@@ -124,7 +124,7 @@ export async function CollectionPage(params: CollectionPageParams) {
                 return isPublic ? (
                   <Link key={key} href={`${base}/${key}`} aria-current={params.tab === key ? "page" : undefined} className={`rounded-lg border bg-zinc-900/70 px-2 py-4 transition hover:border-zinc-600 hover:bg-zinc-900 ${params.tab === key ? "border-orange-500/60" : "border-zinc-800"}`}>{body}</Link>
                 ) : (
-                  <div key={key} className="rounded-lg border border-zinc-800 bg-zinc-900/70 px-2 py-4">{body}</div>
+                  <div key={key} className="rounded-xl surface px-2 py-4">{body}</div>
                 );
               })}
             </section>

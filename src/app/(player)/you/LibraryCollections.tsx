@@ -9,7 +9,6 @@ import { CollectionListItem } from "@/app/_components/collection/CollectionListI
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { friendlyError } from "@/lib/error-messages";
-import { cn } from "@/lib/utils";
 import { api } from "@/trpc/react";
 
 const FILTERS = [["all", "All"], ["created", "Created"], ["liked", "Liked"]] as const;
@@ -32,7 +31,7 @@ export function LibraryCollections({ kind }: { kind: "playlists" | "albums" }) {
     <div>
       <div className="flex flex-wrap items-center gap-2">
         {FILTERS.map(([value, label]) => (
-          <button key={value} aria-pressed={filter === value} onClick={() => { setFilter(value); setOffset(0); }} className={cn("rounded-full border px-3 py-1 text-sm", filter === value ? "border-orange-500 bg-orange-500/15 text-orange-300" : "border-zinc-700 text-zinc-300")}>{label}</button>
+          <button key={value} aria-pressed={filter === value} onClick={() => { setFilter(value); setOffset(0); }} className="chip">{label}</button>
         ))}
         {kind === "playlists" && (
           <Button variant="primary" size="sm" className="ml-auto" onClick={() => setCreating((v) => !v)}><Plus className="h-4 w-4" /> Create playlist</Button>

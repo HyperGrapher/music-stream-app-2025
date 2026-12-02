@@ -296,7 +296,8 @@ in the commit that does the work and its hash is filled in by the next commit.
 - [x] Stage 4.1: Page titles on studio (insights, spotlight), settings, library (`/you/*`), notifications, search, tags, upload, editors, onboarding, status/error/404 pages use `display text-display-sm` (D18); admin tools, the messages panel and collection titles keep Geist. Waveform canvas colours follow the tokens (paper-dim bars, ink-600 reflection, ember progress); `#282828` borders on the player bar and phone tab bar become `border-line`; upload drop zone on an ink card with a pad icon that lifts on drag (motion-safe) and an ember hover/drag state; settings forms use `variant="primary"` (c49687f)
 
 ### Stage 5: Shared identity pass
-- [x] Stage 5.1: Round transport keys replace every play/pause control (player bar, mini player, track cards, mixes, feed/profile rows, chart rows and Play all, Likes Play all/Shuffle, track and collection heroes, collection list items, posts viewer, embed player, landing chart) (D20)
+- [x] Stage 5.1: Round transport keys replace every play/pause control (player bar, mini player, track cards, mixes, feed/profile rows, chart rows and Play all, Likes Play all/Shuffle, track and collection heroes, collection list items, posts viewer, embed player, landing chart) (D20) (59a8b32)
+- [x] Stage 5.2: One visual language on every page: `.chip` (18 filter pills, segmented choices and studio/library sub-nav; quiet ink at rest, porcelain when active via ARIA state; charts/tags chips too), `.surface` / `.surface-sunken` (44 hand-styled panels on 32 files become ink with a line ring and lit top edge), `Eyebrow` (mono label with the ember status dot) above every display page title (Discover, Charts, Feed, library, notifications, search, studio, settings, upload, editors, onboarding, error/404/suspended), porcelain Follow buttons (D21)
 
 ---
 
@@ -322,6 +323,7 @@ in the commit that does the work and its hash is filled in by the next commit.
 | D18 | Display type only on page titles and profile names; track titles stay in Geist | Track titles are user-supplied and often long; Anton uppercase would truncate them early and shout. A smaller `text-display-sm` (36–52px) keeps app pages calmer than the landing page. |
 | D19 | Visual baselines are opt-in (`E2E_VISUAL=1`, `pnpm test:visual`) and the landing page is shot per section | Pixel baselines depend on the machine's font rasteriser; generated here (Linux Chromium), they could fail on CI runners for reasons unrelated to a change, and "don't break existing pages" includes CI. Chromium's full-page capture drops composited image layers far below the fold, so one tall shot silently missed the photos. |
 | D20 | Play controls are round graphite/porcelain transport keys, not orange square pads | Feedback: the square orange pads read as generic buttons, not a high-end player. Round keys keep the drum pad's physical build (lip, plinth, press travel) while the cream/graphite materials read premium; orange stays for actions and accents, so playback no longer competes with CTAs. Porcelain marks the single main play control of a view. |
+| D21 | Shared page grammar through three CSS components (`.chip`, `.surface`, `Eyebrow`) instead of per-page restyles | Feedback: pages did not feel like one identity. The landing page's signature is the eyebrow + display title, ink cards with fine rings, and quiet controls with one bright active state. Encoding those as components the pages already use (ARIA state drives chips) means every page and future page gets them, and porcelain is now the single \"selected/primary\" material, with ember reserved for accents and CTAs. |
 | D15 | Upload card animation plays once on reveal and rests on "Ready" | A decorative loop that never stops would be distracting next to the CTA (and WCAG 2.2.2). |
 | D12 | Images pre-optimised to static WebP in `public/` with `srcset`, explicit `width`/`height` | Matches the app's existing `<img srcset>` approach; no CLS. |
 
@@ -333,12 +335,17 @@ in the commit that does the work and its hash is filled in by the next commit.
 
 ## 8. How to continue
 
-**Current stage:** Stage 2 (app-wide foundations), Stage 5 (shared identity pass) in progress. See the first unticked item in section 6.
+**Current stage:** Stage 2 (app-wide foundations), Stage 5 done; see open questions for what could come next. See the first unticked item in section 6.
 
 **Stage 2.1 check:** before/after screenshots of /discover, a track page, a profile, /charts, /signin, /feed, /upload
 and /settings: identical layouts, warmer greys, ember accents; no regressions found. Known pre-existing contrast gap:
 white text on `orange-600` (hover state of some buttons) is 3.6:1. Stage 2.2 removed it from every `Button` and Stage 3.2 from the remaining
 controls. White on `orange-700` (badges, chips, unread counts) is 5.2:1 and passes AA.
+
+**Stage 5 check:** discover, charts, feed, library, notifications, insights, settings and a profile screenshotted
+logged in at 1280px; transport keys on charts, profile (playing), player bar, track hero and cards at 2x. `pnpm test`
+107/107, lint and typecheck clean, `pnpm test:visual` 11/11 after refreshing the 4 baselines these changes touch
+(charts, landing chart on phone, track card hover, track page).
 
 **Stage 4.1 check:** studio, insights, messages, notifications, library, upload, settings, feed and a track page
 screenshotted logged in at 1280px; `pnpm test` 107/107; `pnpm test:visual` 11/11 (changes stay inside the 1% tolerance,

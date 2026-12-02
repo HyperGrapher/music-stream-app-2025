@@ -56,7 +56,7 @@ export function NextUpPanel() {
   const upcoming = list.slice(at + 1, at + 1 + UPCOMING_LIMIT);
 
   return (
-    <aside aria-label="Next up" className="fixed right-2 bottom-[77px] z-40 flex max-h-[70vh] w-[min(24rem,calc(100vw-1rem))] flex-col rounded-lg border border-zinc-800 bg-zinc-950 shadow-2xl">
+    <aside aria-label="Next up" className="fixed right-2 bottom-[77px] z-40 flex max-h-[70vh] w-[min(24rem,calc(100vw-1rem))] flex-col rounded-xl surface-sunken shadow-2xl">
       <header className="flex items-center justify-between border-b border-zinc-800 px-3 py-2">
         <h2 className="text-sm font-semibold text-white">Next up</h2>
         <div className="flex items-center gap-3">

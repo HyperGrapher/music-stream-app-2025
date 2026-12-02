@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { WaveformTrackItem } from "@/app/_components/WaveformTrackItem";
 import { Button } from "@/components/ui/button";
 import { api } from "@/trpc/react";
+import { Eyebrow } from "@/components/brand/Eyebrow";
 
 /** `/you/history` (LB-6): the last 200 distinct tracks you played, with "Clear listening history". */
 export function HistoryList() {
@@ -21,7 +22,7 @@ export function HistoryList() {
   return (
     <div>
       <div className="flex items-center justify-between">
-        <h1 className="display text-display-sm text-paper">Listening history</h1>
+        <div><Eyebrow className="mb-2">Your library</Eyebrow><h1 className="display text-display-sm text-paper">Listening history</h1></div>
         {tracks.length > 0 && (confirming ? (
           <span className="flex items-center gap-2 text-sm">Clear it for good? <Button size="sm" variant="destructive" onClick={() => clear.mutate()}>Clear</Button><Button size="sm" variant="ghost" onClick={() => setConfirming(false)}>Cancel</Button></span>
         ) : (

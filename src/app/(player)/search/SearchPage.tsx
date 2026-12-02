@@ -11,9 +11,9 @@ import { FollowButton } from "@/components/FollowButton";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { GENRES } from "@/lib/genres";
-import { cn } from "@/lib/utils";
 import { api, type RouterOutputs } from "@/trpc/react";
 import type { PlayerTrack } from "@/types/player-track";
+import { Eyebrow } from "@/components/brand/Eyebrow";
 
 type Tab = "all" | "tracks" | "people" | "albums" | "playlists";
 type TrackFilters = { genre?: string; duration?: string; added?: string; license?: string };
@@ -22,7 +22,7 @@ type Person = RouterOutputs["search"]["people"]["items"][number];
 
 function PersonCard({ person }: { person: Person }) {
   return (
-    <li className="flex items-center gap-3 rounded-lg border border-zinc-800 bg-zinc-900/60 p-3">
+    <li className="flex items-center gap-3 rounded-xl surface p-3">
       <Link href={`/${person.username}`}><Avatar className="h-12 w-12"><AvatarImage src={person.image ?? ""} alt="" /><AvatarFallback>{person.name.charAt(0)}</AvatarFallback></Avatar></Link>
       <div className="min-w-0 flex-1">
         <Link href={`/${person.username}`} className="block truncate font-semibold hover:text-orange-400">{person.name}</Link>
@@ -111,10 +111,10 @@ export function SearchPage({ q, tab, filters }: { q: string; tab: Tab; filters: 
 
   return (
     <div className="mx-auto max-w-[1100px] px-4 py-8 text-white">
-      <h1 className="display text-display-sm text-paper">{q ? <>Results for “{q}”</> : "Search"}</h1>
+      <div><Eyebrow className="mb-2">Find music</Eyebrow><h1 className="display text-display-sm text-paper">{q ? <>Results for “{q}”</> : "Search"}</h1></div>
       <div role="tablist" className="mt-4 flex flex-wrap gap-2">
         {(Object.keys(TAB_LABEL) as Tab[]).map((t) => (
-          <button key={t} role="tab" aria-selected={tab === t} onClick={() => go({ tab: t })} className={cn("rounded-full border px-3 py-1 text-sm", tab === t ? "border-orange-500 bg-orange-500/15 text-orange-300" : "border-zinc-700 text-zinc-300 hover:border-zinc-500")}>{TAB_LABEL[t]}</button>
+          <button key={t} role="tab" aria-selected={tab === t} onClick={() => go({ tab: t })} className="chip">{TAB_LABEL[t]}</button>
         ))}
       </div>
 

@@ -14,7 +14,7 @@ export function StatusCard({ tone, title, subtitle, children }: { tone: keyof ty
   const { icon: Icon, ring } = TONES[tone];
   return (
     <div className="mx-auto flex min-h-[70vh] max-w-md items-center justify-center px-4 py-12 text-white">
-      <div className="w-full rounded-2xl border border-zinc-800 bg-zinc-900/60 p-8 text-center shadow-xl shadow-black/30">
+      <div className="w-full rounded-card surface p-8 text-center shadow-xl shadow-black/30">
         <div className={cn("mx-auto flex h-16 w-16 items-center justify-center rounded-full", ring)}>
           <Icon className="h-8 w-8" aria-hidden />
         </div>

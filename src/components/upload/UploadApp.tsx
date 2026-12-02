@@ -15,6 +15,7 @@ import { api } from "@/trpc/react";
 
 import { ReleaseStage } from "./ReleaseStage";
 import { SingleTrackStage } from "./SingleTrackStage";
+import { Eyebrow } from "@/components/brand/Eyebrow";
 
 const minutes = (ms: number) => Math.round(ms / 60_000);
 
@@ -54,7 +55,7 @@ export function UploadApp({ username }: { username: string }) {
   if (items.length === 0) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-10 text-white">
-        <h1 className="mb-6 display text-display-sm text-paper">Upload</h1>
+        <div className="mb-6"><Eyebrow className="mb-2">For artists, DJs and podcasters</Eyebrow><h1 className="display text-display-sm text-paper">Upload</h1></div>
         <div
           onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
           onDragLeave={() => setDragging(false)}
@@ -94,7 +95,7 @@ export function UploadApp({ username }: { username: string }) {
   return (
     <div className="mx-auto max-w-6xl space-y-5 px-4 py-8 text-white">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="display text-display-sm text-paper">{items.length === 1 ? "Upload a track" : stacked ? "Upload tracks" : "Upload a release"}</h1>
+        <div><Eyebrow className="mb-2">New release</Eyebrow><h1 className="display text-display-sm text-paper">{items.length === 1 ? "Upload a track" : stacked ? "Upload tracks" : "Upload a release"}</h1></div>
         <div className="w-full max-w-xs text-xs text-zinc-400" aria-live="polite">
           <p data-testid="batch-progress">{readyCount} of {items.length} ready{busy ? "" : ""}</p>
           <Progress value={(readyCount / items.length) * 100} aria-label="Files ready" className="mt-1 h-1" />

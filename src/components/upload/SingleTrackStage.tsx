@@ -66,7 +66,7 @@ export function SingleTrackStage({
   };
 
   return (
-    <section className="rounded-lg border border-zinc-800 bg-zinc-950 p-5" aria-label={`Track ${fields.title}`}>
+    <section className="rounded-xl surface-sunken p-5" aria-label={`Track ${fields.title}`}>
       <div className="mb-4"><ItemStatus item={item} /></div>
       {saved ? (
         <p className="text-sm text-green-400">Saved.</p>

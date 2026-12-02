@@ -20,6 +20,7 @@ import { formatDuration } from "@/lib/utils";
 import { api, type RouterOutputs } from "@/trpc/react";
 
 import { ConfirmDialog, SecretLinkBox } from "./shared";
+import { Eyebrow } from "@/components/brand/Eyebrow";
 
 type Data = RouterOutputs["collections"]["forEdit"];
 type Entry = Data["tracks"][number];
@@ -139,7 +140,7 @@ export function CollectionEditor({ initial, returnTo }: { initial: Data; returnT
     <div className="mx-auto max-w-3xl space-y-6 px-4 pt-8 pb-48 text-white">
       <header>
         <p className="text-xs tracking-wide text-orange-400 uppercase">Edit {type === "PLAYLIST" ? "playlist" : "release"}</p>
-        <h1 className="display text-display-sm text-paper">{initial.title}</h1>
+        <div><Eyebrow className="mb-2">Edit release</Eyebrow><h1 className="display text-display-sm text-paper">{initial.title}</h1></div>
       </header>
       <Tabs defaultValue="basic">
         <TabsList className="mb-4 bg-zinc-900">
@@ -158,7 +159,7 @@ export function CollectionEditor({ initial, returnTo }: { initial: Data; returnT
             <legend className="mb-1 text-sm font-medium text-zinc-300">Type</legend>
             <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Type">
               {COLLECTION_TYPES.map((t) => (
-                <button key={t.value} type="button" role="radio" aria-checked={type === t.value} title={t.hint} onClick={() => mark(setType)(t.value)} className={`rounded-full border px-3 py-1.5 text-sm ${type === t.value ? "border-orange-500 bg-orange-500/15 text-orange-300" : "border-zinc-700 text-zinc-300"}`}>{t.label}</button>
+                <button key={t.value} type="button" role="radio" aria-checked={type === t.value} title={t.hint} onClick={() => mark(setType)(t.value)} className="chip">{t.label}</button>
               ))}
             </div>
             <p className="mt-1 text-xs text-zinc-400">Changing the type moves it between your Albums and Playlists tabs. You can change it back any time.</p>
@@ -173,7 +174,7 @@ export function CollectionEditor({ initial, returnTo }: { initial: Data; returnT
           <fieldset>
             <legend className="mb-1 text-sm font-medium text-zinc-300">Privacy</legend>
             <div className="flex gap-2" role="radiogroup" aria-label="Privacy">
-              {(["public", "private"] as const).map((p) => <button key={p} type="button" role="radio" aria-checked={privacy === p} onClick={() => mark(setPrivacy)(p)} className={`rounded-full border px-3 py-1.5 text-sm capitalize ${privacy === p ? "border-orange-500 bg-orange-500/15 text-orange-300" : "border-zinc-700 text-zinc-300"}`}>{p}</button>)}
+              {(["public", "private"] as const).map((p) => <button key={p} type="button" role="radio" aria-checked={privacy === p} onClick={() => mark(setPrivacy)(p)} className="chip capitalize">{p}</button>)}
             </div>
           </fieldset>
           {privacy === "private" && <SecretLinkBox path={`/${initial.username}/sets/${initial.slug}`} token={secret} resetting={resetSecret.isPending} onReset={() => resetSecret.mutate({ id: initial.id }, { onSuccess: (r) => { setSecret(r.secretToken); toast.success("New secret link created"); } })} />}
@@ -208,7 +209,7 @@ export function CollectionEditor({ initial, returnTo }: { initial: Data; returnT
         <Button type="button" variant="outline" onClick={() => setDeleting(true)} className="border-red-500/60 bg-transparent text-red-400 hover:bg-red-500/10">Delete this {type === "PLAYLIST" ? "playlist" : "release"}</Button>
       </section>
 
-      <div className="sticky bottom-24 flex items-center gap-3 rounded-lg border border-zinc-800 bg-zinc-950/95 p-3 backdrop-blur">
+      <div className="sticky bottom-24 flex items-center gap-3 rounded-xl surface-sunken p-3 backdrop-blur">
         <Button variant="primary" type="button" disabled={!title.trim() || needsDate || update.isPending} onClick={() => void save()}>{update.isPending ? "Saving..." : "Save"}</Button>
         <Button type="button" variant="ghost" onClick={() => { if (!dirty || window.confirm("Discard your changes?")) router.push(returnTo); }} className="text-zinc-300 hover:bg-zinc-800">Cancel</Button>
       </div>

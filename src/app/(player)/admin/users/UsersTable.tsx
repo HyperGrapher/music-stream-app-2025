@@ -17,7 +17,7 @@ export function UsersTable() {
       <form className="mt-4" role="search" onSubmit={(e) => { e.preventDefault(); setSearch(q.trim()); }}>
         <Input aria-label="Search users" placeholder="Username, name or email" value={q} onChange={(e) => setQ(e.target.value)} className="max-w-sm border-zinc-700 bg-zinc-900" />
       </form>
-      <div className="mt-4 overflow-x-auto rounded-lg border border-zinc-800">
+      <div className="mt-4 overflow-x-auto rounded-xl surface">
         <table className="w-full min-w-[720px] text-sm">
           <thead className="bg-zinc-900/70 text-left text-xs text-zinc-400"><tr><th className="p-3">User</th><th className="p-3">Email</th><th className="p-3">Status</th><th className="p-3">Plan</th><th className="p-3">Joined</th></tr></thead>
           <tbody>

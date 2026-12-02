@@ -5,8 +5,8 @@ import { useState } from "react";
 
 import { NotificationItems, type NotificationEntry } from "@/components/notifications/NotificationItems";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 import { api, type RouterOutputs } from "@/trpc/react";
+import { Eyebrow } from "@/components/brand/Eyebrow";
 
 const TABS = [["all", "All"], ["likes", "Likes"], ["reposts", "Reposts"], ["comments", "Comments"], ["follows", "Follows"], ["mentions", "Mentions"]] as const;
 
@@ -24,15 +24,15 @@ export function NotificationsPage() {
   return (
     <div className="mx-auto max-w-2xl px-4 py-8 text-white">
       <div className="flex items-center justify-between">
-        <h1 className="display text-display-sm text-paper">Notifications</h1>
+        <div><Eyebrow className="mb-2">Activity</Eyebrow><h1 className="display text-display-sm text-paper">Notifications</h1></div>
         <Button size="sm" onClick={() => markAll.mutate({})}>Mark all as read</Button>
       </div>
       <div role="tablist" className="mt-4 flex flex-wrap gap-2">
         {TABS.map(([value, label]) => (
-          <button key={value} role="tab" aria-selected={filter === value} onClick={() => { setFilter(value); setMore([]); setBefore(undefined); }} className={cn("rounded-full border px-3 py-1 text-sm", filter === value ? "border-orange-500 bg-orange-500/15 text-orange-300" : "border-zinc-700 text-zinc-300 hover:border-zinc-500")}>{label}</button>
+          <button key={value} role="tab" aria-selected={filter === value} onClick={() => { setFilter(value); setMore([]); setBefore(undefined); }} className="chip">{label}</button>
         ))}
       </div>
-      <div className="mt-4 overflow-hidden rounded-lg border border-zinc-800 bg-zinc-900/60">
+      <div className="mt-4 overflow-hidden rounded-xl surface">
         {first.isLoading ? <div className="space-y-4 p-6" role="status" aria-label="Loading">{[0, 1, 2, 3, 4].map((i) => <div key={i} className="flex items-center gap-3"><Skeleton className="h-10 w-10 rounded-full" /><div className="flex-1 space-y-2"><Skeleton className="h-3 w-3/4" /><Skeleton className="h-3 w-1/4" /></div><Skeleton className="h-10 w-10" /></div>)}</div> : null}
         {!first.isLoading && items.length === 0 ? <p className="p-6 text-sm text-zinc-400">Nothing here yet.</p> : null}
         <NotificationItems items={items} />

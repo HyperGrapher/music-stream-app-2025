@@ -80,7 +80,7 @@ export function TrackDetailHero({ track, editHref }: { track: PlayerTrack & { li
   );
 
   return (
-    <section className="relative overflow-hidden rounded-xl border border-zinc-800 bg-black">
+    <section className="relative overflow-hidden rounded-card surface bg-black">
       {track.artworkUrl && (
         <img
           src={track.artworkUrl}

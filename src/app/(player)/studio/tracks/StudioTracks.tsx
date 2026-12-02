@@ -97,7 +97,7 @@ export function StudioTracks() {
     <div>
       <UsageBar />
       <div className="flex flex-wrap items-center gap-2">
-        {FILTERS.map(([value, label]) => <button key={value} aria-pressed={visibility === value} onClick={() => { setVisibility(value); reset(); }} className={cn("rounded-full border px-3 py-1 text-sm", visibility === value ? "border-orange-500 bg-orange-500/15 text-orange-300" : "border-zinc-700 text-zinc-300")}>{label}</button>)}
+        {FILTERS.map(([value, label]) => <button key={value} aria-pressed={visibility === value} onClick={() => { setVisibility(value); reset(); }} className="chip">{label}</button>)}
         <form className="ml-auto" role="search" onSubmit={(e) => { e.preventDefault(); setSearch(q.trim()); reset(); }}>
           <Input aria-label="Search your tracks" placeholder="Search your tracks" value={q} onChange={(e) => setQ(e.target.value)} className="h-9 w-56 border-zinc-700 bg-zinc-900" />
         </form>
@@ -114,7 +114,7 @@ export function StudioTracks() {
         </div>
       )}
 
-      <div className="mt-4 overflow-x-auto rounded-lg border border-zinc-800">
+      <div className="mt-4 overflow-x-auto rounded-xl surface">
         <table className="w-full min-w-[900px] text-sm">
           <thead className="bg-zinc-900/70 text-left text-xs text-zinc-400">
             <tr>

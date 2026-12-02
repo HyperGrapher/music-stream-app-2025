@@ -18,7 +18,7 @@ export interface UserCardData {
 /** One person in a list (following, followers, who liked or reposted): avatar, name, counts and a Follow button that shrinks to an icon once followed. */
 export function UserCard({ user }: { user: UserCardData }) {
   return (
-    <li className="flex items-center gap-3 rounded-lg border border-zinc-800 bg-zinc-900/60 p-3">
+    <li className="flex items-center gap-3 rounded-xl surface p-3">
       <Link href={`/${user.username}`} aria-label={user.name} className="shrink-0">
         <Avatar className="h-14 w-14">
           <AvatarImage src={user.image ?? ""} alt="" />

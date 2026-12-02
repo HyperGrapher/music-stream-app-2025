@@ -6,6 +6,7 @@ import { CollectionListItem } from "@/app/_components/collection/CollectionListI
 import { TrackGrid } from "@/app/_components/TrackGrid";
 import { genreLabel } from "@/lib/genres";
 import { api } from "@/trpc/server";
+import { Eyebrow } from "@/components/brand/Eyebrow";
 
 type Params = Promise<{ tag: string }>;
 
@@ -14,7 +15,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   return { title: `#${decodeURIComponent(tag)} | Music Stream` };
 }
 
-const chip = (active: boolean) => `rounded-full border px-3.5 py-1.5 text-sm font-medium ${active ? "border-orange-500 bg-orange-700 text-white" : "border-zinc-700 text-zinc-300 hover:border-zinc-500"}`;
+const chip = (active: boolean) => (active ? "chip chip-on" : "chip");
 
 /** `/tags/[tag]` (GT-2): public tracks and collections with that tag (or genre), Popular or Latest. */
 export default async function TagPage({ params, searchParams }: { params: Params; searchParams: Promise<{ sort?: string }> }) {
@@ -25,7 +26,7 @@ export default async function TagPage({ params, searchParams }: { params: Params
   const result = await api.discover.byTag({ tag, sort: order });
   return (
     <div className="mx-auto max-w-[1240px] px-5 pt-8 pb-28 text-white sm:px-7">
-      <h1 className="display text-display-sm text-paper">#{genreLabel(tag)}</h1>
+      <div><Eyebrow className="mb-2">Tag</Eyebrow><h1 className="display text-display-sm text-paper">#{genreLabel(tag)}</h1></div>
       <nav aria-label="Sort" className="mt-4 flex gap-2">
         <Link href={`/tags/${encodeURIComponent(tag)}`} className={chip(order === "popular")}>Popular</Link>
         <Link href={`/tags/${encodeURIComponent(tag)}?sort=latest`} className={chip(order === "latest")}>Latest</Link>

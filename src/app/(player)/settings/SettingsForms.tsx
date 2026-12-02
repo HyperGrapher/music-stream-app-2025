@@ -16,6 +16,7 @@ import { authClient } from "@/lib/auth-client";
 import { friendlyError } from "@/lib/error-messages";
 import { PASSWORD_PROBLEM_MESSAGES, passwordProblem } from "@/lib/passwords";
 import { api } from "@/trpc/react";
+import { Eyebrow } from "@/components/brand/Eyebrow";
 
 const field = "border-zinc-700 bg-zinc-900 text-white";
 const select = "h-9 w-full rounded-md border border-zinc-700 bg-zinc-900 px-3 text-sm text-white";
@@ -104,7 +105,7 @@ function ProfileForm({ me }: { me: Me }) {
 
   return (
     <form onSubmit={(event) => void save(event)} aria-label="Edit profile">
-      <h1 className="mb-6 display text-display-sm text-paper">Profile</h1>
+      <div className="mb-6"><Eyebrow className="mb-2">Settings</Eyebrow><h1 className="display text-display-sm text-paper">Profile</h1></div>
       <Section title="Images">
         <div className="flex items-center gap-4">
           <Avatar className="h-20 w-20">
@@ -180,7 +181,7 @@ export function AccountSettings() {
   if (!me) return <p className="text-sm text-zinc-400">Loading...</p>;
   return (
     <div>
-      <h1 className="mb-6 display text-display-sm text-paper">Account</h1>
+      <div className="mb-6"><Eyebrow className="mb-2">Settings</Eyebrow><h1 className="display text-display-sm text-paper">Account</h1></div>
       <EmailSection me={me} />
       <PasswordSection me={me} />
       <ConnectedAccounts me={me} />
@@ -404,7 +405,7 @@ export function PrivacySettings() {
   if (!me) return <p className="text-sm text-zinc-400">Loading...</p>;
   return (
     <div>
-      <h1 className="mb-6 display text-display-sm text-paper">Privacy</h1>
+      <div className="mb-6"><Eyebrow className="mb-2">Settings</Eyebrow><h1 className="display text-display-sm text-paper">Privacy</h1></div>
       <Section title="Messages">
         <Label text="Who can message me">
           <select
@@ -439,7 +440,7 @@ export function ContentSettings() {
   if (!me) return <p className="text-sm text-zinc-400">Loading...</p>;
   return (
     <div>
-      <h1 className="mb-6 display text-display-sm text-paper">Content</h1>
+      <div className="mb-6"><Eyebrow className="mb-2">Settings</Eyebrow><h1 className="display text-display-sm text-paper">Content</h1></div>
       <Section title="Uploads">
         <Label text="Default license for new tracks">
           <select value={me.defaultLicense} onChange={(e) => save({ defaultLicense: e.target.value as (typeof LICENSES)[number][0] })} className={select}>
@@ -491,7 +492,7 @@ export function NotificationSettings() {
   if (!me) return <p className="text-sm text-zinc-400">Loading...</p>;
   return (
     <div>
-      <h1 className="mb-6 display text-display-sm text-paper">Notifications</h1>
+      <div className="mb-6"><Eyebrow className="mb-2">Settings</Eyebrow><h1 className="display text-display-sm text-paper">Notifications</h1></div>
       <Section title="Email" description="How often we email you about activity on your account.">
         <select aria-label="Email frequency" value={me.emailFrequency} onChange={(e) => save({ emailFrequency: e.target.value as "OFF" | "DAILY" | "IMMEDIATE" })} className={select}>
           <option value="OFF">Off</option>

@@ -15,7 +15,7 @@ export async function WhoToFollow({ limit = 6 }: { limit?: number }) {
       </h2>
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {suggestions.map((creator) => (
-          <li key={creator.id} className="flex items-center gap-3 rounded-lg border border-zinc-800 bg-zinc-900/60 p-3">
+          <li key={creator.id} className="flex items-center gap-3 rounded-xl surface p-3">
             <Link href={`/${creator.username}`}>
               <Avatar className="h-12 w-12">
                 <AvatarImage src={creator.image ?? ""} alt="" />

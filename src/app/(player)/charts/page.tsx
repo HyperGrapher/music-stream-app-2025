@@ -5,10 +5,11 @@ import { genreLabel, GENRES } from "@/lib/genres";
 import { api } from "@/trpc/server";
 
 import { ChartList } from "./ChartList";
+import { Eyebrow } from "@/components/brand/Eyebrow";
 
 export const metadata: Metadata = { title: "Charts | Music Stream", description: "The most played and fastest rising tracks right now." };
 
-const chip = (active: boolean) => `rounded-full border px-3.5 py-1.5 text-sm font-medium transition ${active ? "border-orange-500 bg-orange-700 text-white" : "border-zinc-700 text-zinc-300 hover:border-zinc-500 hover:text-white"}`;
+const chip = (active: boolean) => (active ? "chip chip-on" : "chip");
 
 /** `/charts` (CH-1, CH-2): Top 50 (7-day plays) and New & Hot, per genre, cached for 10 minutes. */
 export default async function ChartsPage({ searchParams }: { searchParams: Promise<{ genre?: string; kind?: string }> }) {
@@ -25,7 +26,7 @@ export default async function ChartsPage({ searchParams }: { searchParams: Promi
   };
   return (
     <div className="mx-auto max-w-[1000px] px-5 pt-8 pb-28 text-white sm:px-7">
-      <h1 className="display text-display-sm text-paper">Charts</h1>
+      <div><Eyebrow className="mb-2">The chart · updated daily</Eyebrow><h1 className="display text-display-sm text-paper">Charts</h1></div>
       <nav aria-label="Chart" className="mt-5 flex gap-2">
         <Link href={href({ genre: g })} className={chip(!hot)} aria-current={!hot ? "page" : undefined}>Top 50</Link>
         <Link href={href({ genre: g, kind: "hot" })} className={chip(hot)} aria-current={hot ? "page" : undefined}>New &amp; Hot</Link>

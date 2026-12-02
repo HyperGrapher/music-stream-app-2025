@@ -14,6 +14,7 @@ import { useUploadBatch } from "@/store/uploadBatch";
 import { api, type RouterOutputs } from "@/trpc/react";
 
 import { ConfirmDialog, SecretLinkBox } from "./shared";
+import { Eyebrow } from "@/components/brand/Eyebrow";
 
 type Data = RouterOutputs["tracks"]["forEdit"];
 
@@ -113,7 +114,7 @@ export function TrackEditor({ initial, returnTo }: { initial: Data; returnTo: st
     <div className="mx-auto max-w-3xl space-y-8 px-4 pt-8 pb-48 text-white">
       <header>
         <p className="text-xs tracking-wide text-orange-400 uppercase">Edit track</p>
-        <h1 className="display text-display-sm text-paper">{data.title}</h1>
+        <div><Eyebrow className="mb-2">Edit track</Eyebrow><h1 className="display text-display-sm text-paper">{data.title}</h1></div>
         {data.moderationState === "REMOVED" && <p role="alert" className="mt-2 rounded border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-200">This track was removed by moderators and is hidden from everyone but you.</p>}
         {data.collections.length > 0 && <p className="mt-1 text-xs text-zinc-400">In: {data.collections.map((c) => c.title).join(", ")}</p>}
       </header>
@@ -139,7 +140,7 @@ export function TrackEditor({ initial, returnTo }: { initial: Data; returnTo: st
         <Button type="button" variant="outline" onClick={() => setDeleting(true)} className="border-red-500/60 bg-transparent text-red-400 hover:bg-red-500/10">Delete this track</Button>
       </section>
 
-      <div className="sticky bottom-24 flex items-center gap-3 rounded-lg border border-zinc-800 bg-zinc-950/95 p-3 backdrop-blur">
+      <div className="sticky bottom-24 flex items-center gap-3 rounded-xl surface-sunken p-3 backdrop-blur">
         <Button variant="primary" type="button" disabled={!fields.title.trim() || update.isPending} onClick={() => void save()}>{update.isPending ? "Saving..." : "Save"}</Button>
         <Button type="button" variant="ghost" onClick={() => { if (!dirty || window.confirm("Discard your changes?")) router.push(returnTo); }} className="text-zinc-300 hover:bg-zinc-800">Cancel</Button>
         {dirty && <span className="text-xs text-zinc-400">Unsaved changes</span>}

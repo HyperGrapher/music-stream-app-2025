@@ -29,7 +29,7 @@ export function ScrollPanel({ className, children, ...rest }: React.ComponentPro
   }, [measure]);
 
   return (
-    <div className={cn("relative min-h-0 overflow-hidden rounded-lg border border-zinc-800 bg-zinc-950/70", className)}>
+    <div className={cn("relative min-h-0 overflow-hidden rounded-xl surface-sunken", className)}>
       <div ref={viewport} onScroll={measure} className="h-full max-h-[inherit] overflow-y-auto p-1.5" {...rest}>
         {children}
       </div>

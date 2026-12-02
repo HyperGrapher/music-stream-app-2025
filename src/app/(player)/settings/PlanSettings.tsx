@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { friendlyError } from "@/lib/error-messages";
 import { api } from "@/trpc/react";
+import { Eyebrow } from "@/components/brand/Eyebrow";
 
 const ROWS: { label: string; free: string | boolean; pro: string | boolean }[] = [
   { label: "Upload time", free: "60 minutes", pro: "Unlimited" },
@@ -39,7 +40,7 @@ export function PlanSettings() {
   const pro = data.plan === "PRO";
   return (
     <div>
-      <h1 className="mb-2 display text-display-sm text-paper">Plan</h1>
+      <div className="mb-2"><Eyebrow className="mb-2">Settings</Eyebrow><h1 className="display text-display-sm text-paper">Plan</h1></div>
       <p className="mb-6 text-sm text-zinc-400">
         You are on <strong className="text-white">{pro ? "Pro" : "Free"}</strong>. This is a demo: switching plans is instant and <strong>no payment is taken</strong>. Going back to Free never deletes or hides anything you uploaded.
       </p>

@@ -8,9 +8,9 @@ import { CollectionListItem } from "@/app/_components/collection/CollectionListI
 import { WaveformTrackItem } from "@/app/_components/WaveformTrackItem";
 import { Button } from "@/components/ui/button";
 import { FeedSkeleton } from "@/components/ui/feed-skeleton";
-import { cn } from "@/lib/utils";
 import { api, type RouterOutputs } from "@/trpc/react";
 import type { PlayerTrack } from "@/types/player-track";
+import { Eyebrow } from "@/components/brand/Eyebrow";
 
 type Item = RouterOutputs["feed"]["list"]["items"][number];
 const TABS = [["all", "All"], ["tracks", "Tracks"], ["sets", "Albums & playlists"], ["reposts", "Reposts"]] as const;
@@ -40,10 +40,10 @@ export function FeedPage({ empty }: { empty: ReactNode }) {
 
   return (
     <div className="py-8 text-white">
-      <h1 className="display text-display-sm text-paper">Your feed</h1>
+      <div><Eyebrow className="mb-2">From people you follow</Eyebrow><h1 className="display text-display-sm text-paper">Your feed</h1></div>
       <div role="tablist" className="mt-4 flex flex-wrap gap-2">
         {TABS.map(([value, label]) => (
-          <button key={value} role="tab" aria-selected={tab === value} onClick={() => { setTab(value); setPages([]); setCursor(undefined); setLoadedAt(new Date()); }} className={cn("rounded-full border px-3 py-1 text-sm", tab === value ? "border-orange-500 bg-orange-500/15 text-orange-300" : "border-zinc-700 text-zinc-300 hover:border-zinc-500")}>{label}</button>
+          <button key={value} role="tab" aria-selected={tab === value} onClick={() => { setTab(value); setPages([]); setCursor(undefined); setLoadedAt(new Date()); }} className="chip">{label}</button>
         ))}
       </div>
 

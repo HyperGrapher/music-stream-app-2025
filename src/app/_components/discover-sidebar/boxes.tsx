@@ -13,7 +13,7 @@ import type { PlayerTrack } from "@/types/player-track";
 
 function Box({ title, action, children, label }: { title: React.ReactNode; action?: React.ReactNode; children: React.ReactNode; label: string }) {
   return (
-    <section aria-label={label} className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-4">
+    <section aria-label={label} className="rounded-card surface p-4">
       <div className="mb-3 flex items-center justify-between gap-2">
         <h2 className="text-xs font-bold tracking-wider text-zinc-300 uppercase">{title}</h2>
         {action}

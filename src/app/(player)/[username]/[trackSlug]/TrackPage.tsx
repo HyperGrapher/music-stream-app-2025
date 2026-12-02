@@ -202,7 +202,7 @@ export async function TrackPage(params: TrackPageParams) {
               <OwnerCard owner={track.creator} isOwner={track.isOwner} />
 
               <section aria-label="Track stats" className="grid grid-cols-3 gap-2 text-center">
-                <div className="rounded-lg border border-zinc-800 bg-zinc-900/70 px-2 py-4">
+                <div className="rounded-xl surface px-2 py-4">
                   <p className="text-xl font-bold">{track.playCount ?? 0}</p>
                   <p className="mt-1 text-[10px] text-zinc-400 uppercase"><Play className="mr-1 inline h-3 w-3" />Plays</p>
                 </div>
@@ -217,7 +217,7 @@ export async function TrackPage(params: TrackPageParams) {
                   return open ? (
                     <Link key={key} href={`${track.permalink}/${key}`} aria-current={params.tab === key ? "page" : undefined} className={`rounded-lg border bg-zinc-900/70 px-2 py-4 transition hover:border-zinc-600 hover:bg-zinc-900 ${params.tab === key ? "border-orange-500/60" : "border-zinc-800"}`}>{body}</Link>
                   ) : (
-                    <div key={key} className="rounded-lg border border-zinc-800 bg-zinc-900/70 px-2 py-4">{body}</div>
+                    <div key={key} className="rounded-xl surface px-2 py-4">{body}</div>
                   );
                 })}
               </section>

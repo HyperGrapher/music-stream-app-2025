@@ -35,7 +35,7 @@ export function StudioSets() {
         <form role="search" onSubmit={(e) => { e.preventDefault(); setSearch(q.trim()); }}><Input aria-label="Search your albums and playlists" placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} className="h-9 w-56 border-zinc-700 bg-zinc-900" /></form>
         <Button variant="primary" asChild size="sm" className="ml-auto"><Link href="/upload">Upload</Link></Button>
       </div>
-      <div className="mt-4 overflow-x-auto rounded-lg border border-zinc-800">
+      <div className="mt-4 overflow-x-auto rounded-xl surface">
         <table className="w-full min-w-[760px] text-sm">
           <thead className="bg-zinc-900/70 text-left text-xs text-zinc-400"><tr><th className="p-3">Title</th><th className="p-3">Type</th><th className="p-3">Privacy</th><th className="p-3 text-right">Tracks</th><th className="p-3 text-right">Likes</th><th className="p-3 text-right">Reposts</th><th className="p-3 text-right">Plays</th><th className="p-3 text-right">Date</th><th className="p-3" /></tr></thead>
           <tbody>

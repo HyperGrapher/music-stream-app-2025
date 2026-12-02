@@ -9,6 +9,7 @@ import { useState } from "react";
 import { UpsellDialog } from "@/components/upload/EditorFields";
 import { cn } from "@/lib/utils";
 import { api, type RouterOutputs } from "@/trpc/react";
+import { Eyebrow } from "@/components/brand/Eyebrow";
 
 type Data = RouterOutputs["insights"]["get"];
 const RANGE_LABEL = { "7": "7 days", "30": "30 days", "90": "90 days", "365": "12 months", all: "All time" } as const;
@@ -19,7 +20,7 @@ const TILES = [["plays", "Plays"], ["likes", "Likes"], ["reposts", "Reposts"], [
 function Tile({ label, value, before }: { label: string; value: number; before: number | null }) {
   const delta = before === null ? null : value - before;
   return (
-    <div className="rounded-lg border border-zinc-800 bg-zinc-900/60 p-4" data-testid={`tile-${label}`}>
+    <div className="rounded-xl surface p-4" data-testid={`tile-${label}`}>
       <p className="text-xs tracking-wide text-zinc-400 uppercase">{label}</p>
       <p className="mt-1 text-2xl font-bold tabular-nums">{value.toLocaleString()}</p>
       {delta !== null && <p className={cn("text-xs", delta > 0 ? "text-emerald-400" : delta < 0 ? "text-red-400" : "text-zinc-400")}>{delta > 0 ? "+" : ""}{delta.toLocaleString()} vs previous period</p>}
@@ -92,12 +93,12 @@ export function InsightsView() {
 
   return (
     <div>
-      <h1 className="display text-display-sm text-paper">Insights</h1>
+      <div><Eyebrow className="mb-2">Studio</Eyebrow><h1 className="display text-display-sm text-paper">Insights</h1></div>
       <div className="mt-4 flex flex-wrap items-center gap-2">
         {(Object.keys(RANGE_LABEL) as Range[]).map((r) => {
           const allowed = r === "7" || r === "all" || pro;
           return (
-            <button key={r} aria-pressed={range === r} onClick={() => (allowed ? setRange(r) : setUpsell(`The ${RANGE_LABEL[r]} range`))} className={cn("rounded-full border px-3 py-1 text-sm", range === r ? "border-orange-500 bg-orange-500/15 text-orange-300" : "border-zinc-700 text-zinc-300")}>
+            <button key={r} aria-pressed={range === r} onClick={() => (allowed ? setRange(r) : setUpsell(`The ${RANGE_LABEL[r]} range`))} className="chip">
               {RANGE_LABEL[r]}{!allowed && <span className="ml-1.5 rounded bg-orange-500/20 px-1 text-[10px] font-bold text-orange-300">PRO</span>}
             </button>
           );
@@ -118,7 +119,7 @@ export function InsightsView() {
 
           <section className="mt-8" aria-labelledby="plays-over-time">
             <h2 id="plays-over-time" className="mb-2 text-lg font-bold">Plays over time{d.weekly ? " (weekly)" : ""}</h2>
-            <div className="rounded-lg border border-zinc-800 bg-zinc-900/60 p-3"><PlaysChart series={d.series} weekly={d.weekly} /></div>
+            <div className="rounded-xl surface p-3"><PlaysChart series={d.series} weekly={d.weekly} /></div>
           </section>
 
           <section className="mt-8" aria-labelledby="top-tracks">

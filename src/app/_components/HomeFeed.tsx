@@ -10,6 +10,7 @@ import { genreLabel } from "@/lib/genres";
 import { getSessionUser } from "@/server/session-user";
 import { api } from "@/trpc/server";
 import type { PlayerTrack } from "@/types/player-track";
+import { Eyebrow } from "@/components/brand/Eyebrow";
 
 const sectionLink = "text-sm font-semibold text-zinc-400 hover:text-white";
 
@@ -48,7 +49,7 @@ export async function HomeFeed({ contained = true, heading = true }: { contained
 
   return (
       <div className={contained ? "mx-auto max-w-[1240px] space-y-12 px-5 pt-8 sm:px-7" : "space-y-12 pt-8"}>
-        {heading && <h1 className={user ? "display text-display-sm text-paper" : "sr-only"}>{user ? "Discover" : "Browse music"}</h1>}
+        {heading && (user ? <div><Eyebrow className="mb-2">Made for you</Eyebrow><h1 className="display text-display-sm text-paper">Discover</h1></div> : <h1 className="sr-only">Browse music</h1>)}
         {user && personal && (
           <>
             <TrackCarousel id="recent" title="Recently played" href="/you/history" tracks={personal[0].map((h) => h.track)} context={{ name: "Recently played", source: "HISTORY" }} />

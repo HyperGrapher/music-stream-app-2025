@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { Skeleton } from "@/components/ui/skeleton";
-import { cn } from "@/lib/utils";
 import { api } from "@/trpc/react";
 
 const RANGES = [[1, "Today"], [7, "7 days"], [30, "30 days"], [90, "90 days"]] as const;
@@ -29,7 +28,7 @@ function duration(seconds: number) {
 
 function Tile({ label, value, hint }: { label: string; value: string | number; hint?: string }) {
   return (
-    <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-4">
+    <div className="rounded-xl surface p-4">
       <p className="text-xs text-zinc-400">{label}</p>
       <p className="mt-1 text-2xl font-bold tabular-nums">{value}</p>
       {hint ? <p className="mt-0.5 text-xs text-zinc-400">{hint}</p> : null}
@@ -40,7 +39,7 @@ function Tile({ label, value, hint }: { label: string; value: string | number; h
 function Bars({ title, rows, render }: { title: string; rows: { label: string | null; visitors: number; views: number }[]; render?: (label: string | null) => string }) {
   const max = Math.max(1, ...rows.map((r) => r.views));
   return (
-    <section aria-label={title} className="rounded-lg border border-zinc-800 p-4">
+    <section aria-label={title} className="rounded-xl surface p-4">
       <h3 className="mb-3 text-sm font-semibold">{title}</h3>
       {rows.length === 0 ? <p className="text-sm text-zinc-400">Nothing yet.</p> : (
         <ul className="space-y-2 text-sm">
@@ -59,7 +58,7 @@ function Bars({ title, rows, render }: { title: string; rows: { label: string | 
 function Series({ series }: { series: { day: Date | string; visitors: number; views: number }[] }) {
   const max = Math.max(1, ...series.map((s) => s.views));
   return (
-    <figure className="rounded-lg border border-zinc-800 p-4">
+    <figure className="rounded-xl surface p-4">
       <figcaption className="mb-3 text-sm font-semibold">Visitors and page views per day</figcaption>
       <div className="flex h-32 items-end gap-1" role="img" aria-label={`${series.reduce((n, s) => n + s.views, 0)} page views over ${series.length} days`}>
         {series.map((s) => (
@@ -87,7 +86,7 @@ export function AnalyticsView() {
         <p className="mt-1 text-sm text-zinc-400">Visits to the site, signed in or not. IP addresses are kept for 30 days and page views for 90. Visitors who send Do Not Track are not counted.</p>
       </div>
 
-      <section aria-labelledby="online" className="rounded-lg border border-zinc-800 p-4">
+      <section aria-labelledby="online" className="rounded-xl surface p-4">
         <div className="flex flex-wrap items-end gap-6">
           <div>
             <h2 id="online" className="text-sm font-semibold text-zinc-300">Online now</h2>
@@ -119,7 +118,7 @@ export function AnalyticsView() {
 
       <div className="flex flex-wrap gap-2" role="group" aria-label="Period">
         {RANGES.map(([value, label]) => (
-          <button key={value} type="button" aria-pressed={days === value} onClick={() => setDays(value)} className={cn("rounded-full border px-3 py-1 text-sm", days === value ? "border-orange-500 bg-orange-500/15 text-orange-300" : "border-zinc-700 text-zinc-300 hover:border-zinc-500")}>{label}</button>
+          <button key={value} type="button" aria-pressed={days === value} onClick={() => setDays(value)} className="chip">{label}</button>
         ))}
       </div>
 
@@ -139,7 +138,7 @@ export function AnalyticsView() {
           <Series series={d.series} />
 
           <div className="grid gap-4 lg:grid-cols-2">
-            <section aria-label="Top pages" className="rounded-lg border border-zinc-800 p-4">
+            <section aria-label="Top pages" className="rounded-xl surface p-4">
               <h3 className="mb-3 text-sm font-semibold">Top pages</h3>
               <table className="w-full text-sm"><thead className="text-left text-xs text-zinc-400"><tr><th className="pb-2">Page</th><th>Views</th><th>Visitors</th><th>Avg time</th></tr></thead>
                 <tbody>{d.pages.map((p) => <tr key={p.path} className="border-t border-zinc-800"><td className="max-w-[14rem] truncate py-1.5 font-mono text-xs">{p.path}</td><td className="tabular-nums">{p.views}</td><td className="tabular-nums">{p.visitors}</td><td className="tabular-nums">{duration(Math.round(p.avgSeconds))}</td></tr>)}</tbody>
@@ -154,7 +153,7 @@ export function AnalyticsView() {
             </div>
           </div>
 
-          <section aria-labelledby="sessions" className="rounded-lg border border-zinc-800 p-4">
+          <section aria-labelledby="sessions" className="rounded-xl surface p-4">
             <h3 id="sessions" className="mb-3 text-sm font-semibold">Latest sessions</h3>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[820px] text-sm">

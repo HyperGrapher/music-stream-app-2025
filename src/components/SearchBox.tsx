@@ -21,7 +21,7 @@ export function SearchBox() {
         className="w-full rounded-md border-none bg-gray-800 py-2 pr-4 pl-10 text-white focus:ring-1 focus:ring-orange-500"
       />
       {open && (
-        <ul id={listId} role="listbox" className="absolute top-full right-0 left-0 z-50 mt-1 max-h-96 overflow-y-auto rounded-md border border-zinc-800 bg-zinc-900 py-1 shadow-xl">
+        <ul id={listId} role="listbox" className="absolute top-full right-0 left-0 z-50 mt-1 max-h-96 overflow-y-auto rounded-lg surface py-1 shadow-xl">
           {options.map((option, index) => (
             <li key={option.key} role="presentation">
               {(index === 0 || options[index - 1]!.group !== option.group) && option.group ? <p className="px-3 pt-2 pb-1 text-[11px] font-semibold tracking-wide text-zinc-400 uppercase">{option.group}</p> : null}

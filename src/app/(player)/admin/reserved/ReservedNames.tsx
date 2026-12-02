@@ -48,7 +48,7 @@ export function ReservedNames() {
         <p className="mt-1 text-sm text-zinc-400">People cannot register or rename to a reserved name. Names you add here sit on top of the built-in list, which is part of the code and cannot be changed.</p>
       </div>
 
-      <section aria-labelledby="add-names" className="space-y-3 rounded-lg border border-zinc-800 p-4">
+      <section aria-labelledby="add-names" className="space-y-3 rounded-xl surface p-4">
         <h2 id="add-names" className="font-semibold">Add names</h2>
         <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); if (single.trim()) add.mutate({ text: single }); }}>
           <Input aria-label="Name to reserve" placeholder="A name to reserve" value={single} onChange={(e) => setSingle(e.target.value)} className="max-w-xs border-zinc-700 bg-zinc-900" />
@@ -80,7 +80,7 @@ export function ReservedNames() {
           <h2 id="custom-names" className="font-semibold">Added by admins ({data.data?.custom.length ?? 0})</h2>
           <Input aria-label="Filter names" placeholder="Filter" value={filter} onChange={(e) => setFilter(e.target.value)} className="max-w-[12rem] border-zinc-700 bg-zinc-900" />
         </div>
-        <div className="overflow-x-auto rounded-lg border border-zinc-800">
+        <div className="overflow-x-auto rounded-xl surface">
           <table className="w-full min-w-[520px] text-sm">
             <thead className="bg-zinc-900/70 text-left text-xs text-zinc-400"><tr><th className="p-3">Name</th><th className="p-3">Status</th><th className="p-3">Note</th><th className="p-3"><span className="sr-only">Actions</span></th></tr></thead>
             <tbody>

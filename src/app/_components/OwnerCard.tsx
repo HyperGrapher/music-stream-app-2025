@@ -19,7 +19,7 @@ interface Owner {
 /** The creator box of the side panel (track and playlist/album pages): avatar, counts, Follow and Message. */
 export function OwnerCard({ owner, isOwner }: { owner: Owner; isOwner: boolean }) {
   return (
-    <section className="rounded-xl border border-zinc-800 bg-zinc-900/70 p-5">
+    <section className="rounded-card surface p-5">
       <div className="flex items-center gap-4">
         <Avatar className="h-16 w-16">
           <AvatarImage src={owner.image ?? ""} alt={owner.name} />

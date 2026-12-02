@@ -169,7 +169,7 @@ export function PrivacyField({
               if (option.value === "scheduled" && plan !== "PRO") return onUpsell("Scheduled releases");
               onChange({ privacy: option.value, ...(option.value === "scheduled" && !publishAt ? { publishAt: new Date(Date.now() + 24 * 3_600_000) } : {}) });
             }}
-            className={`rounded-full border px-3 py-1.5 text-sm ${privacy === option.value ? "border-orange-500 bg-orange-500/15 text-orange-300" : "border-zinc-700 text-zinc-300 hover:border-zinc-500"}`}
+            className="chip"
           >
             {option.label}
             {option.value === "scheduled" && plan !== "PRO" && <span className="ml-1.5 rounded bg-orange-700 px-1 text-[10px] font-bold text-white">PRO</span>}

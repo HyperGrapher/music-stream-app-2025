@@ -71,7 +71,7 @@ export function FollowButton({ userId, initialFollowing, size = "default", compa
         }
         perform(!following);
       }}
-      className={cn(following ? "border-zinc-600 bg-transparent text-white hover:bg-zinc-800" : "bg-white text-black hover:bg-zinc-200", compact && following && "w-9 px-0", className)}
+      className={cn(following ? "border-zinc-600 bg-transparent text-white hover:bg-zinc-800" : "bg-[linear-gradient(180deg,#fffaf1,#e6dccb)] text-ink-950 shadow-[inset_0_1px_0_rgb(255_255_255/0.9),0_0_0_1px_rgb(0_0_0/0.4),0_2px_0_#6d6356] hover:brightness-105", compact && following && "w-9 px-0", className)}
     >
       {following ? (
         compact ? (

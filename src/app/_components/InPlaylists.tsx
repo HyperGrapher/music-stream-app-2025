@@ -13,7 +13,7 @@ interface PlaylistRow {
 export function InPlaylists({ playlists, seeAllHref, title = "In playlists" }: { playlists: PlaylistRow[]; seeAllHref: string; title?: string }) {
   if (playlists.length === 0) return null;
   return (
-    <section aria-label={title} className="rounded-xl border border-zinc-800 bg-zinc-900/70 p-4">
+    <section aria-label={title} className="rounded-card surface p-4">
       <div className="flex items-baseline justify-between pb-3">
         <h2 className="eyebrow text-paper-dim">{title}</h2>
         <Link href={seeAllHref} className="text-xs font-semibold text-zinc-400 hover:text-white">See all</Link>

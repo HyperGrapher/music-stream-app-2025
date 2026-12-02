@@ -38,7 +38,7 @@ function Row({ item, index, username, plan, selected, onSelect }: { item: BatchI
     <li
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.6 : 1 }}
-      className="rounded-lg border border-zinc-800 bg-zinc-950"
+      className="rounded-xl surface-sunken"
       data-testid="release-row"
     >
       <div className="flex items-center gap-3 p-3">
@@ -155,7 +155,7 @@ export function ReleaseStage({ username, plan }: { username: string; plan: "FREE
 
   return (
     <div className="grid gap-6 lg:grid-cols-[360px_minmax(0,1fr)]">
-      <section className="space-y-4 rounded-lg border border-zinc-800 bg-zinc-950 p-5" aria-label="Release details">
+      <section className="space-y-4 rounded-xl surface-sunken p-5" aria-label="Release details">
         <ArtworkField label="Release artwork" onUploaded={setArtworkId} onRemove={() => setArtworkId(null)} help="Release artwork doesn't replace each track's own artwork." />
         <label className="flex items-center gap-2 text-sm text-zinc-300">
           <input type="checkbox" checked={useArtwork} onChange={(e) => setUseArtwork(e.target.checked)} className="accent-orange-500" /> Use for tracks without artwork
@@ -170,7 +170,7 @@ export function ReleaseStage({ username, plan }: { username: string; plan: "FREE
           <legend className="mb-1 text-sm font-medium text-zinc-300">Type</legend>
           <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Type">
             {COLLECTION_TYPES.map((t) => (
-              <button key={t.value} type="button" role="radio" aria-checked={type === t.value} title={t.hint} onClick={() => setType(t.value)} className={`rounded-full border px-3 py-1.5 text-sm ${type === t.value ? "border-orange-500 bg-orange-500/15 text-orange-300" : "border-zinc-700 text-zinc-300 hover:border-zinc-500"}`}>
+              <button key={t.value} type="button" role="radio" aria-checked={type === t.value} title={t.hint} onClick={() => setType(t.value)} className="chip">
                 {t.label}
               </button>
             ))}
@@ -199,14 +199,14 @@ export function ReleaseStage({ username, plan }: { username: string; plan: "FREE
           <legend className="mb-1 text-sm font-medium text-zinc-300">Privacy</legend>
           <div className="flex gap-2" role="radiogroup" aria-label="Release privacy">
             {(["public", "private"] as const).map((p) => (
-              <button key={p} type="button" role="radio" aria-checked={privacy === p} onClick={() => setPrivacy(p)} className={`rounded-full border px-3 py-1.5 text-sm capitalize ${privacy === p ? "border-orange-500 bg-orange-500/15 text-orange-300" : "border-zinc-700 text-zinc-300"}`}>{p}</button>
+              <button key={p} type="button" role="radio" aria-checked={privacy === p} onClick={() => setPrivacy(p)} className="chip capitalize">{p}</button>
             ))}
           </div>
         </fieldset>
       </section>
 
       <section className="space-y-3" aria-label="Tracks">
-        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-zinc-800 bg-zinc-950 p-3 text-sm" aria-label="Bulk actions">
+        <div className="flex flex-wrap items-center gap-2 rounded-xl surface-sunken p-3 text-sm" aria-label="Bulk actions">
           <span className="text-zinc-400">{items.some((i) => i.selected) ? `${items.filter((i) => i.selected).length} selected` : "All tracks"}:</span>
           <Input aria-label="Bulk artist" placeholder="Artist" value={bulk.artist} onChange={(e) => setBulk({ ...bulk, artist: e.target.value })} className={`${field} h-8 w-32`} />
           <Button type="button" size="sm" disabled={!bulk.artist} onClick={() => applyBulk({ artistName: bulk.artist })}>Set artist</Button>
