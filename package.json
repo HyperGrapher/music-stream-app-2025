@@ -25,6 +25,7 @@
     "test:integration": "node --import tsx --import ./tests/integration/setup.ts --test --test-concurrency=1 \"tests/integration/*.test.ts\"",
     "vercel-build": "if [ \"$VERCEL_ENV\" = \"production\" ]; then prisma migrate deploy; fi && next build",
     "test:e2e": "playwright test",
+    "test:visual": "E2E_VISUAL=1 playwright test tests/e2e/visual.e2e.spec.ts",
     "db:recount": "tsx scripts/recount.ts"
   },
   "dependencies": {

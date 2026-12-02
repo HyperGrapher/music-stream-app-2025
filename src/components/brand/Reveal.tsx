@@ -25,9 +25,11 @@ export function Reveal({ as: Comp = "div", delay = 0, className, children, ...re
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    // Already on screen at load: show without animating, so above-the-fold content never flashes.
+    // Reduced motion has nothing to animate, so nothing is ever hidden. Already on screen at load: show without
+    // animating, so above-the-fold content never flashes.
     const rect = el.getBoundingClientRect();
-    if (rect.top < window.innerHeight * 0.92 && rect.bottom > 0) {
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced || (rect.top < window.innerHeight * 0.92 && rect.bottom > 0)) {
       el.dataset.reveal = "shown";
       return;
     }

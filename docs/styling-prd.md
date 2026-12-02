@@ -280,8 +280,8 @@ in the commit that does the work and its hash is filled in by the next commit.
 
 ### Stage 3: Polish
 - [x] Stage 3.1: Auth pages (`AuthShell`: sign in, sign up, forgot/reset password): `.ember` scope, raised ink card (`rounded-card`, `shadow-card`, `line` ring, blur) with an eyebrow + Anton title, over a masked `floor` visualizer and a soft ember glow (fa0c881)
-- [x] Stage 3.2: Inputs/textarea/select trigger (`h-10`, `rounded-pad`, ember focus ring, hover border), dialogs (`rounded-card`, `line` border, `shadow-card`, blurred ink overlay, ember close focus), dropdown/select popovers (`rounded-xl`, `shadow-card`), Sonner toasts (ink-850, `line-strong`, pad radius); last white-on-`orange-600` controls (comment Post, Discover sidebar Sign in, mix play, suspended page) moved to ember with ink text
-- [ ] Stage 3.3: Visual regression screenshots in Playwright
+- [x] Stage 3.2: Inputs/textarea/select trigger (`h-10`, `rounded-pad`, ember focus ring, hover border), dialogs (`rounded-card`, `line` border, `shadow-card`, blurred ink overlay, ember close focus), dropdown/select popovers (`rounded-xl`, `shadow-card`), Sonner toasts (ink-850, `line-strong`, pad radius); last white-on-`orange-600` controls (comment Post, Discover sidebar Sign in, mix play, suspended page) moved to ember with ink text (31d2cf1)
+- [x] Stage 3.3: Visual regression in Playwright (`tests/e2e/visual.e2e.spec.ts`, opt-in via `pnpm test:visual`): landing (per section) and sign-in at 390/820/1440, discover/charts/track/profile at 1440, a hovered track card and the navbar; reduced motion, relative dates masked (D19). `Reveal` no longer hides content under reduced motion
 
 ---
 
@@ -305,6 +305,7 @@ in the commit that does the work and its hash is filled in by the next commit.
 | D16 | Stage 2.1 restyles the app by redefining Tailwind's `zinc`, `gray`, `neutral`, `orange` and `black` in `tokens.css` (same lightness per step, warm/ember hue), instead of remapping only the shadcn variables | The app uses ~970 `zinc-*` and ~310 `orange-*` utilities and only 84 semantic-token classes; remapping shadcn alone would change almost nothing. Keeping each step's lightness keeps every contrast pair as it was (checked), so it is a safe, one-file, revertible shift. `zinc-500` is lifted to L 60.5% so it passes AA as text (it was 4.1:1). Hard-coded `bg-[#0d0d0d]`-style greys were replaced with zinc steps. |
 | D17 | Stage 2.2 restyles shadcn `Button` in place with a solid-colour pad recipe (plinth shadow + press travel) instead of wrapping `PadButton`, adds a `primary` (ember) variant, and migrates call sites with a codemod: `bg-orange-700 text-white` overrides → `variant="primary"` (27), the common `outline border-zinc-700 bg-transparent` override → default pad (32), red overrides → `destructive` (2). `outline` and `ghost` stay flat | Keeping `Button`'s API and class order means remaining `className` overrides still merge through tailwind-merge, so no page breaks. Ember buttons now carry ink text (D4), removing the white-on-orange contrast failures. Flat `outline`/`ghost` remain for tinted banners and toolbars where a raised pad would be too loud. |
 | D18 | Display type only on page titles and profile names; track titles stay in Geist | Track titles are user-supplied and often long; Anton uppercase would truncate them early and shout. A smaller `text-display-sm` (36–52px) keeps app pages calmer than the landing page. |
+| D19 | Visual baselines are opt-in (`E2E_VISUAL=1`, `pnpm test:visual`) and the landing page is shot per section | Pixel baselines depend on the machine's font rasteriser; generated here (Linux Chromium), they could fail on CI runners for reasons unrelated to a change, and "don't break existing pages" includes CI. Chromium's full-page capture drops composited image layers far below the fold, so one tall shot silently missed the photos. |
 | D15 | Upload card animation plays once on reveal and rests on "Ready" | A decorative loop that never stops would be distracting next to the CTA (and WCAG 2.2.2). |
 | D12 | Images pre-optimised to static WebP in `public/` with `srcset`, explicit `width`/`height` | Matches the app's existing `<img srcset>` approach; no CLS. |
 
@@ -316,12 +317,24 @@ in the commit that does the work and its hash is filled in by the next commit.
 
 ## 8. How to continue
 
-**Current stage:** Stage 2 (app-wide foundations), Stage 3; next is 3.3. See the first unticked item in section 6.
+**Current stage:** Stage 2 (app-wide foundations), All planned stages (0–3) are done; see open questions for what could come next. See the first unticked item in section 6.
 
 **Stage 2.1 check:** before/after screenshots of /discover, a track page, a profile, /charts, /signin, /feed, /upload
 and /settings: identical layouts, warmer greys, ember accents; no regressions found. Known pre-existing contrast gap:
 white text on `orange-600` (hover state of some buttons) is 3.6:1. Stage 2.2 removed it from every `Button` and Stage 3.2 from the remaining
 controls. White on `orange-700` (badges, chips, unread counts) is 5.2:1 and passes AA.
+
+**Stage 3.3 check:** `pnpm test:visual` (fresh seeded test DB, production build) passes 11/11 twice in a row
+against the committed baselines; the default `pnpm test:e2e` run skips the visual spec. Found and fixed on the way:
+under reduced motion, `Reveal` kept below-the-fold content hidden until it scrolled into view.
+
+**Running the visual tests:**
+
+```bash
+TEST_DATABASE_URL=postgresql://app:app@localhost:5432/streamapp_e2e pnpm test:visual
+```
+
+After an intended visual change, add `--update-snapshots`, then review the changed PNGs in the diff before committing.
 
 **Stage 3.2 check:** focused input on /signin, Discover sidebar button, the More menu and the keyboard-shortcuts
 dialog screenshotted at 1280px; lint and typecheck clean.
