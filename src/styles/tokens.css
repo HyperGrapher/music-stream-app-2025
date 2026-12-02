@@ -2,12 +2,14 @@
  * Ember design tokens (docs/styling-prd.md section 2). The single source of truth for the brand's colours, type,
  * spacing, radii, shadows and motion. Every `@theme` token is also a Tailwind utility (`bg-ink-900`, `font-display`,
  * `text-display-xl`, `py-section`, `rounded-pad`, `shadow-pad`, `ease-out-expo`). Change values here, not in components.
+ * `static`: every token is emitted as a CSS variable even if no utility uses it, so JS (the canvas visualizer) and
+ * inline styles can read them.
  *
  * The shadcn semantic variables in globals.css (`--background`, `--primary`, ...) are deliberately untouched until
  * Stage 2, so existing pages keep their look while the identity rolls out.
  */
 
-@theme {
+@theme static {
   /* ---- Palette: warm near-black "ink", cream "paper", signal "ember" ---------------------------------------- */
   --color-ink-950: #0f0d0b;
   --color-ink-900: #161310;
