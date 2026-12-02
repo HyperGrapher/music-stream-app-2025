@@ -25,7 +25,7 @@ export default async function Layout({
             <VerifyEmailBanner />
             <OnboardingGuard />
             <AuthDialog />
-            <main className="bg-zinc-950 min-h-[calc(100vh-190px)] relative pb-32 sm:pb-0">
+            <main className="bg-zinc-950 min-h-[calc(100vh-190px)] relative pb-32 sm:pb-[69px]">
                 {children}
             </main>
             <PlaybackControls />

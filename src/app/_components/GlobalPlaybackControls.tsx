@@ -3,6 +3,7 @@
 import { useRef, memo } from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
+import { PadButton } from '@/components/brand/PadButton';
 import {
   Heart,
   Pause,
@@ -148,20 +149,21 @@ const PlaybackButtons = memo(function PlaybackButtons() {
       >
         <SkipBack className="w-4 h-4 stroke-[1.5]" />
       </Button>
-      <Button
-        variant="ghost"
-        size="icon"
-        className="h-10 w-10 bg-white text-black rounded-full hover:scale-105 hover:bg-gray-200 transition-transform duration-75 mx-1"
+      <PadButton
+        variant="ember"
+        size="icon-sm"
+        className="mx-1"
         onClick={togglePlay}
         disabled={!currentTrack}
         title={isPlaying ? "Pause" : "Play"}
+        aria-label={isPlaying ? "Pause" : "Play"}
       >
         {isPlaying ? (
-          <Pause className="w-5 h-5 fill-black stroke-[1.5]" />
+          <Pause className="size-4 fill-current" />
         ) : (
-          <Play className="w-5 h-5 fill-black stroke-[1.5] translate-x-[1px]" />
+          <Play className="size-4 fill-current translate-x-px" />
         )}
-      </Button>
+      </PadButton>
       <Button
         variant="ghost"
         size="icon"
@@ -254,7 +256,7 @@ function ProgressBar() {
             aria-hidden
           />
           <div
-            className="absolute top-0 left-0 h-full bg-neutral-400 rounded-full group-hover:bg-green-500 group-focus-visible:bg-orange-500 transition-colors duration-100"
+            className="absolute top-0 left-0 h-full bg-neutral-400 rounded-full group-hover:bg-ember-500 group-focus-visible:bg-ember-500 transition-colors duration-100"
             style={{ width: `${progressPercentage}%` }}
             aria-hidden
           >
@@ -338,7 +340,7 @@ const Volume = memo(function Volume() {
       >
         <div className="relative h-1 w-full rounded-full bg-neutral-600">
           <div
-            className="absolute top-0 left-0 h-full bg-neutral-400 rounded-full group-hover:bg-green-500 group-focus-visible:bg-orange-500 transition-colors duration-100"
+            className="absolute top-0 left-0 h-full bg-neutral-400 rounded-full group-hover:bg-ember-500 group-focus-visible:bg-ember-500 transition-colors duration-100"
             style={{ width: `${volume * 100}%` }}
             aria-hidden
           >
@@ -369,7 +371,7 @@ function MiniPlayer() {
   const pct = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
   return (
     <div className="sm:hidden fixed left-0 right-0 bottom-[calc(56px+env(safe-area-inset-bottom))] z-50 bg-zinc-900 border-t border-[#282828]">
-      <div className="h-0.5 bg-neutral-700"><div className="h-full bg-orange-700" style={{ width: `${pct}%` }} /></div>
+      <div className="h-0.5 bg-neutral-700"><div className="h-full bg-ember-500" style={{ width: `${pct}%` }} /></div>
       <div className="flex items-center gap-3 px-3 py-2">
         <button type="button" className="flex min-w-0 flex-1 items-center gap-3 text-left" onClick={() => setSheetOpen(true)}>
           <span className="sr-only">Open player: </span>
@@ -379,9 +381,9 @@ function MiniPlayer() {
             <span className="block truncate text-xs text-gray-400">{currentTrack.artistName ?? currentTrack.user?.name}</span>
           </span>
         </button>
-        <Button variant="ghost" size="icon" className="h-10 w-10 text-white" onClick={togglePlay} aria-label={status === 'playing' ? 'Pause' : 'Play'}>
-          {status === 'playing' ? <Pause className="w-5 h-5 fill-white" /> : <Play className="w-5 h-5 fill-white" />}
-        </Button>
+        <PadButton variant="ember" size="icon-sm" onClick={togglePlay} aria-label={status === 'playing' ? 'Pause' : 'Play'}>
+          {status === 'playing' ? <Pause className="size-4 fill-current" /> : <Play className="size-4 fill-current translate-x-px" />}
+        </PadButton>
       </div>
     </div>
   );

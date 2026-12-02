@@ -272,8 +272,8 @@ in the commit that does the work and its hash is filled in by the next commit.
 
 ### Stage 2: App-wide foundations
 - [x] Stage 2.1: Warm palette alias (`zinc`/`gray`/`neutral` → warm ink greys, `orange` → ember, `black` → warm near-black) in `tokens.css`; shadcn `.dark` variables point at it (D16) (19f0e7e)
-- [x] Stage 2.2: `Button` (`src/components/ui/button.tsx`) gets the drum-pad look (`default`/`secondary` pad, new `primary` ember pad, `destructive` red pad); app buttons migrated by codemod (D17)
-- [ ] Stage 2.3: Global player bar and `TrackCard` play buttons use `PlayPad`
+- [x] Stage 2.2: `Button` (`src/components/ui/button.tsx`) gets the drum-pad look (`default`/`secondary` pad, new `primary` ember pad, `destructive` red pad); app buttons migrated by codemod (D17) (e973410)
+- [x] Stage 2.3: Global player bar (desktop + mobile mini player) play/pause is an ember `PadButton`; `TrackCard` uses `PlayPad`; seek/progress fills are ember; app `<main>` reserves the bar's 69px on desktop
 - [ ] Stage 2.4: Card restyle (`TrackCard`, `CollectionCard`, `card.tsx`)
 - [ ] Stage 2.5: Navbar restyle (ink-950, display wordmark, ember active state)
 - [ ] Stage 2.6: Headings on `/discover`, `/charts`, profiles use the type scale (display only for page titles)
@@ -315,12 +315,15 @@ in the commit that does the work and its hash is filled in by the next commit.
 
 ## 8. How to continue
 
-**Current stage:** Stage 2 (app-wide foundations), next is 2.3. See the first unticked item in section 6.
+**Current stage:** Stage 2 (app-wide foundations), next is 2.4. See the first unticked item in section 6.
 
 **Stage 2.1 check:** before/after screenshots of /discover, a track page, a profile, /charts, /signin, /feed, /upload
 and /settings: identical layouts, warmer greys, ember accents; no regressions found. Known pre-existing contrast gap:
 white text on `orange-600` (hover state of some buttons) is 3.6:1. Stage 2.2 removed it from every `Button`; 4 non-`Button`
 links/elements styled as orange buttons still use white text and are picked up in Stage 3.2.
+
+**Stage 2.3 check:** player bar, hovered/playing `TrackCard`, phone mini player and the bottom of /discover
+screenshotted while playing; content clears the bar; play/pause labels toggle.
 
 **Stage 2.2 check:** `pnpm lint` and `pnpm check-types` clean; screenshots of /signin, /settings/profile, a profile and
 /upload show ember primary pads with ink text and raised grey pads; no layout changes.
@@ -355,8 +358,7 @@ Demo login: `demo@example.test` / `DemoPassword123!`.
 `pnpm test`.
 
 **Known issues**
-- Pre-existing, not from this work: on `/onboarding` the fixed global player bar can cover the step buttons at the
-  bottom of short viewports (a pointer click on "Skip and finish" is intercepted; keyboard works). Fix when the player
-  bar is restyled (Stage 2.3) by giving app pages bottom padding equal to the bar height.
+- Fixed in Stage 2.3: the fixed desktop player bar used to cover the bottom of short pages (e.g. the `/onboarding`
+  step buttons); `<main>` now has `sm:pb-[69px]`.
 - New sign-ups are unverified until they click the email link; `/upload` then shows the existing "Verify your email to
   upload" banner. That is the app's rule (AU-4), not a landing-page bug.
