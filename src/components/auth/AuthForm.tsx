@@ -35,6 +35,9 @@ export function GoogleButton({ next = "/", label }: { next?: string; label: stri
 
 const field = "border-zinc-700 bg-zinc-900 text-white";
 
+/** New accounts go through onboarding first; the original destination rides along as `next`. */
+const onboardingPath = (target: string) => (target === "/" ? "/onboarding" : `/onboarding?next=${encodeURIComponent(target)}`);
+
 /** Email + password sign in / sign up (AU-1, AU-3). Used by the full pages and by the modal. */
 export function AuthForm({ mode, next = "/", onSuccess, onSwitch }: AuthFormProps) {
   const [name, setName] = useState("");
@@ -65,13 +68,13 @@ export function AuthForm({ mode, next = "/", onSuccess, onSwitch }: AuthFormProp
     }
     if (onSuccess) onSuccess();
     // A full navigation so server components see the new session.
-    else hardNavigate(mode === "signup" ? "/onboarding" : target);
+    else hardNavigate(mode === "signup" ? onboardingPath(target) : target);
   };
 
   const other = mode === "signin" ? "signup" : "signin";
   return (
     <form onSubmit={(event) => void submit(event)} className="space-y-4" aria-label={mode === "signin" ? "Sign in" : "Create account"}>
-      <GoogleButton next={mode === "signup" ? "/onboarding" : target} label="Continue with Google" />
+      <GoogleButton next={mode === "signup" ? onboardingPath(target) : target} label="Continue with Google" />
       <div className="flex items-center gap-3 text-xs text-zinc-400">
         <span className="h-px flex-1 bg-zinc-800" /> or <span className="h-px flex-1 bg-zinc-800" />
       </div>

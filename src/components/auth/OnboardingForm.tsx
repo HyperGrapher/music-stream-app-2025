@@ -30,7 +30,8 @@ function useDebounced<T>(value: T, ms = 300) {
 }
 
 /** The three onboarding steps (PRD 6.2): profile basics, at least 3 genres, follow suggested creators. */
-export function OnboardingForm({ initialUsername, initialName, initialImage }: { initialUsername: string; initialName: string; initialImage: string | null }) {
+/** `next`: where to go once onboarding is done (already validated with `safeNextPath`), e.g. `/upload` after "Upload your track". */
+export function OnboardingForm({ initialUsername, initialName, initialImage, next = "/" }: { initialUsername: string; initialName: string; initialImage: string | null; next?: string }) {
   const [step, setStep] = useState(0);
   const [username, setUsername] = useState(initialUsername);
   const [name, setName] = useState(initialName);
@@ -62,7 +63,7 @@ export function OnboardingForm({ initialUsername, initialName, initialImage }: {
       });
       // Refresh the cached session (it carries onboardedAt) before the full reload.
       await authClient.getSession({ query: { disableCookieCache: true } });
-      hardNavigate("/");
+      hardNavigate(next);
     } catch (error) {
       setSaving(false);
       toast.error(error instanceof Error ? friendlyError(error, "Could not finish setting up your profile") : "Could not finish setting up your profile");

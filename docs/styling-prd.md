@@ -266,8 +266,8 @@ in the commit that does the work and its hash is filled in by the next commit.
 - [x] Stage 1.3: `PixelVisualizer` (newsletter-style, music-reactive, perf + reduced motion) (c983a28)
 - [x] Stage 1.4: `HeroSearch` + shared `useSearchCombobox` (navbar `SearchBox` refactored onto it, unchanged look) (55e0b09)
 - [x] Stage 1.5: Stock images copied and optimised (dd221b7)
-- [x] Stage 1.6: Landing page sections (hero, ticker, trending rack, how it works, upload, final CTA/footer)
-- [ ] Stage 1.7: Sign-up → onboarding → `next` redirect so "Upload" CTA lands on `/upload`
+- [x] Stage 1.6: Landing page sections (hero, ticker, trending rack, how it works, upload, final CTA/footer) (6eabe81)
+- [x] Stage 1.7: Sign-up → onboarding → `next` redirect so "Upload" CTA lands on `/upload`
 - [ ] Stage 1.8: QA: lint, typecheck, build, screenshots (mobile/tablet/desktop), logged-out/in, reduced motion
 
 ### Stage 2: App-wide foundations (later, separate PRs)
@@ -330,4 +330,9 @@ Demo login: `demo@example.test` / `DemoPassword123!`.
 **Checks:** `pnpm lint`, `pnpm check-types`, `pnpm build` (needs env; `SKIP_ENV_VALIDATION=1` for a dry build),
 `pnpm test`.
 
-**Known issues:** (none yet)
+**Known issues**
+- Pre-existing, not from this work: on `/onboarding` the fixed global player bar can cover the step buttons at the
+  bottom of short viewports (a pointer click on "Skip and finish" is intercepted; keyboard works). Fix when the player
+  bar is restyled (Stage 2.3) by giving app pages bottom padding equal to the bar height.
+- New sign-ups are unverified until they click the email link; `/upload` then shows the existing "Verify your email to
+  upload" banner. That is the app's rule (AU-4), not a landing-page bug.
