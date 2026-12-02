@@ -284,7 +284,7 @@ in the commit that does the work and its hash is filled in by the next commit.
 - [x] Stage 3.3: Visual regression in Playwright (`tests/e2e/visual.e2e.spec.ts`, opt-in via `pnpm test:visual`): landing (per section) and sign-in at 390/820/1440, discover/charts/track/profile at 1440, a hovered track card and the navbar; reduced motion, relative dates masked (D19). `Reveal` no longer hides content under reduced motion (ca39d8d)
 
 ### Stage 4: Remaining pages
-- [x] Stage 4.1: Page titles on studio (insights, spotlight), settings, library (`/you/*`), notifications, search, tags, upload, editors, onboarding, status/error/404 pages use `display text-display-sm` (D18); admin tools, the messages panel and collection titles keep Geist. Waveform canvas colours follow the tokens (paper-dim bars, ink-600 reflection, ember progress); `#282828` borders on the player bar and phone tab bar become `border-line`; upload drop zone on an ink card with a pad icon that lifts on drag (motion-safe) and an ember hover/drag state; settings forms use `variant="primary"`
+- [x] Stage 4.1: Page titles on studio (insights, spotlight), settings, library (`/you/*`), notifications, search, tags, upload, editors, onboarding, status/error/404 pages use `display text-display-sm` (D18); admin tools, the messages panel and collection titles keep Geist. Waveform canvas colours follow the tokens (paper-dim bars, ink-600 reflection, ember progress); `#282828` borders on the player bar and phone tab bar become `border-line`; upload drop zone on an ink card with a pad icon that lifts on drag (motion-safe) and an ember hover/drag state; settings forms use `variant="primary"` (c49687f)
 
 ---
 
