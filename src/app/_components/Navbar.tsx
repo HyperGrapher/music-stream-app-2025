@@ -3,7 +3,7 @@ import { hardNavigate } from "@/lib/navigate";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { AudioLines, ChevronDown, Copyright, Heart, Info, Keyboard, Library, LogOut, MessageSquare, MoreHorizontal, Scale, Settings, ShieldCheck, Smartphone, User, Users } from "lucide-react";
+import { AudioLines, ChevronDown, Copyright, Heart, Info, Keyboard, Library, LogOut, MessageSquare, MoreHorizontal, Scale, Settings, ShieldCheck, Smartphone, Upload, User, Users } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -19,6 +19,7 @@ import { toast } from "sonner";
 import { SearchBox } from "@/components/SearchBox";
 import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { MessageBell } from "@/components/messages/MessageBell";
+import { cn } from "@/lib/utils";
 
 type User = {
   id: string;
@@ -35,8 +36,9 @@ interface NavbarProps {
 
 export function Navbar({ initialUser }: NavbarProps) {
   const { user, signOut } = useUser();
+  const pathname = usePathname();
   // The landing page has its own focal search (HeroSearch); a second box in the navbar would compete with it.
-  const showSearch = usePathname() !== "/";
+  const showSearch = pathname !== "/";
 
   // Use initial user data for first render, then use store data after hydration
   const displayUser = user || initialUser;
@@ -50,46 +52,45 @@ export function Navbar({ initialUser }: NavbarProps) {
   };
 
   return (
-    <nav className="flex items-center justify-between border-b border-zinc-800/90 bg-black p-3 text-white">
+    <nav aria-label="Main" className="flex items-center justify-between border-b border-line bg-zinc-950 px-3 py-2.5 text-paper sm:px-4">
       {/* Left section - Logo and navigation */}
-      <div className="flex items-center space-x-6">
-        <Link href={displayUser ? "/discover" : "/"} className="flex items-center" aria-label="Music Stream home">
-          <div className="mr-2 h-8 w-8">
-            <svg viewBox="0 0 24 24" fill="white">
+      <div className="flex items-center gap-4 lg:gap-6">
+        <Link
+          href={displayUser ? "/discover" : "/"}
+          className="group/logo flex items-center gap-2 rounded-pad outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ember-400"
+          aria-label="Music Stream home"
+        >
+          <div className="h-8 w-8 text-ember-500 transition-transform duration-[var(--dur-base)] ease-spring motion-safe:group-hover/logo:scale-110">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden>
               <path d="M4.75 18.25a.75.75 0 0 1-.75-.75V7.5a.75.75 0 0 1 1.5 0v10a.75.75 0 0 1-.75.75ZM7.25 17a.75.75 0 0 1-.75-.75V8.75a.75.75 0 0 1 1.5 0v7.5a.75.75 0 0 1-.75.75ZM9.75 17a.75.75 0 0 1-.75-.75v-7.5a.75.75 0 0 1 1.5 0v7.5a.75.75 0 0 1-.75.75ZM12.25 17a.75.75 0 0 1-.75-.75v-7.5a.75.75 0 0 1 1.5 0v7.5a.75.75 0 0 1-.75.75ZM14.75 17a.75.75 0 0 1-.75-.75V8.75a.75.75 0 0 1 1.5 0v7.5a.75.75 0 0 1-.75.75ZM17.25 17a.75.75 0 0 1-.75-.75V8.75a.75.75 0 0 1 1.5 0v7.5a.75.75 0 0 1-.75.75ZM19.75 18.25a.75.75 0 0 1-.75-.75V7.5a.75.75 0 0 1 1.5 0v10a.75.75 0 0 1-.75.75Z" />
             </svg>
           </div>
+          <span className="display hidden text-xl tracking-wide text-paper uppercase xl:inline">Music Stream</span>
         </Link>
-        <div className="flex items-center space-x-6">
+        <ul className="flex items-center gap-1">
           {/* Signed in, Home *is* Discover (`/` redirects there), so there is one link; visitors get both. */}
-          <Link
-            href={displayUser ? "/discover" : "/"}
-            className="hidden font-medium transition-colors hover:text-orange-500 md:block"
-          >
+          <NavLink href={displayUser ? "/discover" : "/"} active={displayUser ? pathname === "/discover" : pathname === "/"}>
             Home
-          </Link>
+          </NavLink>
           {!displayUser && (
-            <Link
-              href="/discover"
-              className="hidden font-medium transition-colors hover:text-orange-500 md:block"
-            >
+            <NavLink href="/discover" active={pathname === "/discover"}>
               Discover
-            </Link>
+            </NavLink>
           )}
-          <Link href="/charts" className="hidden font-medium transition-colors hover:text-orange-500 md:block">
+          <NavLink href="/charts" active={pathname.startsWith("/charts")}>
             Charts
-          </Link>
+          </NavLink>
           {displayUser && (
-            <Link href="/feed" className="hidden font-medium transition-colors hover:text-orange-500 md:block">
+            <NavLink href="/feed" active={pathname.startsWith("/feed")}>
               Feed
-            </Link>
+            </NavLink>
           )}
           {displayUser && (
-            <Link href="/you/library" className="hidden font-medium transition-colors hover:text-orange-500 md:block">
+            <NavLink href="/you/library" active={pathname.startsWith("/you")}>
               Library
-            </Link>
+            </NavLink>
           )}
-        </div>
+        </ul>
       </div>
 
       {/* Center section - Search */}
@@ -98,17 +99,11 @@ export function Navbar({ initialUser }: NavbarProps) {
       </div>
 
       {/* Right section - Actions */}
-      <div className="flex items-center space-x-4">
-        <Button
-          asChild
-          variant="ghost"
-          className="hidden items-center gap-1 transition-colors hover:text-orange-500 sm:flex"
-        >
-          <Link
-            href="/upload"
-            className="font-medium transition-colors hover:text-orange-500"
-          >
-            Upload
+      <div className="flex items-center gap-3">
+        <Button asChild size="sm" className="hidden sm:inline-flex">
+          <Link href="/upload" aria-label="Upload" className="max-lg:w-9 max-lg:px-0">
+            <Upload aria-hidden />
+            <span className="hidden lg:inline">Upload</span>
           </Link>
         </Button>
 
@@ -118,8 +113,8 @@ export function Navbar({ initialUser }: NavbarProps) {
             <MessageBell />
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" className="gap-0.5 rounded-full p-1 hover:bg-zinc-800 data-[state=open]:bg-zinc-800" aria-label="Account menu">
-                  <Avatar className="h-8 w-8 ring-2 ring-transparent transition group-hover:ring-orange-500">
+                <Button variant="ghost" className="group gap-0.5 rounded-full p-1 hover:bg-zinc-800 data-[state=open]:bg-zinc-800" aria-label="Account menu">
+                  <Avatar className="h-8 w-8 ring-2 ring-transparent transition group-hover:ring-ember-500 group-data-[state=open]:ring-ember-500">
                     <AvatarImage src={displayUser.image || ""} />
                     <AvatarFallback>
                       {displayUser.name?.charAt(0) || "U"}
@@ -158,8 +153,8 @@ export function Navbar({ initialUser }: NavbarProps) {
 
           </>
         ) : (
-          <div className="flex gap-2">
-            <Button asChild variant="ghost" className="text-sm hover:text-orange-500">
+          <div className="flex items-center gap-2">
+            <Button asChild variant="ghost" className="text-sm">
               <Link href="/signin">Sign in</Link>
             </Button>
             <Button variant="primary" asChild className="text-sm">
@@ -190,5 +185,24 @@ export function Navbar({ initialUser }: NavbarProps) {
         </DropdownMenu>
       </div>
     </nav>
+  );
+}
+
+/** A top-level nav link: paper-dim at rest, paper on hover, and an ember bar under the current section. */
+function NavLink({ href, active, children }: { href: string; active: boolean; children: React.ReactNode }) {
+  return (
+    <li className="hidden md:block">
+      <Link
+        href={href}
+        aria-current={active ? "page" : undefined}
+        className={cn(
+          "relative block rounded-pad px-3 py-2 font-medium transition-colors duration-[var(--dur-fast)] outline-none hover:text-paper focus-visible:outline-2 focus-visible:outline-ember-400",
+          "after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:origin-left after:rounded-full after:bg-ember-500 after:transition-transform after:duration-[var(--dur-base)] after:ease-out-expo",
+          active ? "text-paper after:scale-x-100" : "text-paper-dim after:scale-x-0 hover:after:scale-x-50",
+        )}
+      >
+        {children}
+      </Link>
+    </li>
   );
 }
