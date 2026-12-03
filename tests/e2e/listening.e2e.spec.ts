@@ -27,7 +27,7 @@ test.afterAll(async () => {
 });
 
 test("J1: a visitor plays a track without signing in, follows a timed comment, visits the creator and plays an album", async ({ page }) => {
-  await page.goto("/", { waitUntil: "networkidle" });
+  await page.goto("/discover", { waitUntil: "networkidle" });
   const card = page.locator("article", { hasText: track.title }).first();
   await card.hover();
   await card.getByRole("button", { name: `Play ${track.title}` }).click();

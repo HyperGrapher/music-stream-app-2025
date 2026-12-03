@@ -7,8 +7,9 @@ import { db, signUp, sineWav, uniqueEmail } from "./helpers";
 const cardTitles = (page: Page) => page.locator("article a[title]").allTextContents();
 
 test.describe("home", () => {
+  // Visitors now get the landing page at `/` (docs/styling-prd.md section 4); the browse feed lives at /discover.
   test("shows trending and new releases with public tracks only", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/discover");
     await expect(page.getByRole("heading", { name: "Trending now" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "New releases" })).toBeVisible();
     await expect(page.getByText(TRACKS.public.title).first()).toBeVisible();
@@ -17,7 +18,7 @@ test.describe("home", () => {
   });
 
   test("a card opens its track page", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/discover");
     await page.locator(`article a[title="${TRACKS.public.title}"]`).first().click();
     await expect(page).toHaveURL(new RegExp(`${TRACKS.public.path}$`));
   });
@@ -68,10 +69,10 @@ test.describe("discover", () => {
 
   test("visitors see the landing hero at / and no hero at /discover", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("heading", { name: /Hear what's new from independent creators/ })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: /Hear it/ })).toBeVisible();
     await page.getByRole("link", { name: "Start listening" }).click();
     await expect(page).toHaveURL(/\/discover$/);
-    await expect(page.getByRole("heading", { name: /Hear what's new/ })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: /Hear it/ })).toHaveCount(0);
   });
 
   test("a signed-in user opening / lands on /discover", async ({ browser, baseURL, playwright }) => {
@@ -161,8 +162,9 @@ test.describe("discover", () => {
     }
   });
 
+  // The navbar search is hidden on `/`, where the landing hero has its own search (decision D8).
   test("the navbar search box opens the search page", async ({ page }) => {
-    await page.goto("/", { waitUntil: "networkidle" });
+    await page.goto("/discover", { waitUntil: "networkidle" });
     await page.getByRole("combobox", { name: "Search tracks and creators" }).fill("public");
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(/\/search\?q=public$/);

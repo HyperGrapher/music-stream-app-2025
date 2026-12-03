@@ -17,7 +17,7 @@ type RevealProps = {
 /**
  * Enter-on-scroll (docs/styling-prd.md 3.7): a short rise + fade the first time the element scrolls into view.
  * Progressive enhancement: the hidden state only applies once JS has armed the element (`data-reveal="armed"`), so the
- * content is visible without JS, and the brand scope's reduced-motion rule makes the transition instant.
+ * content is visible without JS, and under reduced motion it is never hidden.
  */
 export function Reveal({ as: Comp = "div", delay = 0, className, children, ...rest }: RevealProps) {
   const ref = useRef<HTMLDivElement>(null);
@@ -33,7 +33,11 @@ export function Reveal({ as: Comp = "div", delay = 0, className, children, ...re
       el.dataset.reveal = "shown";
       return;
     }
+    // Hide instantly: arming must not play the reveal transition backwards (a visible fade-out on load).
+    el.style.transitionProperty = "none";
     el.dataset.reveal = "armed";
+    void el.offsetHeight;
+    el.style.transitionProperty = "";
     const io = new IntersectionObserver(
       (entries) => {
         if (entries.some((e) => e.isIntersecting)) {

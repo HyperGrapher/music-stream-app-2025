@@ -11,6 +11,10 @@ test.afterAll(async () => {
 
 /** WCAG 2.x A and AA rules (PRD 18.4). Anything that fails is listed with its selector so it can be fixed, not silenced. */
 async function expectAccessible(page: Page, label: string) {
+  // Scan the settled UI: a dialog caught mid fade-in reads as low contrast. Looping animations (LEDs, equalisers) never end, so skip them.
+  await page.waitForFunction(() =>
+    document.getAnimations().every((a) => a.playState !== "running" || a.effect?.getComputedTiming().iterations === Infinity),
+  );
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
   const summary = results.violations.map((v) => `${v.id} (${v.impact}): ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`);
   expect(summary, `${label} has accessibility violations`).toEqual([]);

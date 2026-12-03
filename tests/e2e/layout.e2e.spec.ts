@@ -4,7 +4,8 @@ import { TRACKS } from "./fixtures";
 import { db, signUp } from "./helpers";
 
 // Headless Chromium hides scrollbars by default, which would hide exactly the bug this file guards against.
-test.use({ launchOptions: { ignoreDefaultArgs: ["--hide-scrollbars"] } });
+// launchOptions replaces the config's, so carry the executable path over too.
+test.use({ launchOptions: { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined, ignoreDefaultArgs: ["--hide-scrollbars"] } });
 
 test.afterAll(async () => {
   await db.user.deleteMany({ where: { email: { startsWith: "e2e-", endsWith: "@example.test" }, NOT: { email: "e2e-creator@example.test" } } });

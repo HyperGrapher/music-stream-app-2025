@@ -34,7 +34,8 @@ test("search finds tracks and people, never private titles, and an empty result 
 });
 
 test("navbar autocomplete: suggestions with keyboard navigation", async ({ page }) => {
-  await page.goto("/", { waitUntil: "networkidle" });
+  // The navbar search is hidden on `/`, where the landing hero has its own search (decision D8).
+  await page.goto("/discover", { waitUntil: "networkidle" });
   const box = page.getByRole("combobox", { name: "Search tracks and creators" });
   await box.fill("plays");
   const listbox = page.getByRole("listbox");

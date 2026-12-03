@@ -298,7 +298,8 @@ in the commit that does the work and its hash is filled in by the next commit.
 ### Stage 5: Shared identity pass
 - [x] Stage 5.1: Round transport keys replace every play/pause control (player bar, mini player, track cards, mixes, feed/profile rows, chart rows and Play all, Likes Play all/Shuffle, track and collection heroes, collection list items, posts viewer, embed player, landing chart) (D20) (59a8b32)
 - [x] Stage 5.2: One visual language on every page: `.chip` (18 filter pills, segmented choices and studio/library sub-nav; quiet ink at rest, porcelain when active via ARIA state; charts/tags chips too), `.surface` / `.surface-sunken` (44 hand-styled panels on 32 files become ink with a line ring and lit top edge), `Eyebrow` (mono label with the ember status dot) above every display page title (Discover, Charts, Feed, library, notifications, search, studio, settings, upload, editors, onboarding, error/404/suspended), porcelain Follow buttons (D21) (f2b56ce)
-- [x] Stage 5.3: Final sweep: the app toaster (configured unstyled in `layout.tsx`, so 3.2 never reached it) moves from cyan to an ink surface with an ember action and ink/paper accents; the embed player's cyan accents become ember; Charts genre chips scroll in one row on phones; all Stage 5 pages checked at 390px (no overflow)
+- [x] Stage 5.3: Final sweep: the app toaster (configured unstyled in `layout.tsx`, so 3.2 never reached it) moves from cyan to an ink surface with an ember action and ink/paper accents; the embed player's cyan accents become ember; Charts genre chips scroll in one row on phones; all Stage 5 pages checked at 390px (no overflow) (094e556)
+- [x] Stage 5.4: Full e2e suite green on the redesign: tests that expected the old home at `/` now use `/discover` (cards, navbar search, autocomplete, J1) and the landing tests check the "Hear it" hero and its search; the ticker rank loses `opacity-70` (contrast on ember); `Reveal` arms without playing its transition backwards (cards faded mid-arm failed contrast); the a11y helper scans once finite animations settle (the share dialog was caught mid fade-in); the layout spec keeps the configured Chromium path when it overrides launch options
 
 ---
 
@@ -346,6 +347,9 @@ controls. White on `orange-700` (badges, chips, unread counts) is 5.2:1 and pass
 **Stage 5.3 check:** discover, charts, feed, likes, insights, settings, a profile and a track page at 390px (no
 horizontal overflow); a live toast; `pnpm test` 107/107, `pnpm test:visual` 11/11, full `pnpm test:e2e` run before
 merging to master.
+
+**Stage 5.4 check:** `pnpm test:e2e` 98 passed (12 opt-in visual tests skipped), `pnpm test:visual` 11/11, `pnpm test`
+all pass, `pnpm check` (eslint + tsc) clean. Stop the dev server and `rm -rf .next` before an e2e run.
 
 **Stage 5 check:** discover, charts, feed, library, notifications, insights, settings and a profile screenshotted
 logged in at 1280px; transport keys on charts, profile (playing), player bar, track hero and cards at 2x. `pnpm test`

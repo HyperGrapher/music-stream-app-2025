@@ -6,7 +6,8 @@ test.describe("public pages", () => {
   test("the home page loads", async ({ page }) => {
     const response = await page.goto("/");
     expect(response?.status()).toBe(200);
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("independent creators");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Hear it");
+    await expect(page.getByRole("combobox", { name: /Search for artists, bands, tracks, podcasts/ })).toBeVisible();
   });
 
   test("a creator profile lists public tracks only (IA: /{username})", async ({ page }) => {

@@ -26,7 +26,7 @@ export function TrendingTicker({ entries }: { entries: ChartEntry[] }) {
             href={entry.track.permalink ?? "#"}
             className="display flex items-baseline gap-3 text-3xl whitespace-nowrap underline-offset-4 hover:underline focus-visible:outline-ink-950 sm:text-4xl"
           >
-            <span className="font-mono text-sm tracking-normal opacity-70">{String(entry.rank).padStart(2, "0")}</span>
+            <span className="font-mono text-sm tracking-normal">{String(entry.rank).padStart(2, "0")}</span>
             <span className={index % 2 ? "text-transparent [-webkit-text-stroke:1.5px_var(--color-ink-950)]" : undefined}>{entry.track.title}</span>
           </Link>
           <Spark />
