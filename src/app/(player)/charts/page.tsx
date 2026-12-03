@@ -31,7 +31,7 @@ export default async function ChartsPage({ searchParams }: { searchParams: Promi
         <Link href={href({ genre: g })} className={chip(!hot)} aria-current={!hot ? "page" : undefined}>Top 50</Link>
         <Link href={href({ genre: g, kind: "hot" })} className={chip(hot)} aria-current={hot ? "page" : undefined}>New &amp; Hot</Link>
       </nav>
-      <nav aria-label="Genres" className="mt-4 flex flex-wrap gap-2">
+      <nav aria-label="Genres" className="-mx-5 mt-4 flex gap-2 overflow-x-auto px-5 pt-px pb-1.5 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
         <Link href={href({ kind })} className={chip(!g)}>All music genres</Link>
         {GENRES.slice(0, 20).map((x) => <Link key={x.value} href={href({ kind, genre: x.value })} className={chip(g === x.value)}>{x.label}</Link>)}
       </nav>

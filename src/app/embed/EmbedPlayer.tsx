@@ -52,7 +52,7 @@ export function EmbedPlayer({ tracks, title, href, collectionId }: { tracks: Pla
               max={Math.max(1, Math.floor(total))}
               value={Math.min(Math.floor(elapsed), Math.floor(total))}
               onChange={(event) => active && seek(Number(event.target.value))}
-              className="h-1 flex-1 accent-cyan-500"
+              className="h-1 flex-1 accent-ember-500"
             />
             <span className="w-20 text-right text-xs tabular-nums text-zinc-400">{formatDuration(elapsed)} / {formatDuration(total)}</span>
           </div>
@@ -63,7 +63,7 @@ export function EmbedPlayer({ tracks, title, href, collectionId }: { tracks: Pla
         <ol className="min-h-0 flex-1 overflow-y-auto text-sm">
           {tracks.map((track, index) => (
             <li key={track.id}>
-              <button type="button" onClick={() => toggle(track)} className={`flex w-full items-center gap-2 rounded px-2 py-1.5 text-left hover:bg-zinc-900 ${currentTrack?.id === track.id ? "text-cyan-400" : ""}`}>
+              <button type="button" onClick={() => toggle(track)} className={`flex w-full items-center gap-2 rounded px-2 py-1.5 text-left hover:bg-zinc-900 ${currentTrack?.id === track.id ? "text-ember-400" : ""}`}>
                 <span className="w-5 text-right text-xs text-zinc-400">{index + 1}</span>
                 <span className="flex-1 truncate">{track.title}</span>
                 <span className="text-xs text-zinc-400">{formatDuration(track.duration)}</span>

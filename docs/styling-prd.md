@@ -298,6 +298,7 @@ in the commit that does the work and its hash is filled in by the next commit.
 ### Stage 5: Shared identity pass
 - [x] Stage 5.1: Round transport keys replace every play/pause control (player bar, mini player, track cards, mixes, feed/profile rows, chart rows and Play all, Likes Play all/Shuffle, track and collection heroes, collection list items, posts viewer, embed player, landing chart) (D20) (59a8b32)
 - [x] Stage 5.2: One visual language on every page: `.chip` (18 filter pills, segmented choices and studio/library sub-nav; quiet ink at rest, porcelain when active via ARIA state; charts/tags chips too), `.surface` / `.surface-sunken` (44 hand-styled panels on 32 files become ink with a line ring and lit top edge), `Eyebrow` (mono label with the ember status dot) above every display page title (Discover, Charts, Feed, library, notifications, search, studio, settings, upload, editors, onboarding, error/404/suspended), porcelain Follow buttons (D21) (f2b56ce)
+- [x] Stage 5.3: Final sweep: the app toaster (configured unstyled in `layout.tsx`, so 3.2 never reached it) moves from cyan to an ink surface with an ember action and ink/paper accents; the embed player's cyan accents become ember; Charts genre chips scroll in one row on phones; all Stage 5 pages checked at 390px (no overflow)
 
 ---
 
@@ -341,6 +342,10 @@ in the commit that does the work and its hash is filled in by the next commit.
 and /settings: identical layouts, warmer greys, ember accents; no regressions found. Known pre-existing contrast gap:
 white text on `orange-600` (hover state of some buttons) is 3.6:1. Stage 2.2 removed it from every `Button` and Stage 3.2 from the remaining
 controls. White on `orange-700` (badges, chips, unread counts) is 5.2:1 and passes AA.
+
+**Stage 5.3 check:** discover, charts, feed, likes, insights, settings, a profile and a track page at 390px (no
+horizontal overflow); a live toast; `pnpm test` 107/107, `pnpm test:visual` 11/11, full `pnpm test:e2e` run before
+merging to master.
 
 **Stage 5 check:** discover, charts, feed, library, notifications, insights, settings and a profile screenshotted
 logged in at 1280px; transport keys on charts, profile (playing), player bar, track hero and cards at 2x. `pnpm test`
