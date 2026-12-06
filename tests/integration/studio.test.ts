@@ -194,6 +194,39 @@ describe("spotlight (SP-1, PL-3)", () => {
   });
 });
 
+describe("latest upload and pin to profile (/discover)", () => {
+  it("returns the newest own track of any visibility with its state, and pins/unpins public tracks within the plan", async () => {
+    const me = await createUser("lu-me");
+    const api = callerFor(me).studio;
+    assert.equal(await api.latestUpload(), null);
+
+    const older = await createTrack(me, { title: "lu-old" });
+    await db.track.update({ where: { id: older.id }, data: { createdAt: new Date(Date.now() - 86_400_000) } });
+    const newest = await createTrack(me, { title: "lu-new", visibility: "PRIVATE" });
+    const latest = await api.latestUpload();
+    assert.equal(latest?.track.id, newest.id);
+    assert.equal(latest?.state, "private");
+    assert.match(latest?.track.accessQuery ?? "", /^s=/, "a private track carries its secret so the owner can play it");
+    assert.deepEqual(latest?.spotlight, { used: 0, limit: 1 });
+
+    await assert.rejects(api.pinTrack({ trackId: newest.id }), /own public/);
+    assert.deepEqual(await api.pinTrack({ trackId: older.id }), { pinned: true });
+    assert.deepEqual(await api.pinTrack({ trackId: older.id }), { pinned: true }, "pinning twice is a no-op");
+    const another = await createTrack(me, { title: "lu-another" });
+    await assert.rejects(api.pinTrack({ trackId: another.id }), /Unpin it first/);
+    const now = await api.latestUpload();
+    assert.equal(now?.track.id, another.id);
+    assert.equal(now?.pinned, false);
+    assert.deepEqual(now?.spotlight, { used: 1, limit: 1 });
+
+    await makePro(me);
+    await api.pinTrack({ trackId: another.id });
+    assert.deepEqual((await api.spotlight()).items.map((i) => i.id), [another.id, older.id], "a new pin goes first");
+    await api.unpinTrack({ trackId: another.id });
+    assert.deepEqual((await api.spotlight()).items.map((i) => i.id), [older.id]);
+  });
+});
+
 describe("notifications of M6", () => {
   it("adding someone's track to a public playlist notifies its creator; private playlists and your own tracks do not", async () => {
     const creator = await createUser("pa-creator");

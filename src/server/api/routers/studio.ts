@@ -4,6 +4,7 @@ import { accountProcedure, createTRPCRouter } from "@/server/api/trpc";
 import { runAfter } from "@/server/after";
 import { r2Client } from "@/lib/r2";
 import { drainStorageDeletions } from "@/server/modules/storage/deletion";
+import { latestUpload, pinTrack, unpinTrack } from "@/server/modules/studio/latest-upload";
 import { getSpotlight, setSpotlight, bulkDeleteTracks, bulkUpdateTracks, listStudioCollections, listStudioTracks, MAX_BULK, previewBulk, studioUsage, STUDIO_SORTS, STUDIO_VISIBILITY } from "@/server/modules/studio";
 
 const ids = z.array(z.string().uuid()).min(1).max(MAX_BULK);
@@ -45,4 +46,11 @@ export const studioRouter = createTRPCRouter({
   setSpotlight: accountProcedure
     .input(z.object({ items: z.array(z.object({ kind: z.enum(["track", "collection"]), id: z.string().uuid() })).max(5) }))
     .mutation(({ input, ctx }) => setSpotlight(ctx.db, ctx.account, input.items)),
+
+  /** Newest own track for the "Your latest upload" panel on /discover (null when nothing was uploaded). */
+  latestUpload: accountProcedure.query(({ ctx }) => latestUpload(ctx.db, ctx.account)),
+
+  pinTrack: accountProcedure.input(z.object({ trackId: z.string().uuid() })).mutation(({ input, ctx }) => pinTrack(ctx.db, ctx.account, input.trackId)),
+
+  unpinTrack: accountProcedure.input(z.object({ trackId: z.string().uuid() })).mutation(({ input, ctx }) => unpinTrack(ctx.db, ctx.account, input.trackId)),
 });

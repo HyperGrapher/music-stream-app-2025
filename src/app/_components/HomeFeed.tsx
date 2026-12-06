@@ -11,6 +11,8 @@ import { getSessionUser } from "@/server/session-user";
 import { api } from "@/trpc/server";
 import type { PlayerTrack } from "@/types/player-track";
 import { Eyebrow } from "@/components/brand/Eyebrow";
+import { KeptTapes } from "@/app/_components/discover-top/KeptTapes";
+import { LatestUpload } from "@/app/_components/discover-top/LatestUpload";
 
 const sectionLink = "text-sm font-semibold text-zinc-400 hover:text-white";
 
@@ -41,6 +43,8 @@ export async function HomeFeed({ contained = true, heading = true }: { contained
         api.discover.following({ limit: 12 }).catch(() => []),
         firstGenres(),
         api.discover.mixes().catch(() => []),
+        api.studio.latestUpload().catch(() => null),
+        api.library.collections({ kind: "playlists", filter: "liked" }).catch(() => null),
       ])
     : null;
   const genreRows = personal ? await Promise.all(personal[3].map(async (genre) => ({ genre, tracks: await api.discover.trending({ genre, limit: 12 }).catch(() => []) }))) : [];
@@ -52,6 +56,8 @@ export async function HomeFeed({ contained = true, heading = true }: { contained
         {heading && (user ? <div><Eyebrow className="mb-2">Made for you</Eyebrow><h1 className="display text-display-sm text-paper">Discover</h1></div> : <h1 className="sr-only">Browse music</h1>)}
         {user && personal && (
           <>
+            {personal[5] ? <LatestUpload latest={personal[5]} /> : null}
+            {personal[6] ? <KeptTapes playlists={personal[6].items} /> : null}
             <TrackCarousel id="recent" title="Recently played" href="/you/history" tracks={personal[0].map((h) => h.track)} context={{ name: "Recently played", source: "HISTORY" }} />
             <TrackCarousel id="for-you" title="More of what you like" tracks={personal[1]} context={{ name: "More of what you like", source: "HOME" }} />
             <MixesCarousel mixes={personal[4]} />

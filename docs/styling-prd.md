@@ -210,6 +210,22 @@ under reduced motion.
 `Card` restyle (ink-850 body, `rounded-card`, hairline border that warms on hover, artwork lift) is specified here and
 scheduled for Stage 2.
 
+### 3.9 Discover: personal panels (`src/app/_components/discover-top/`)
+
+Two panels open the signed-in `/discover`, under the page title and above "Recently played" (D22):
+
+- **`LatestUpload`** ("Your latest upload"): the creator's newest track of any visibility except removed
+  (`studio.latestUpload`). A `.surface` panel lit by the artwork itself (blurred, 30%, behind an ink gradient); the
+  artwork with a porcelain transport key; a state pill (Public / Private / Scheduled + date) and "Uploaded … ago";
+  title and artist; a sunken four-cell readout of plays, likes, reposts and comments (mono figures; icons only on
+  phones); then chips for Share (share dialog), Pin to profile (`aria-pressed`, porcelain when pinned) and Edit, the
+  usual `TrackMenu` and an Insights link. "All your tracks" links to Studio. Hidden when nothing was uploaded.
+- **`KeptTapes`** ("Tapes you kept", eyebrow "Your liked playlists", caption "Playlists you liked, rewound and ready.
+  Pick one up where the mood left off."): shown only from 3 liked playlists (`library.collections`, filter `liked`).
+  The cassette stack sits flush on the panel's left edge from `sm` up (its art is cut on the left on purpose) with
+  a faint ember glow behind the title; on phones it becomes a banner across the top that fades into the panel. A
+  scrolling row of up to 12 `CollectionCard`s and "See all" to `/you/sets`.
+
 ---
 
 ## 4. Landing page spec (`/`)
@@ -256,6 +272,9 @@ WebP (quality 70) at 1x/2x widths for their largest box and stored in `public/im
 | `mixer-hand-{640,1280}.webp` (13/32 KB) | `pexels-gigxels-7918711.webp` (Gigxels) | How it works | "A hand adjusting a lit DJ mixer" |
 | `beam-hands-{560,1120}.webp` (12/30 KB) | `pexels-narmin-aslanli-701641061-19073186.webp` (Narmin Aslanli) | How it works | "Hands raised into a beam of orange light" |
 
+`public/images/discover/cassette-stack-{400,800}.webp` (53/175 KB): the cassette stack of "Tapes you kept", supplied
+by the project owner as `public/casette-playlist.png` (1.1 MB) and re-encoded to WebP (quality 82, alpha kept).
+
 Fonts: Anton, Instrument Serif, Geist, Geist Mono (Google Fonts, SIL OFL), via `next/font/google`.
 Icons: `lucide-react` (already a dependency).
 
@@ -301,6 +320,9 @@ in the commit that does the work and its hash is filled in by the next commit.
 - [x] Stage 5.3: Final sweep: the app toaster (configured unstyled in `layout.tsx`, so 3.2 never reached it) moves from cyan to an ink surface with an ember action and ink/paper accents; the embed player's cyan accents become ember; Charts genre chips scroll in one row on phones; all Stage 5 pages checked at 390px (no overflow) (094e556)
 - [x] Stage 5.4: Full e2e suite green on the redesign: tests that expected the old home at `/` now use `/discover` (cards, navbar search, autocomplete, J1) and the landing tests check the "Hear it" hero and its search; the ticker rank loses `opacity-70` (contrast on ember); `Reveal` arms without playing its transition backwards (cards faded mid-arm failed contrast); the a11y helper scans once finite animations settle (the share dialog was caught mid fade-in); the layout spec keeps the configured Chromium path when it overrides launch options
 
+### Stage 6: Discover personal panels
+- [x] Stage 6.1: "Your latest upload" and "Tapes you kept" at the top of the signed-in `/discover` (3.9, D22): `studio.latestUpload`, `studio.pinTrack` / `studio.unpinTrack` (the profile spotlight), cassette art re-encoded to WebP; integration test for the new procedures; checked at 1440px and 390px with axe
+
 ---
 
 ## 7. Decision log
@@ -325,6 +347,7 @@ in the commit that does the work and its hash is filled in by the next commit.
 | D18 | Display type only on page titles and profile names; track titles stay in Geist | Track titles are user-supplied and often long; Anton uppercase would truncate them early and shout. A smaller `text-display-sm` (36–52px) keeps app pages calmer than the landing page. |
 | D19 | Visual baselines are opt-in (`E2E_VISUAL=1`, `pnpm test:visual`) and the landing page is shot per section | Pixel baselines depend on the machine's font rasteriser; generated here (Linux Chromium), they could fail on CI runners for reasons unrelated to a change, and "don't break existing pages" includes CI. Chromium's full-page capture drops composited image layers far below the fold, so one tall shot silently missed the photos. |
 | D20 | Play controls are round graphite/porcelain transport keys, not orange square pads | Feedback: the square orange pads read as generic buttons, not a high-end player. Round keys keep the drum pad's physical build (lip, plinth, press travel) while the cream/graphite materials read premium; orange stays for actions and accents, so playback no longer competes with CTAs. Porcelain marks the single main play control of a view. |
+| D22 | "Pin to profile" means the profile spotlight; it refuses when the spotlight is full instead of replacing a pick, and private or scheduled tracks cannot be pinned | The spotlight already is the profile's pinned area, with plan limits (Free 1, Pro 5) and a public-only rule. Silently dropping an earlier pick would surprise the creator, so a full spotlight gets a toast with a "Manage" link to Studio → Spotlight. A new pin goes first. |
 | D21 | Shared page grammar through three CSS components (`.chip`, `.surface`, `Eyebrow`) instead of per-page restyles | Feedback: pages did not feel like one identity. The landing page's signature is the eyebrow + display title, ink cards with fine rings, and quiet controls with one bright active state. Encoding those as components the pages already use (ARIA state drives chips) means every page and future page gets them, and porcelain is now the single "selected/primary" material, with ember reserved for accents and CTAs. |
 | D15 | Upload card animation plays once on reveal and rests on "Ready" | A decorative loop that never stops would be distracting next to the CTA (and WCAG 2.2.2). |
 | D12 | Images pre-optimised to static WebP in `public/` with `srcset`, explicit `width`/`height` | Matches the app's existing `<img srcset>` approach; no CLS. |
@@ -337,7 +360,7 @@ in the commit that does the work and its hash is filled in by the next commit.
 
 ## 8. How to continue
 
-**Current stage:** Stage 2 (app-wide foundations), Stage 5 done; see open questions for what could come next. See the first unticked item in section 6.
+**Current stage:** Stage 2 (app-wide foundations), Stage 5 and 6.1 done; see open questions for what could come next. See the first unticked item in section 6.
 
 **Stage 2.1 check:** before/after screenshots of /discover, a track page, a profile, /charts, /signin, /feed, /upload
 and /settings: identical layouts, warmer greys, ember accents; no regressions found. Known pre-existing contrast gap:
@@ -347,6 +370,10 @@ controls. White on `orange-700` (badges, chips, unread counts) is 5.2:1 and pass
 **Stage 5.3 check:** discover, charts, feed, likes, insights, settings, a profile and a track page at 390px (no
 horizontal overflow); a live toast; `pnpm test` 107/107, `pnpm test:visual` 11/11, full `pnpm test:e2e` run before
 merging to master.
+
+**Stage 6.1 check:** `/discover` as a creator with 6 liked playlists at 1440px and 390px (no overflow), pin → pinned →
+unpin, the track menu and the share dialog from the panel, axe clean on both panels at both widths;
+`tests/integration/studio.test.ts` 12/12.
 
 **Stage 5.4 check:** `pnpm test:e2e` 98 passed (12 opt-in visual tests skipped), `pnpm test:visual` 11/11, `pnpm test`
 all pass, `pnpm check` (eslint + tsc) clean. Stop the dev server and `rm -rf .next` before an e2e run.
