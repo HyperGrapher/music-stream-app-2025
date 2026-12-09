@@ -1,6 +1,7 @@
 import { Prisma, type PrismaClient } from "@/generated/prisma/client";
 import { now as clockNow } from "@/server/clock";
 import { likedByMeSelect, toTrackDto, trackDtoSelect } from "@/server/modules/tracks/dto";
+import { cacheTag, sharedCache } from "@/server/cache";
 import { accessibleTrackSql, publicTrackWhere } from "@/server/modules/visibility";
 
 const DAY_MS = 86_400_000;
@@ -10,12 +11,15 @@ export const clearChartCache = () => cache.clear();
 
 /** Ranked track ids with the plays they were ranked by, cached 10 minutes (CH-2). */
 async function ranked(key: string, compute: () => Promise<{ id: string; plays: number }[]>) {
-  const hit = cache.get(key);
-  if (hit && Date.now() - hit.at < CACHE_MS) return hit.ids;
-  const ids = await compute();
-  // An empty chart is not cached: the first plays should show up immediately.
-  if (ids.length > 0) cache.set(key, { at: Date.now(), ids });
-  return ids;
+  // CACHE-02: shared across instances (Next data cache); the per-instance map below is the fallback outside Next.
+  return sharedCache(["chart", key], CACHE_MS / 1000, async () => {
+    const hit = cache.get(key);
+    if (hit && Date.now() - hit.at < CACHE_MS) return hit.ids;
+    const ids = await compute();
+    // An empty chart is not cached: the first plays should show up immediately.
+    if (ids.length > 0) cache.set(key, { at: Date.now(), ids });
+    return ids;
+  }, (ids) => ids.length > 0, [cacheTag.charts]);
 }
 
 async function hydrate(db: PrismaClient, entries: { id: string; plays: number }[], viewerId: string | null, now: Date, limit: number, previous?: Map<string, number>) {

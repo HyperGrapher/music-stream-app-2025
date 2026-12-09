@@ -1,3 +1,4 @@
+import { invalidatePublic } from "@/server/cache";
 import { TRPCError } from "@trpc/server";
 
 import type { Prisma, PrismaClient } from "@/generated/prisma/client";
@@ -107,10 +108,11 @@ export async function updateTrack(db: PrismaClient, user: Publisher, trackId: st
 
       const updated = await tx.track.update({ where: { id: trackId }, data });
       await recountPublicTracks(tx, user.id, at);
-      return { track: updated, obsoleteArtwork };
+      return { track: updated, obsoleteArtwork, before: { tags: current.tags, genre: current.genre } };
     }),
   );
   if (result.obsoleteArtwork) await removeAssetIfUnused(db, result.obsoleteArtwork);
+  invalidatePublic(result.before.tags, result.before.genre, result.track.tags, result.track.genre);
   return result.track;
 }
 
@@ -174,7 +176,7 @@ export async function lockCollection(tx: Prisma.TransactionClient, collectionId:
  */
 export async function deleteTrack(db: PrismaClient, userId: string, trackId: string) {
   const at = clockNow();
-  const { audioAssetId, artworkAssetId } = await db.$transaction(async (tx) => {
+  const deleted = await db.$transaction(async (tx) => {
     const track = await ownedTrack(tx, userId, trackId);
     const memberships = await tx.collectionTrack.findMany({ where: { trackId }, select: { collectionId: true }, orderBy: { collectionId: "asc" } });
     for (const { collectionId } of memberships) await lockCollection(tx, collectionId);
@@ -184,8 +186,10 @@ export async function deleteTrack(db: PrismaClient, userId: string, trackId: str
     await recountPublicTracks(tx, userId, at);
     return track;
   });
+  const { audioAssetId, artworkAssetId } = deleted;
   await removeAssetIfUnused(db, audioAssetId);
   if (artworkAssetId) await removeAssetIfUnused(db, artworkAssetId);
+  invalidatePublic(deleted.tags, deleted.genre);
   return { ok: true };
 }
 

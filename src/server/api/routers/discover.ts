@@ -12,6 +12,7 @@ import { byTag } from "@/server/modules/tracks/tags";
 import { collectionDtoSelect, RELEASE_TYPES, toCollectionDto } from "@/server/modules/collections/dto";
 import { publicCollectionWhere } from "@/server/modules/visibility";
 import { likedByMeSelect, toTrackDto, trackDtoSelect } from "@/server/modules/tracks/dto";
+import { cacheTag, sharedCache } from "@/server/cache";
 import { publicTrackWhere } from "@/server/modules/visibility";
 
 export const discoverRouter = createTRPCRouter({
@@ -38,17 +39,18 @@ export const discoverRouter = createTRPCRouter({
     }),
 
   /** Genres that have at least one public track, most populated first. */
-  genres: publicProcedure.query(async ({ ctx }) => {
-    const groups = await ctx.db.track.groupBy({
-      by: ["genre"],
-      where: { AND: [publicTrackWhere(now()), { genre: { not: null } }] },
-      _count: { _all: true },
-      orderBy: [{ _count: { genre: "desc" } }, { genre: "asc" }],
-    });
-    return groups.flatMap((group) =>
-      group.genre ? [{ genre: group.genre, count: group._count._all }] : [],
-    );
-  }),
+  genres: publicProcedure.query(({ ctx }) =>
+    // CACHE-02: the same list for every visitor; five minutes old at worst.
+    sharedCache(["discover-genres"], 300, async () => {
+      const groups = await ctx.db.track.groupBy({
+        by: ["genre"],
+        where: { AND: [publicTrackWhere(now()), { genre: { not: null } }] },
+        _count: { _all: true },
+        orderBy: [{ _count: { genre: "desc" } }, { genre: "asc" }],
+      });
+      return groups.flatMap((group) => (group.genre ? [{ genre: group.genre, count: group._count._all }] : []));
+    }, undefined, [cacheTag.discover]),
+  ),
 
   /** "More of what you like" (RC-2) for signed-in users; trending for everyone else. */
   /** "Your mixes" (P2): one generated queue per favourite genre. */

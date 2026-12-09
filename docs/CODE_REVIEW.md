@@ -991,7 +991,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
 - **Depends on / conflicts with:** CACHE-02 (same package, `charts/index.ts`).
 - **Files likely touched:** `src/server/modules/charts/index.ts`, `tests/integration/discover.test.ts`
 
-### [CACHE-02] Viewer-independent public data is recomputed on every request or cached per instance
+### ✅ [CACHE-02] Viewer-independent public data is recomputed on every request or cached per instance
+- **Status: PARTLY DONE (2026-12-09, branch `dev`).** New `src/server/cache.ts`: `sharedCache` (`unstable_cache` with tags, a `keep` predicate so empty charts are not stored, and a plain-compute fallback outside Next), `cacheTag`, `invalidate`, `invalidatePublic`. Cached: chart ranked ids (600 s), `discover.genres` (300 s) and the `/tags/[tag]` match ids (300 s; rows are re-read with visibility re-checked, and `likedByMe` is added outside the cache). Tag and discover entries are invalidated from `publishTrack`, `publishCollection`, `updateTrack`, `deleteTrack`, `updateCollection` and `deleteCollection` (old and new tags and genre). Not done: caching `discover.tracks`/`newReleases`/`profiles.suggestions` for visitors, embed rows, profile and track permalink cores, taste profile, invalidation from moderation (`removeContent`/`suspendUser`; tag pages re-check visibility on every read, so only the genre counts stay up to 5 minutes stale). Not measured: the acceptance criterion "two `/charts` requests produce one aggregate query across instances" was not checked against a query log or on Vercel; only the fallback path is covered by tests (`src/server/cache.test.ts`, the integration suite and the discovery e2e).
 - **Severity / Area / Effort:** Medium / D / M
 - **Evidence:**
   - Charts: an in-memory `Map` (`charts/index.ts:8-18`, documented as a per-instance limitation).

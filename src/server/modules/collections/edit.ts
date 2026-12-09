@@ -1,3 +1,4 @@
+import { invalidatePublic } from "@/server/cache";
 import { TRPCError } from "@trpc/server";
 
 import type { Prisma, PrismaClient } from "@/generated/prisma/client";
@@ -86,9 +87,10 @@ export async function updateCollection(db: PrismaClient, userId: string, collect
     // ED-8: label and publisher apply to the owner's tracks that have none.
     if (fields.recordLabel) await tx.track.updateMany({ where: { ...own, recordLabel: null }, data: { recordLabel: fields.recordLabel.trim() } });
     if (fields.publisher) await tx.track.updateMany({ where: { ...own, publisher: null }, data: { publisher: fields.publisher.trim() } });
-    return { collection: updated, obsoleteArtwork };
+    return { collection: updated, obsoleteArtwork, before: { tags: current.tags, genre: current.genre } };
   });
   if (result.obsoleteArtwork) await removeArtworkIfUnused(db, result.obsoleteArtwork);
+  invalidatePublic(result.before.tags, result.before.genre, result.collection.tags, result.collection.genre);
   return result.collection;
 }
 
@@ -180,5 +182,6 @@ export async function deleteCollection(db: PrismaClient, userId: string, collect
   }
   await db.collection.delete({ where: { id: collectionId } });
   if (collection.artworkAssetId) await removeArtworkIfUnused(db, collection.artworkAssetId);
+  invalidatePublic(collection.tags, collection.genre);
   return { ok: true };
 }
