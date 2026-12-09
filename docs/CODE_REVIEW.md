@@ -1018,7 +1018,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
   - new `src/server/cache-tags.ts`
   - the invalidation call sites listed in section 4
 
-### [ARCH-01] `src/store/player.tsx` (891 LOC) is a god module
+### ✅ [ARCH-01] `src/store/player.tsx` (891 LOC) is a god module
+- **Status: PARTLY DONE (2026-12-09, branch `dev`).** Partly done. MediaSession and the keyboard shortcuts moved to `src/features/player/{mediaSession,shortcuts}.ts` (re-exported from `store/player.tsx`, which is now 771 lines). Not done: persistence, audio events, play reporting and autoplay still live in `player.tsx`, because they share module-level mutable state; no store tests against the new files.
 - **Severity / Area / Effort:** Medium / E / L
 - **Evidence:** one file holds:
   - state types (`:22-87`)
