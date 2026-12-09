@@ -51,33 +51,39 @@ export async function checkUsername(
  * taking back one of your own old names drops that redirect. Race-safe through the unique index.
  */
 export async function changeUsername(db: PrismaClient, userId: string, requested: string, now: Date = clockNow()) {
+  try {
+    return await db.$transaction((tx) => changeUsernameIn(tx, userId, requested, now));
+  } catch (error) {
+    if ((error as { code?: string }).code === "P2002") throw new TRPCError({ code: "CONFLICT", message: "That username is taken" });
+    throw error;
+  }
+}
+
+/**
+ * The username change itself, inside the caller's transaction (ARCH-02): `account.updateProfile` runs it together with the
+ * other profile fields, so a failure in any of them leaves the old username (and no redirect row) in place.
+ */
+export async function changeUsernameIn(tx: Tx, userId: string, requested: string, now: Date = clockNow()) {
   const username = normalizeUsername(requested);
-  const check = await checkUsername(db, username, userId, now);
+  const check = await checkUsername(tx, username, userId, now);
   if (!check.available) {
     throw new TRPCError({
       code: check.reason === "TAKEN" ? "CONFLICT" : "BAD_REQUEST",
       message: check.reason === "TAKEN" ? "That username is taken" : check.reason === "RESERVED" ? "That username is reserved" : "Use 3-25 letters, numbers, - or _",
     });
   }
-  try {
-    return await db.$transaction(async (tx) => {
-      const current = await tx.user.findUniqueOrThrow({ where: { id: userId }, select: { username: true } });
-      if (current.username === username) return username;
-      await tx.usernameRedirect.deleteMany({ where: { oldUsername: username, userId } });
-      // A stale redirect (older than 30 days) held by someone else no longer protects the name.
-      await tx.usernameRedirect.deleteMany({ where: { oldUsername: username } });
-      await tx.user.update({ where: { id: userId }, data: { username } });
-      await tx.usernameRedirect.upsert({
-        where: { oldUsername: current.username },
-        create: { oldUsername: current.username, userId, createdAt: now },
-        update: { userId, createdAt: now },
-      });
-      return username;
-    });
-  } catch (error) {
-    if ((error as { code?: string }).code === "P2002") throw new TRPCError({ code: "CONFLICT", message: "That username is taken" });
-    throw error;
-  }
+  const current = await tx.user.findUniqueOrThrow({ where: { id: userId }, select: { username: true } });
+  if (current.username === username) return username;
+  await tx.usernameRedirect.deleteMany({ where: { oldUsername: username, userId } });
+  // A stale redirect (older than 30 days) held by someone else no longer protects the name.
+  await tx.usernameRedirect.deleteMany({ where: { oldUsername: username } });
+  await tx.user.update({ where: { id: userId }, data: { username } });
+  await tx.usernameRedirect.upsert({
+    where: { oldUsername: current.username },
+    create: { oldUsername: current.username, userId, createdAt: now },
+    update: { userId, createdAt: now },
+  });
+  return username;
 }
 
 /**

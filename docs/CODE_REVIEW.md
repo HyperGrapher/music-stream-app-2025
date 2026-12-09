@@ -1040,7 +1040,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
 - **Depends on / conflicts with:** BUG-01, 04, 05 and 11 first (Wave 1). A11Y-01/02/03 and PERF-01 in the same package.
 - **Files likely touched:** `src/store/player.tsx`, new `src/features/player/*`, `GlobalPlaybackControls.tsx` (split)
 
-### [ARCH-02] Routers contain business logic, and one profile update is not atomic
+### ✅ [ARCH-02] Routers contain business logic, and one profile update is not atomic
+- **Status: PARTLY DONE (2026-12-09, branch `dev`).** Fixed the bug: `account.updateProfile` now changes the username inside its transaction (`changeUsernameIn`), so a later failure rolls it back. Test: `accounts.test.ts`. Not done: moving router logic into modules, the shared `resolvePermalink`, `upload.ts` still imports `db`, and `plans`/`admin` still create notifications directly.
 - **Severity / Area / Effort:** Medium / E / L
 - **Evidence:**
   - Prisma calls per router: upload 16, account 9, profiles 7, tracks 6, plans 5, discover 4, collections 4. All others have 0, as REFACTOR decision #8 intends.
@@ -1063,7 +1064,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
   - `src/server/api/routers/{upload,tracks,collections,profiles,account,plans}.ts`
   - new modules as listed
 
-### [ARCH-03] The optimistic like/repost toggle is copied five times and the copies disagree (stale player-bar heart)
+### ✅ [ARCH-03] The optimistic like/repost toggle is copied five times and the copies disagree (stale player-bar heart)
+- **Status: PARTLY DONE (2026-12-09, branch `dev`).** Track likes share one store (`store/engagement.ts`): the player bar, the sheet and the track page agree. E2E: `likes.e2e.spec.ts`. Not done: a generic `useOptimisticToggle`, and the repost, collection-like, comment-like and `PostsViewer` copies (including their missing no-op guard).
 - **Severity / Area / Effort:** Medium / E+A / M
 - **Evidence:**
   - Copies:
@@ -1088,7 +1090,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
   - `src/components/posts/PostsViewer.tsx`
   - new `src/components/comments/*`
 
-### [ARCH-04] Code that every page ships but rarely uses is not lazy-loaded
+### ✅ [ARCH-04] Code that every page ships but rarely uses is not lazy-loaded
+- **Status: DONE (2026-12-09, branch `dev`).** `PostsViewer` and `AuthDialog` load through `next/dynamic` (in `LazyDialogs`); `ReleaseStage` (dnd-kit) loads dynamically in `UploadApp`. Not verified: chunk analysis of `next build`, Lighthouse.
 - **Severity / Area / Effort:** Medium / E / S
 - **Evidence:**
   - `next/dynamic` is used only in `components/player/LazyDialogs.tsx:6`.

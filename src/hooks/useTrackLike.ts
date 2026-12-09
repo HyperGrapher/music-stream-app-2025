@@ -1,12 +1,12 @@
 "use client";
 
-import { useState } from "react";
 import { toast } from "sonner";
 
 import { useUser } from "@/hooks/useUser";
 import { parseAccessQuery } from "@/lib/access-client";
 import { friendlyError } from "@/lib/error-messages";
 import { useAuthPrompt } from "@/store/authPrompt";
+import { useEngagement } from "@/store/engagement";
 import { api } from "@/trpc/react";
 
 /**
@@ -15,15 +15,10 @@ import { api } from "@/trpc/react";
  */
 export function useTrackLike(trackId: string, initialLiked: boolean, initialCount: number, accessQuery?: string) {
   const { user } = useUser();
-  const [state, setState] = useState({ liked: initialLiked, count: initialCount });
-
-  // Follow fresh server data (navigation, router refresh) without an effect: React's
-  // supported "adjust state while rendering" pattern.
-  const [seen, setSeen] = useState({ initialLiked, initialCount });
-  if (seen.initialLiked !== initialLiked || seen.initialCount !== initialCount) {
-    setSeen({ initialLiked, initialCount });
-    setState({ liked: initialLiked, count: initialCount });
-  }
+  // Shared across every button for this track (page, player bar, sheet); valid only while the server values it grew from are current.
+  const entry = useEngagement((store) => store.tracks[trackId]);
+  const state = entry?.baseLiked === initialLiked && entry.baseCount === initialCount ? { liked: entry.liked, count: entry.count } : { liked: initialLiked, count: initialCount };
+  const setState = (next: { liked: boolean; count: number }) => useEngagement.getState().setTrackLike(trackId, { ...next, baseLiked: initialLiked, baseCount: initialCount });
 
   const mutation = api.engagement.setTrackLike.useMutation();
 

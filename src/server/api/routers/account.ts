@@ -7,7 +7,7 @@ import { r2Client } from "@/lib/r2";
 import { createTRPCRouter, protectedProcedure } from "@/server/api/trpc";
 import { runAfter } from "@/server/after";
 import {
-  changeUsername,
+  changeUsernameIn,
   checkUsername,
   completeOnboarding,
   setUserImage,
@@ -93,26 +93,33 @@ export const accountRouter = createTRPCRouter({
     )
     .mutation(async ({ input, ctx }) => {
       const userId = ctx.session.user.id;
-      const username = input.username ? await changeUsername(ctx.db, userId, input.username) : undefined;
-      await ctx.db.$transaction(async (tx) => {
-        await tx.user.update({
-          where: { id: userId },
-          data: {
-            ...(input.name !== undefined ? { name: input.name } : {}),
-            ...(input.bio !== undefined ? { bio: input.bio?.trim() || null } : {}),
-            ...(input.city !== undefined ? { city: input.city || null } : {}),
-            ...(input.countryCode !== undefined ? { countryCode: input.countryCode?.toUpperCase() ?? null } : {}),
-          },
-        });
-        if (input.avatarAssetId !== undefined) await setUserImage(tx, userId, "avatar", input.avatarAssetId);
-        if (input.bannerAssetId !== undefined) await setUserImage(tx, userId, "banner", input.bannerAssetId);
-        if (input.links) {
-          await tx.profileLink.deleteMany({ where: { userId } });
-          await tx.profileLink.createMany({
-            data: input.links.map((link, position) => ({ userId, url: link.url, title: link.title ?? null, position })),
+      let username: string | undefined;
+      try {
+        await ctx.db.$transaction(async (tx) => {
+          // Inside the transaction: if any later step fails, the username change is rolled back too.
+          if (input.username) username = await changeUsernameIn(tx, userId, input.username);
+          await tx.user.update({
+            where: { id: userId },
+            data: {
+              ...(input.name !== undefined ? { name: input.name } : {}),
+              ...(input.bio !== undefined ? { bio: input.bio?.trim() || null } : {}),
+              ...(input.city !== undefined ? { city: input.city || null } : {}),
+              ...(input.countryCode !== undefined ? { countryCode: input.countryCode?.toUpperCase() ?? null } : {}),
+            },
           });
-        }
-      });
+          if (input.avatarAssetId !== undefined) await setUserImage(tx, userId, "avatar", input.avatarAssetId);
+          if (input.bannerAssetId !== undefined) await setUserImage(tx, userId, "banner", input.bannerAssetId);
+          if (input.links) {
+            await tx.profileLink.deleteMany({ where: { userId } });
+            await tx.profileLink.createMany({
+              data: input.links.map((link, position) => ({ userId, url: link.url, title: link.title ?? null, position })),
+            });
+          }
+        });
+      } catch (error) {
+        if ((error as { code?: string }).code === "P2002") throw new TRPCError({ code: "CONFLICT", message: "That username is taken" });
+        throw error;
+      }
       runAfter(() => drainStorageDeletions(ctx.db, r2Client, { limit: 20 }));
       return { username: username ?? ctx.session.user.username };
     }),

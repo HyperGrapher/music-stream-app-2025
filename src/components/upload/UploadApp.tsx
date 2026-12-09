@@ -13,7 +13,10 @@ import { formatDuration } from "@/lib/utils";
 import { ACCEPTED_EXTENSIONS, isBusy, useUploadBatch } from "@/store/uploadBatch";
 import { api } from "@/trpc/react";
 
-import { ReleaseStage } from "./ReleaseStage";
+import dynamic from "next/dynamic";
+
+// ARCH-04: the drag-and-drop release stage (dnd-kit) is only needed once more than one file is added.
+const ReleaseStage = dynamic(() => import("./ReleaseStage").then((m) => m.ReleaseStage));
 import { SingleTrackStage } from "./SingleTrackStage";
 import { Eyebrow } from "@/components/brand/Eyebrow";
 
