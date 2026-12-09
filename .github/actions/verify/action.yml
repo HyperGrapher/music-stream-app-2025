@@ -18,6 +18,14 @@ runs:
       shell: bash
       run: pnpm test
 
+    - name: Guard against destructive migrations
+      shell: bash
+      env:
+        BASE_REF: ${{ github.base_ref }}
+      run: |
+        # Pull requests compare with their base branch, pushes with the previous commit.
+        if [ -n "$BASE_REF" ]; then git fetch --no-tags origin "$BASE_REF" --depth=200 && node scripts/check-migrations.mjs "origin/$BASE_REF"; else node scripts/check-migrations.mjs HEAD^; fi
+
     - name: Migrate the test database and check the migrations match the schema
       shell: bash
       env:

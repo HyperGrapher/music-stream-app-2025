@@ -8,7 +8,7 @@ Date: 2026-11-30. Commit: `7223fd3` (master, after the merge of `dev` #15). This
 
 ## Progress (updated 2026-12-01)
 
-**Done on branch `dev`: all Critical and High findings** (DB-01, BUG-01, BUG-02, BUG-03, CACHE-01, OPS-01, SEC-01, DB-02, DB-03, DB-04, DB-05, OPS-02, A11Y-01). Each one is marked `✅` and has a "Status: DONE" line with what was done and what was not. **Medium done (2026-12-09): SEC-02, SEC-03, SEC-04, SEC-08, SEC-09, ERR-01, A11Y-02, BUG-10, BUG-08, BUG-09, BUG-04, BUG-05, BUG-06, BUG-07.** **Not started: the other Medium findings and every Low finding** (sections 2.3 and 2.4) and Waves 2 to 4 of section 6 apart from the items above.
+**Done on branch `dev`: all Critical and High findings** (DB-01, BUG-01, BUG-02, BUG-03, CACHE-01, OPS-01, SEC-01, DB-02, DB-03, DB-04, DB-05, OPS-02, A11Y-01). Each one is marked `✅` and has a "Status: DONE" line with what was done and what was not. **Medium done (2026-12-09): SEC-02, SEC-03, SEC-04, SEC-08, SEC-09, ERR-01, A11Y-02, BUG-10, BUG-08, BUG-09, OPS-03, OPS-04, BUG-04, BUG-05, BUG-06, BUG-07.** **Not started: the other Medium findings and every Low finding** (sections 2.3 and 2.4) and Waves 2 to 4 of section 6 apart from the items above.
 
 Before you deploy: run `prisma migrate deploy` on Neon (migration `4_fk_and_hot_indexes`; the notification FK and `play_event` indexes are created without `CONCURRENTLY`). Reset and re-seed is also fine. Left for a later session: a query-count test for DB-05, `EXPLAIN` on 50k seeded tracks for DB-04, the e2e retry test for BUG-01.
 
@@ -691,7 +691,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
 - **Depends on / conflicts with:** CACHE-02 (same package).
 - **Files likely touched:** `src/server/modules/recommendations/index.ts`, `tests/integration/recommendations.test.ts`
 
-### [OPS-03] `vercel-build` migrates before it builds, and nothing guards against destructive migrations
+### ✅ [OPS-03] `vercel-build` migrates before it builds, and nothing guards against destructive migrations
+- **Status: DONE (2026-12-09, branch `dev`).** Fixed. `vercel-build` builds first, migrates after; `scripts/check-migrations.mjs` (CI step in the verify action, unit-tested) fails risky new migrations unless `-- destructive-ok: <reason>`; expand/contract documented in `docs/RELEASE.md`. Not verified: the CI step on a real PR.
 - **Severity / Area / Effort:** Medium / F / S
 - **Evidence:**
   - `package.json:28`: `if [ "$VERCEL_ENV" = "production" ]; then prisma migrate deploy; fi && next build`.
@@ -709,7 +710,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
   - new `scripts/check-migrations.mjs`
   - `docs/RELEASE.md`
 
-### [OPS-04] Env validation misses production requirements, and email misconfiguration logs reset links
+### ✅ [OPS-04] Env validation misses production requirements, and email misconfiguration logs reset links
+- **Status: DONE (2026-12-09, branch `dev`).** Fixed. `BETTER_AUTH_SECRET` min 32; `CRON_SECRET`, `RESEND_API_KEY`, `EMAIL_FROM` required when `VERCEL_ENV=production`; email bodies are not logged in production; FAILED sends are logged. Not done: reading keys through `env` (tests set `process.env` at run time) and the two acceptance tests. **Check your Vercel production variables before the next deploy.**
 - **Severity / Area / Effort:** Medium / B+F / S
 - **Evidence:**
   - `src/env.js`:

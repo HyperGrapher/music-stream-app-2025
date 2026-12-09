@@ -19,11 +19,11 @@
     "preview": "next build && next start",
     "start": "next start",
     "check-types": "tsc --noEmit",
-    "test": "node --import tsx --test \"src/**/*.test.ts\"",
+    "test": "node --import tsx --test \"src/**/*.test.ts\" scripts/check-migrations.test.mjs",
     "db:migrate:dev": "prisma migrate dev && prisma generate",
     "db:generate": "prisma generate",
     "test:integration": "node --import tsx --import ./tests/integration/setup.ts --test --test-concurrency=1 \"tests/integration/*.test.ts\"",
-    "vercel-build": "if [ \"$VERCEL_ENV\" = \"production\" ]; then prisma migrate deploy; fi && next build",
+    "vercel-build": "next build && if [ \"$VERCEL_ENV\" = \"production\" ]; then prisma migrate deploy; fi",
     "test:e2e": "playwright test",
     "test:visual": "E2E_VISUAL=1 playwright test tests/e2e/visual.e2e.spec.ts",
     "db:recount": "tsx scripts/recount.ts"

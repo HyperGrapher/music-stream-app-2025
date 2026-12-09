@@ -1,6 +1,9 @@
 import { createEnv } from "@t3-oss/env-nextjs";
 import { z } from "zod";
 
+/** OPS-04: required on the Vercel production deploy only, so local, CI and e2e production builds still work without them. */
+const requiredInProduction = () => (value) => process.env.VERCEL_ENV !== "production" || !!value;
+
 export const env = createEnv({
   /**
    * Specify your server-side environment variables schema here. This way you can ensure the app
@@ -10,7 +13,7 @@ export const env = createEnv({
     DATABASE_URL: z.string().url(),
     // Direct (non-pooled) Neon URL, used by Prisma Migrate via `directUrl`.
     DATABASE_URL_UNPOOLED: z.string().url().optional(),
-    BETTER_AUTH_SECRET: z.string(),
+    BETTER_AUTH_SECRET: z.string().min(32, "BETTER_AUTH_SECRET must be at least 32 characters (openssl rand -base64 32)"),
     // Public base URL of the app. Better Auth derives the OAuth redirect URI from it
     // (`<url>/api/auth/callback/google`), so in production it must be the exact https
     // origin that is registered in the Google OAuth client.
@@ -38,12 +41,12 @@ export const env = createEnv({
     R2_BUCKET_NAME: z.string(),
     R2_PUBLIC_BASE_URL: z.string().url().optional(),
     // Email (Resend). Without a key emails are stored as LOGGED and printed to the server log.
-    RESEND_API_KEY: z.string().optional(),
-    EMAIL_FROM: z.string().optional(),
+    RESEND_API_KEY: z.string().optional().refine(requiredInProduction(), "RESEND_API_KEY is required in production"),
+    EMAIL_FROM: z.string().optional().refine(requiredInProduction(), "EMAIL_FROM is required in production"),
     // Comma-separated emails that get the ADMIN role at sign-in.
     ADMIN_EMAILS: z.string().optional(),
     // Bearer secret for /api/cron/daily (Vercel sets it automatically for crons).
-    CRON_SECRET: z.string().optional(),
+    CRON_SECRET: z.string().optional().refine(requiredInProduction(), "CRON_SECRET is required in production (the daily cron answers 401 without it)"),
     NODE_ENV: z
       .enum(["development", "test", "production"])
       .default("development"),

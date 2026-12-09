@@ -24,7 +24,9 @@ export async function sendEmail(db: EmailDb, email: OutgoingEmail) {
   const base = { to: email.to, template: email.template, subject: email.subject, bodyHtml: email.html };
 
   if (!apiKey) {
-    console.log(`[email:LOGGED] to=${email.to} template=${email.template} subject=${email.subject}\n${email.text}`);
+    // OPS-04: the body holds verification and reset links: print it for local development only, never in production logs.
+    const body = process.env.NODE_ENV === "production" ? "" : `\n${email.text}`;
+    console.log(`[email:LOGGED] to=${email.to} template=${email.template} subject=${email.subject}${body}`);
     return db.emailMessage.create({ data: { ...base, status: "LOGGED" } });
   }
 
@@ -43,12 +45,14 @@ export async function sendEmail(db: EmailDb, email: OutgoingEmail) {
     });
     const body = (await response.json().catch(() => ({}))) as { id?: string; message?: string };
     if (!response.ok) {
+      console.error(`[email] FAILED template=${email.template} status=${response.status}`);
       return db.emailMessage.create({
         data: { ...base, status: "FAILED", error: body.message ?? `HTTP ${response.status}` },
       });
     }
     return db.emailMessage.create({ data: { ...base, status: "SENT", providerId: body.id } });
   } catch (error) {
+    console.error(`[email] FAILED template=${email.template}`, error instanceof Error ? error.message : error);
     return db.emailMessage.create({
       data: { ...base, status: "FAILED", error: error instanceof Error ? error.message : String(error) },
     });
