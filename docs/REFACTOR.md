@@ -367,7 +367,7 @@ TEST_DATABASE_URL=postgresql://... pnpm test:integration   # 98 tests against a 
 TEST_DATABASE_URL=postgresql://... pnpm test:e2e           # Playwright, WIPES that database, builds + starts the app (33 tests, +1 opt-in real-R2 test)
 DATABASE_URL=postgresql://... pnpm db:seed                 # demo world (see SEED_README.md)
 DATABASE_URL=postgresql://... pnpm db:recount              # repair every denormalised counter
-SKIP_ENV_VALIDATION=1 pnpm build   # no real env needed to build
+SKIP_ENV_VALIDATION=1 DATABASE_URL=postgresql://x@127.0.0.1:1/x pnpm build   # no real env or database needed to build
 ```
 
 CI (`.github/workflows/ci.yml`) runs type check, lint, unit, migrations + drift guard, integration and e2e on PRs and `master`.

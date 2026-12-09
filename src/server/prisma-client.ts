@@ -16,6 +16,9 @@ export function createPrismaClient(
       connectionString,
       // Serverless: fail fast instead of hanging when the pooler is saturated.
       connectionTimeoutMillis: 10_000,
+      // DB-14: a small, predictable pool per instance behind the Neon pooler (Vercel Fluid runs many requests per instance).
+      max: 5,
+      idleTimeoutMillis: 5_000,
     }),
     log: options?.log,
   });

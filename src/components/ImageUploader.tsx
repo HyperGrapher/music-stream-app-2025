@@ -25,6 +25,7 @@ interface ImageUploaderProps {
  */
 export function ImageUploader({ purpose, label, onUploaded, className }: ImageUploaderProps) {
   const input = useRef<HTMLInputElement>(null);
+  const previewUrl = useRef<string | null>(null);
   const [busy, setBusy] = useState(false);
   const getUrl = api.upload.getArtworkUploadUrl.useMutation();
   const complete = api.upload.markArtworkUploadComplete.useMutation();
@@ -43,7 +44,9 @@ export function ImageUploader({ purpose, label, onUploaded, className }: ImageUp
       const response = await fetch(uploadUrl, { method: "PUT", body: file, headers: { "Content-Type": file.type } });
       if (!response.ok) throw new Error(`Upload failed (${response.status})`);
       await complete.mutateAsync({ mediaAssetId });
-      onUploaded(mediaAssetId, URL.createObjectURL(file));
+      if (previewUrl.current) URL.revokeObjectURL(previewUrl.current); // BUG-13: the replaced preview is no longer used
+      previewUrl.current = URL.createObjectURL(file);
+      onUploaded(mediaAssetId, previewUrl.current);
     } catch (error) {
       toast.error(error instanceof Error ? friendlyError(error, "Could not upload the image") : "Could not upload the image");
     } finally {

@@ -130,23 +130,23 @@ const inOrder = <T extends { id: string }>(ids: string[], rows: T[]) => {
  * Visibility is re-checked when the rows are loaded (never trust the SQL prefilter alone): only
  * effectively public, visible content ever leaves this module (SE-4).
  */
-export async function searchTracks(db: PrismaClient, rawQuery: string, { viewerId = null, filters = {}, offset = 0, limit = SEARCH_PAGE_SIZE, now = clockNow() }: { viewerId?: string | null; filters?: TrackFilters; offset?: number; limit?: number; now?: Date } = {}) {
+export async function searchTracks(db: PrismaClient, rawQuery: string, { viewerId = null, filters = {}, offset = 0, limit = SEARCH_PAGE_SIZE, now = clockNow(), blocked: blockedIn }: { viewerId?: string | null; filters?: TrackFilters; offset?: number; limit?: number; now?: Date; blocked?: Set<string> } = {}) {
   const q = normaliseQuery(rawQuery);
   if (!q) return { items: [], nextOffset: null as number | null };
   const ids = await trackIds(db, q, filters, now);
   const window = ids.slice(offset, offset + limit + 1);
-  const blocked = await blockedEitherWay(db, viewerId);
+  const blocked = blockedIn ?? (await blockedEitherWay(db, viewerId));
   const rows = await db.track.findMany({ where: { AND: [{ id: { in: window } }, publicTrackWhere(now), ...(blocked.size ? [{ creatorId: { notIn: [...blocked] } }] : [])] }, select: { ...trackDtoSelect, ...likedByMeSelect(viewerId) } });
   const items = inOrder(window, rows).slice(0, limit).map((row) => toTrackDto(row, { viewerId }));
   return { items, nextOffset: window.length > limit ? offset + limit : null };
 }
 
-export async function searchPeople(db: PrismaClient, rawQuery: string, { viewerId = null, offset = 0, limit = SEARCH_PAGE_SIZE }: { viewerId?: string | null; offset?: number; limit?: number } = {}) {
+export async function searchPeople(db: PrismaClient, rawQuery: string, { viewerId = null, offset = 0, limit = SEARCH_PAGE_SIZE, blocked: blockedIn }: { viewerId?: string | null; offset?: number; limit?: number; blocked?: Set<string> } = {}) {
   const q = normaliseQuery(rawQuery);
   if (!q) return { items: [], nextOffset: null as number | null };
   const ids = await userIds(db, q);
   const window = ids.slice(offset, offset + limit + 1);
-  const blocked = await blockedEitherWay(db, viewerId);
+  const blocked = blockedIn ?? (await blockedEitherWay(db, viewerId));
   const rows = await db.user.findMany({
     where: { id: { in: window.filter((id) => !blocked.has(id)) }, status: "ACTIVE" },
     select: { id: true, name: true, username: true, image: true, verified: true, followerCount: true, publicTrackCount: true, avatarAsset: { select: { id: true, publicUrl: true, imageWidths: true } } },
@@ -156,12 +156,12 @@ export async function searchPeople(db: PrismaClient, rawQuery: string, { viewerI
   return { items, nextOffset: window.length > limit ? offset + limit : null };
 }
 
-export async function searchCollections(db: PrismaClient, rawQuery: string, kind: "albums" | "playlists", { viewerId = null, offset = 0, limit = SEARCH_PAGE_SIZE }: { viewerId?: string | null; offset?: number; limit?: number } = {}) {
+export async function searchCollections(db: PrismaClient, rawQuery: string, kind: "albums" | "playlists", { viewerId = null, offset = 0, limit = SEARCH_PAGE_SIZE, blocked: blockedIn }: { viewerId?: string | null; offset?: number; limit?: number; blocked?: Set<string> } = {}) {
   const q = normaliseQuery(rawQuery);
   if (!q) return { items: [], nextOffset: null as number | null };
   const ids = await collectionIds(db, q, kind);
   const window = ids.slice(offset, offset + limit + 1);
-  const blocked = await blockedEitherWay(db, viewerId);
+  const blocked = blockedIn ?? (await blockedEitherWay(db, viewerId));
   const rows = await db.collection.findMany({ where: { AND: [{ id: { in: window } }, publicCollectionWhere(), ...(blocked.size ? [{ ownerId: { notIn: [...blocked] } }] : [])] }, select: collectionDtoSelect });
   const items = await attachPreviews(db, viewerId, inOrder(window, rows).slice(0, limit).map((row) => toCollectionDto(row)));
   return { items, nextOffset: window.length > limit ? offset + limit : null };
@@ -171,11 +171,12 @@ export async function searchCollections(db: PrismaClient, rawQuery: string, kind
 export async function suggest(db: PrismaClient, rawQuery: string, viewerId: string | null = null) {
   const q = normaliseQuery(rawQuery);
   if (!q || q.length < 2) return { people: [], tracks: [], albums: [], playlists: [] };
+  const blocked = await blockedEitherWay(db, viewerId); // DB-14: once, not once per search
   const [people, tracks, albums, playlists] = await Promise.all([
-    searchPeople(db, q, { viewerId, limit: 3 }),
-    searchTracks(db, q, { viewerId, limit: 4 }),
-    searchCollections(db, q, "albums", { viewerId, limit: 2 }),
-    searchCollections(db, q, "playlists", { viewerId, limit: 2 }),
+    searchPeople(db, q, { viewerId, limit: 3, blocked }),
+    searchTracks(db, q, { viewerId, limit: 4, blocked }),
+    searchCollections(db, q, "albums", { viewerId, limit: 2, blocked }),
+    searchCollections(db, q, "playlists", { viewerId, limit: 2, blocked }),
   ]);
   return { people: people.items, tracks: tracks.items, albums: albums.items, playlists: playlists.items };
 }

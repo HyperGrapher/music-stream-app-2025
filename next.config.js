@@ -18,6 +18,7 @@ const config = {
             { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
         ];
         return [
+            { source: "/sitemap.xml", headers: [{ key: "Cache-Control", value: "public, s-maxage=3600, stale-while-revalidate=86400" }] },
             { source: "/embed/:path*", headers: [{ key: "Content-Security-Policy", value: "frame-ancestors *" }, ...hardening] },
             { source: "/((?!embed/).*)", headers: [{ key: "Content-Security-Policy", value: "frame-ancestors 'self'" }, { key: "X-Frame-Options", value: "SAMEORIGIN" }, ...hardening] },
         ];

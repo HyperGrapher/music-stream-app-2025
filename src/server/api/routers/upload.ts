@@ -401,6 +401,8 @@ export const uploadRouter = createTRPCRouter({
             });
           });
         } catch (error) {
+          // BUG-14: the key is deterministic, so on CONFLICT the winning call owns this object.
+          if (error instanceof TRPCError && error.code === "CONFLICT") throw error;
           await r2Client
             .send(new DeleteObjectCommand({ Bucket: mediaAsset.bucket, Key: waveformKey }))
             .catch(() => undefined);

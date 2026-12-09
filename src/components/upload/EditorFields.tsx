@@ -1,5 +1,6 @@
 "use client";
 
+import { toLocalInput } from "@/lib/datetime-local";
 import { Pause, Play, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -124,13 +125,7 @@ export function GenreField({ value, onChange }: { value: string | null | undefin
   );
 }
 
-/** "2030-05-06T18:30" in the user's time zone <-> an instant. */
-export const toLocalInput = (date: Date | null | undefined) => {
-  if (!date) return "";
-  const d = new Date(date);
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-};
+export { toLocalInput } from "@/lib/datetime-local";
 
 type Privacy = "public" | "private" | "scheduled";
 

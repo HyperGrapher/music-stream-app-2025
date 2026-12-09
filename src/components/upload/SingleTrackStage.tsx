@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useObjectUrl } from "@/hooks/useObjectUrl";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
@@ -44,7 +44,7 @@ export function SingleTrackStage({
   const updateFields = useUploadBatch((s) => s.updateFields);
   const clearPublished = useUploadBatch((s) => s.clearPublished);
   const create = api.upload.createTrack.useMutation();
-  const audioSrc = useMemo(() => URL.createObjectURL(item.file), [item.file]);
+  const audioSrc = useObjectUrl(item.file);
   const ready = item.state === "ready" && item.mediaAssetId !== undefined;
   const fields = item.fields;
 

@@ -1,11 +1,13 @@
 "use client";
 
+import { useObjectUrl } from "@/hooks/useObjectUrl";
+import { localDateInput } from "@/lib/datetime-local";
 import { closestCenter, DndContext, KeyboardSensor, PointerSensor, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { ChevronDown, GripVertical, Lock, X } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -34,7 +36,7 @@ function Row({ item, index, username, plan, selected, onSelect }: { item: BatchI
   const updateFields = useUploadBatch((s) => s.updateFields);
   const remove = useUploadBatch((s) => s.remove);
   const [open, setOpen] = useState(false);
-  const audioSrc = useMemo(() => URL.createObjectURL(item.file), [item.file]);
+  const audioSrc = useObjectUrl(item.file);
   const privacy = item.fields.privacy ?? "public";
   return (
     <li
@@ -85,7 +87,7 @@ export function ReleaseStage({ username, plan }: { username: string; plan: "FREE
   const [title, setTitle] = useState("");
   const [slug, setSlug] = useState("");
   const [type, setType] = useState<CollectionTypeValue>("ALBUM");
-  const [releaseDate, setReleaseDate] = useState(new Date().toISOString().slice(0, 10));
+  const [releaseDate, setReleaseDate] = useState(localDateInput());
   const [genre, setGenre] = useState<string | null>(null);
   const [tags, setTags] = useState<string[]>([]);
   const [applyToAll, setApplyToAll] = useState(true);

@@ -16,7 +16,7 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  metadataBase: new URL(env.NEXT_PUBLIC_APP_URL ?? env.BETTER_AUTH_URL),
+  metadataBase: new URL(env.NEXT_PUBLIC_APP_URL ?? env.BETTER_AUTH_URL ?? "http://localhost:3000"),
   title: "Music Stream",
   description: "Stream and share music from independent creators.",
   openGraph: { siteName: "Music Stream", type: "website" },
