@@ -6,19 +6,10 @@ import { ServerNavbar } from "../_components/ServerNavbar";
 import { LazyDialogs } from "@/components/player/LazyDialogs";
 import { PostsViewer } from "@/components/posts/PostsViewer";
 import { MobileTabBar } from "@/components/player/MobileTabBar";
-import { auth } from "@/lib/auth";
-import { headers } from "next/headers";
 
-export default async function Layout({
+export default function Layout({
     children,
 }: Readonly<{ children: React.ReactNode }>) {
-    // Get session server-side
-    const session = await auth.api.getSession({
-        headers: await headers(),
-    });
-
-    const userId = session?.user?.id || null;
-
     return (
         <>
             <ServerNavbar />
@@ -32,7 +23,7 @@ export default async function Layout({
             <LazyDialogs />
             <PostsViewer />
             <MobileTabBar />
-            <PlayerControllerWrapper initialUserId={userId} />
+            <PlayerControllerWrapper />
         </>
     )
 }

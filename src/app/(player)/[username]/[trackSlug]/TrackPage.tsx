@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { format } from "date-fns";
 import { Heart, Play, Repeat2 } from "lucide-react";
 import type { Metadata } from "next";
@@ -29,8 +30,10 @@ export interface TrackPageParams {
   tab?: TrackTab;
 }
 
+// PERF-03: `generateMetadata` and the page both load the track; `cache` (primitive arguments) runs the queries once per request.
+const fetchTrack = cache((username: string, slug: string, secret: string | undefined) => api.tracks.byPermalink({ username, slug, secret }));
 async function loadTrack({ username, slug, secret }: TrackPageParams) {
-  return api.tracks.byPermalink({ username, slug, secret }).catch(() => ({ status: "missing" as const }));
+  return fetchTrack(username, slug, secret).catch(() => ({ status: "missing" as const }));
 }
 
 export async function trackMetadata(params: TrackPageParams): Promise<Metadata> {

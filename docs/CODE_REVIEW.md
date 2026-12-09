@@ -8,7 +8,7 @@ Date: 2026-11-30. Commit: `7223fd3` (master, after the merge of `dev` #15). This
 
 ## Progress (updated 2026-12-01)
 
-**Done on branch `dev`: all Critical and High findings** (DB-01, BUG-01, BUG-02, BUG-03, CACHE-01, OPS-01, SEC-01, DB-02, DB-03, DB-04, DB-05, OPS-02, A11Y-01). Each one is marked `✅` and has a "Status: DONE" line with what was done and what was not. **Medium done (2026-12-09): SEC-02, SEC-03, SEC-04, SEC-08, SEC-09, ERR-01, A11Y-02, BUG-10, BUG-08, BUG-09, OPS-03, OPS-04, DB-06 (partly), DB-07, DB-09, DB-10, DB-11, DB-12, BUG-04, BUG-05, BUG-06, BUG-07.** **Not started: the other Medium findings and every Low finding** (sections 2.3 and 2.4) and Waves 2 to 4 of section 6 apart from the items above.
+**Done on branch `dev`: all Critical and High findings** (DB-01, BUG-01, BUG-02, BUG-03, CACHE-01, OPS-01, SEC-01, DB-02, DB-03, DB-04, DB-05, OPS-02, A11Y-01). Each one is marked `✅` and has a "Status: DONE" line with what was done and what was not. **Medium done (2026-12-09): SEC-02, SEC-03, SEC-04, SEC-08, SEC-09, ERR-01, A11Y-02, BUG-10, BUG-08, BUG-09, OPS-03, OPS-04, PERF-03, PERF-04, PERF-05, DB-06 (partly), DB-07, DB-09, DB-10, DB-11, DB-12, BUG-04, BUG-05, BUG-06, BUG-07.** **Not started: the other Medium findings and every Low finding** (sections 2.3 and 2.4) and Waves 2 to 4 of section 6 apart from the items above.
 
 Before you deploy: run `prisma migrate deploy` on Neon (migration `4_fk_and_hot_indexes`; the notification FK and `play_event` indexes are created without `CONCURRENTLY`). Reset and re-seed is also fine. Left for a later session: a query-count test for DB-05, `EXPLAIN` on 50k seeded tracks for DB-04, the e2e retry test for BUG-01.
 
@@ -831,7 +831,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
   - `src/components/upload/{ReleaseStage,ItemStatus,SingleTrackStage,UploadApp}.tsx`
   - `src/components/editor/TrackEditor.tsx`
 
-### [PERF-03] `generateMetadata` and the page run the same tRPC procedures twice
+### ✅ [PERF-03] `generateMetadata` and the page run the same tRPC procedures twice
+- **Status: DONE (2026-12-09, branch `dev`).** Fixed. `loadTrack` and the profile lookup are wrapped in React `cache()` with primitive arguments. Not measured with a Prisma query log.
 - **Severity / Area / Effort:** Medium / D / S
 - **Evidence:**
   - `src/app/(player)/[username]/[trackSlug]/TrackPage.tsx:32-37`: `loadTrack` calls `api.tracks.byPermalink`. It is called from `trackMetadata` and again from `TrackPage` (`:106`).
@@ -843,7 +844,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
 - **Depends on / conflicts with:** PERF-05 (same package).
 - **Files likely touched:** `TrackPage.tsx`, `ProfileShell.tsx`
 
-### [PERF-04] Home and landing fetch in sequential stages that could run in parallel
+### ✅ [PERF-04] Home and landing fetch in sequential stages that could run in parallel
+- **Status: DONE (2026-12-09, branch `dev`).** Fixed. The public, personal and visitor-only groups of `HomeFeed` start together; only the per-genre trending rows run in a second stage. Not measured with the timing middleware.
 - **Severity / Area / Effort:** Medium / D / S
 - **Evidence:** `src/app/_components/HomeFeed.tsx:26-47`. The page awaits, one after another:
   1. `getSessionUser()`
@@ -861,7 +863,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
 - **Depends on / conflicts with:** PERF-05.
 - **Files likely touched:** `src/app/_components/HomeFeed.tsx`
 
-### [PERF-05] Every request repeats user-row and session lookups; one is never used
+### ✅ [PERF-05] Every request repeats user-row and session lookups; one is never used
+- **Status: DONE (2026-12-09, branch `dev`).** Fixed. The layout no longer calls `getSession` (and the `initialUserId` prop chain is gone); `enforceUserIsAuthed` reads status, plan and emailVerified once and `accountProcedure`/`adminProcedure` reuse that row. Not done: `ensureAdminRole` still does its own read.
 - **Severity / Area / Effort:** Medium / D+E / S
 - **Evidence:**
   - `src/app/(player)/layout.tsx:16-20` calls `auth.api.getSession` only to pass `initialUserId` to `PlayerControllerWrapper`. `PlayerController` ignores it (`player.tsx:854`, `userId: _userId`).

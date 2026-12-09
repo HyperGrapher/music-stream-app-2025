@@ -27,17 +27,16 @@ async function firstGenres() {
  */
 export async function HomeFeed({ contained = true, heading = true }: { contained?: boolean; heading?: boolean } = {}) {
   const user = await getSessionUser();
-  const [chart, popular, latest, releases] = await Promise.all([
+  // PERF-04: the public, personal and visitor-only groups are independent, so they start together; only the trending
+  // rows depend on the user's favourite genres and follow in a second stage.
+  const publicRows = Promise.all([
     api.charts.top({ limit: 12 }).catch(() => []),
     api.discover.tracks({ sort: "popular", limit: 12 }).catch(() => []),
     api.discover.tracks({ sort: "latest", limit: 12 }).catch(() => []),
     api.discover.newReleases({ limit: 12 }).catch(() => []),
   ]);
-  // Trending = the 7-day chart; before any daily stats exist, the most played tracks.
-  const trending: PlayerTrack[] = chart.length > 0 ? chart.map((c) => c.track) : popular.filter((t) => (t.playCount ?? 0) > 0);
-
-  const personal = user
-    ? await Promise.all([
+  const personalRows = user
+    ? Promise.all([
         api.library.history({ limit: 12 }).catch(() => []),
         api.discover.forYou({ limit: 12 }).catch(() => []),
         api.discover.following({ limit: 12 }).catch(() => []),
@@ -46,10 +45,12 @@ export async function HomeFeed({ contained = true, heading = true }: { contained
         api.studio.latestUpload().catch(() => null),
         api.library.collections({ kind: "playlists", filter: "liked" }).catch(() => null),
       ])
-    : null;
+    : Promise.resolve(null);
+  const visitorRows = user ? Promise.resolve([[], []] as const) : Promise.all([api.discover.genres().catch(() => []), api.profiles.suggestions({ limit: 6 }).catch(() => [])]);
+  const [[chart, popular, latest, releases], personal, [genres, creators]] = await Promise.all([publicRows, personalRows, visitorRows]);
+  // Trending = the 7-day chart; before any daily stats exist, the most played tracks.
+  const trending: PlayerTrack[] = chart.length > 0 ? chart.map((c) => c.track) : popular.filter((t) => (t.playCount ?? 0) > 0);
   const genreRows = personal ? await Promise.all(personal[3].map(async (genre) => ({ genre, tracks: await api.discover.trending({ genre, limit: 12 }).catch(() => []) }))) : [];
-  const genres = !user ? await api.discover.genres().catch(() => []) : [];
-  const creators = !user ? await api.profiles.suggestions({ limit: 6 }).catch(() => []) : [];
 
   return (
       <div className={contained ? "mx-auto max-w-[1240px] space-y-12 px-5 pt-8 sm:px-7" : "space-y-12 pt-8"}>
