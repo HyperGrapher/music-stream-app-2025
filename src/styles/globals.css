@@ -200,3 +200,12 @@ html body[data-scroll-locked] {
   0% { transform: translateX(-100%); }
   100% { transform: translateX(100%); }
 }
+
+/* A11Y-04: honour reduced motion everywhere (loading pulses, equaliser bars, sweeps). */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+}

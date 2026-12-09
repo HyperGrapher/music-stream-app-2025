@@ -20,6 +20,7 @@ export function useTrackLike(trackId: string, initialLiked: boolean, initialCoun
   const state = entry?.baseLiked === initialLiked && entry.baseCount === initialCount ? { liked: entry.liked, count: entry.count } : { liked: initialLiked, count: initialCount };
   const setState = (next: { liked: boolean; count: number }) => useEngagement.getState().setTrackLike(trackId, { ...next, baseLiked: initialLiked, baseCount: initialCount });
 
+  const utils = api.useUtils();
   const mutation = api.engagement.setTrackLike.useMutation();
 
   const perform = (liked: boolean) => {
@@ -29,7 +30,10 @@ export function useTrackLike(trackId: string, initialLiked: boolean, initialCoun
     mutation.mutate(
       { trackId, liked, access: parseAccessQuery(accessQuery) },
       {
-        onSuccess: (result) => setState({ liked: result.liked, count: result.likeCount }),
+        onSuccess: (result) => {
+          setState({ liked: result.liked, count: result.likeCount });
+          void utils.library.recentLikes.invalidate(); // CACHE-04: the sidebar "Likes" box
+        },
         onError: (error) => {
           setState(before);
           toast.error(friendlyError(error, "Could not update your like"));

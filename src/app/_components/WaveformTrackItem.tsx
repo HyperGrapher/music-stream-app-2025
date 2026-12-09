@@ -40,7 +40,7 @@ function Equaliser() {
   return (
     <span className="mr-2 inline-flex h-3 items-end gap-0.5 align-baseline" aria-label="Playing" role="img">
       {[0, 150, 300].map((delay) => (
-        <span key={delay} className="w-0.5 animate-pulse bg-orange-700" style={{ height: `${60 + delay / 5}%`, animationDelay: `${delay}ms` }} />
+        <span key={delay} className="w-0.5 animate-pulse motion-reduce:animate-none bg-orange-700" style={{ height: `${60 + delay / 5}%`, animationDelay: `${delay}ms` }} />
       ))}
     </span>
   );

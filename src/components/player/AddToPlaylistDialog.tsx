@@ -20,7 +20,10 @@ function Body({ track, close }: { track: PlayerTrack; close: () => void }) {
   const [title, setTitle] = useState("");
   const [isPublic, setIsPublic] = useState(false);
   const playlists = api.collections.mine.useQuery({ trackId: track.id });
-  const refresh = () => void utils.collections.mine.invalidate();
+  const refresh = () => {
+    void utils.collections.mine.invalidate();
+    void utils.collections.tracksOf.invalidate(); // CACHE-04: a queued playlist must not play its old contents
+  };
   const onError = (error: Parameters<typeof friendlyError>[0]) => toast.error(friendlyError(error, "Could not update the playlist"));
   const add = api.collections.addTracks.useMutation({ onSuccess: () => { refresh(); toast.success("Added to playlist"); }, onError });
   const remove = api.collections.removeTrack.useMutation({ onSuccess: () => { refresh(); toast.success("Removed from playlist"); }, onError });
