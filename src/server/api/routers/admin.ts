@@ -38,10 +38,10 @@ export const adminRouter = createTRPCRouter({
     .mutation(({ input, ctx }) => addReservedNames(ctx.db, ctx.adminId, input.text, input.note)),
   setReservedBlocked: adminProcedure
     .input(z.object({ name: z.string().min(1).max(60), blocked: z.boolean() }))
-    .mutation(({ input, ctx }) => setReservedBlocked(ctx.db, input.name, input.blocked)),
+    .mutation(({ input, ctx }) => setReservedBlocked(ctx.db, ctx.adminId, input.name, input.blocked)),
   removeReservedName: adminProcedure
     .input(z.object({ name: z.string().min(1).max(60) }))
-    .mutation(({ input, ctx }) => removeReservedName(ctx.db, input.name)),
+    .mutation(({ input, ctx }) => removeReservedName(ctx.db, ctx.adminId, input.name)),
 
   /** Visitors seen in the last two minutes (registered and guests). */
   onlineNow: adminProcedure.query(({ ctx }) => onlineNow(ctx.db)),
