@@ -727,12 +727,13 @@ export function useAudioEvents() {
 
 // MediaSession API support (PL-P8)
 export function useMediaSession() {
-  const { currentTrack, status, duration, currentTime, play, pause, nextTrack, previousTrack, seek } = usePlayerStore(
+  // PERF-01: the position only matters every 5 s here, so the controller does not re-render on each timeupdate.
+  const positionBucket = usePlayerStore((state) => Math.floor(state.currentTime / 5));
+  const { currentTrack, status, duration, play, pause, nextTrack, previousTrack, seek } = usePlayerStore(
     useShallow((state) => ({
       currentTrack: state.currentTrack,
       status: state.status,
       duration: state.duration,
-      currentTime: state.currentTime,
       play: state.play,
       pause: state.pause,
       nextTrack: state.nextTrack,
@@ -783,11 +784,11 @@ export function useMediaSession() {
   useEffect(() => {
     if (!("mediaSession" in navigator) || !currentTrack || !(duration > 0)) return;
     try {
-      navigator.mediaSession.setPositionState({ duration, position: Math.min(currentTime, duration), playbackRate: 1 });
+      navigator.mediaSession.setPositionState({ duration, position: Math.min(usePlayerStore.getState().currentTime, duration), playbackRate: 1 });
     } catch {
       // Unsupported value combinations are ignored.
     }
-  }, [currentTrack, duration, Math.floor(currentTime / 5)]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [currentTrack, duration, positionBucket]);  
 }
 
 /** True while the user is typing: shortcuts stay out of the way (PL-P7). */

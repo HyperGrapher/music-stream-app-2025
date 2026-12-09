@@ -30,7 +30,9 @@ export function privateTrackCount(releasePrivacy: "public" | "private", tracks: 
 
 function Row({ item, index, username, plan, selected, onSelect }: { item: BatchItem; index: number; username: string; plan: "FREE" | "PRO"; selected: boolean; onSelect: (on: boolean) => void }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: item.id });
-  const { updateFields, remove } = useUploadBatch();
+  // PERF-02: actions only, so a row does not re-render on every upload progress tick.
+  const updateFields = useUploadBatch((s) => s.updateFields);
+  const remove = useUploadBatch((s) => s.remove);
   const [open, setOpen] = useState(false);
   const audioSrc = useMemo(() => URL.createObjectURL(item.file), [item.file]);
   const privacy = item.fields.privacy ?? "public";

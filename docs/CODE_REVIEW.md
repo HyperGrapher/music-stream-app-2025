@@ -790,7 +790,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
 - **Depends on / conflicts with:** ARCH-01 (W3-P1 owns `GlobalPlaybackControls`). PostsViewer belongs to W3-P3.
 - **Files likely touched:** `GlobalPlaybackControls.tsx` (or the split `PlayerSheet.tsx`), `src/components/posts/PostsViewer.tsx`
 
-### [PERF-01] `currentTime` updates re-render large components on every `timeupdate`
+### ✅ [PERF-01] `currentTime` updates re-render large components on every `timeupdate`
+- **Status: PARTLY DONE (2026-12-09, branch `dev`).** Partly fixed. The comment composer, onboarding form and media-session hook no longer re-render on each `timeupdate`. Not done: `MiniPlayer`, `WaveformTrackItem` and `TrackDetailHero` still subscribe to `currentTime`; the embed player needs it; no Profiler measurement.
 - **Severity / Area / Effort:** Medium / E / M
 - **Evidence:** `player.tsx:552` writes `currentTime` on every `timeupdate` (about 4 per second). These subscribers re-render far more than they need to:
   - `src/app/_components/CommentsSection.tsx:99-104`: the Composer selects `currentTime` unconditionally. Every composer re-renders while *any* track plays, but it only needs `isCurrent`; `submit` already reads `getState()`.
@@ -817,7 +818,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
   - `TrackDetailHero.tsx`
   - `CommentsSection.tsx` (W3-P3)
 
-### [PERF-02] Whole-store `useUploadBatch()` subscriptions re-render every row on every progress percent
+### ✅ [PERF-02] Whole-store `useUploadBatch()` subscriptions re-render every row on every progress percent
+- **Status: PARTLY DONE (2026-12-09, branch `dev`).** Partly fixed. Rows (`ItemStatus`, release and single-track stages) select single actions instead of the whole store. Not done: the list-level components (`ReleaseStage` list, `UploadApp`, `TrackEditor`) still read `items`, and no Profiler measurement.
 - **Severity / Area / Effort:** Medium / E / S
 - **Evidence:**
   - `src/store/uploadBatch.ts:114-115` patches `items` on each XHR progress event (a new array each time, `:85`).

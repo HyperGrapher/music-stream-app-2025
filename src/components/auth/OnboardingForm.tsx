@@ -46,7 +46,6 @@ export function OnboardingForm({ initialUsername, initialName, initialImage, nex
   const stale = debouncedName !== username;
   const suggestions = api.account.onboardingSuggestions.useQuery({ genres: genres }, { enabled: step === 2 });
   const complete = api.account.completeOnboarding.useMutation();
-  const player = usePlayerStore();
 
   const usernameOk = !stale && availability.data?.available === true;
   const toggleGenre = (value: string) =>
@@ -177,7 +176,7 @@ export function OnboardingForm({ initialUsername, initialName, initialImage, nex
                         aria-label={`Play ${creator.topTrack.title}`}
                         className="rounded-full border border-zinc-700 p-2 text-zinc-300 hover:border-orange-500 hover:text-orange-400"
                         onClick={() => {
-                          player.playContext([creator.topTrack!], creator.topTrack!, { source: "OTHER" });
+                          usePlayerStore.getState().playContext([creator.topTrack!], creator.topTrack!, { source: "OTHER" });
                         }}
                       >
                         <Play className="h-3.5 w-3.5 fill-current" />

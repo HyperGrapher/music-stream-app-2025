@@ -7,7 +7,6 @@ import { Heart, MessageCircle, Play } from "lucide-react";
 import { startReport } from "@/components/player/ReportDialog";
 import Link from "next/link";
 import { toast } from "sonner";
-import { useShallow } from "zustand/react/shallow";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { usePlayAt } from "@/hooks/usePlayAt";
@@ -41,6 +40,11 @@ function TimeChip({ seconds, onClick }: { seconds: number; onClick: () => void }
 }
 
 /** `@username` in a comment becomes a link to that profile (CM-4). */
+function LiveTime() {
+  const seconds = usePlayerStore((state) => Math.floor(state.currentTime));
+  return <>{formatDuration(seconds)}</>;
+}
+
 function CommentText({ content }: { content: string }) {
   return (
     <>
@@ -96,12 +100,8 @@ function Composer({
   const [text, setText] = useState("");
   const [attachTime, setAttachTime] = useState(true);
   // Live position, only meaningful while this track is the one loaded in the player.
-  const { isCurrent, currentTime } = usePlayerStore(
-    useShallow((state) => ({
-      isCurrent: state.currentTrack?.id === track.id,
-      currentTime: state.currentTime,
-    })),
-  );
+  // PERF-01: only the boolean is subscribed here; the ticking time lives in `<LiveTime />` so the composer does not re-render 4 times a second.
+  const isCurrent = usePlayerStore((state) => state.currentTrack?.id === track.id);
 
   const create = api.comments.create.useMutation({
     onSuccess: async () => {
@@ -176,7 +176,7 @@ function Composer({
                   onChange={(event) => setAttachTime(event.target.checked)}
                   className="accent-orange-500"
                 />
-                Comment at <strong className="text-orange-400">{formatDuration(Math.floor(currentTime))}</strong>
+                Comment at <strong className="text-orange-400"><LiveTime /></strong>
               </label>
             ) : (
               "Play the track to attach a moment to your comment."
