@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { createTRPCRouter, protectedProcedure } from "@/server/api/trpc";
+import { createTRPCRouter, protectedProcedure, verifiedProcedure } from "@/server/api/trpc";
 import { setCollectionLike, setCollectionRepost, setCommentLike, setTrackRepost } from "@/server/modules/social/engagement";
 import { setFollow } from "@/server/modules/social/follow";
 import { setTrackLike } from "@/server/modules/tracks/likes";
@@ -41,11 +41,11 @@ export const engagementRouter = createTRPCRouter({
     .mutation(({ input, ctx }) => setCommentLike(ctx.db, { userId: ctx.session.user.id, ...input })),
 
   /** Repost or un-repost a public track (not your own). */
-  setTrackRepost: protectedProcedure
+  setTrackRepost: verifiedProcedure
     .input(z.object({ trackId: z.string().uuid(), reposted: z.boolean(), caption: z.string().max(140).optional() }))
     .mutation(({ input, ctx }) => setTrackRepost(ctx.db, { userId: ctx.session.user.id, ...input })),
 
-  setCollectionRepost: protectedProcedure
+  setCollectionRepost: verifiedProcedure
     .input(z.object({ collectionId: z.string().uuid(), reposted: z.boolean(), caption: z.string().max(140).optional(), secret: z.string().max(64).optional() }))
     .mutation(({ input, ctx }) => setCollectionRepost(ctx.db, { userId: ctx.session.user.id, ...input })),
 });

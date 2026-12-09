@@ -3,7 +3,7 @@ import { after, beforeEach, describe, it } from "node:test";
 
 import { recordPlay } from "@/server/modules/tracks/plays";
 
-import { callerFor, cleanup, createCollection, createTrack, createUser, db, resetRateLimits, usernameOf } from "./helpers";
+import { callerFor, cleanup, createCollection, createTrack, createUser, db, resetRateLimits, usernameOf, withAppCode } from "./helpers";
 
 after(async () => {
   await cleanup();
@@ -108,6 +108,17 @@ describe("reposts, feed and J6", () => {
     await db.track.update({ where: { id: track.id }, data: { visibility: "PUBLIC" } });
     await db.block.create({ data: { blockerId: viewer, blockedId: creator } });
     assert.equal((await callerFor(viewer).feed.list({})).items.length, 0);
+  });
+});
+
+describe("reposts need a verified email (SEC-08)", () => {
+  it("rejects track and collection reposts from unverified accounts", async () => {
+    const owner = await createUser("rv-owner");
+    const unverified = await createUser("rv-unverified", { emailVerified: false });
+    const track = await createTrack(owner, { title: "rv track" });
+    const set = await createCollection(owner, { type: "PLAYLIST", trackIds: [track.id] });
+    await assert.rejects(callerFor(unverified).engagement.setTrackRepost({ trackId: track.id, reposted: true }), withAppCode("EMAIL_NOT_VERIFIED"));
+    await assert.rejects(callerFor(unverified).engagement.setCollectionRepost({ collectionId: set.id, reposted: true }), withAppCode("EMAIL_NOT_VERIFIED"));
   });
 });
 

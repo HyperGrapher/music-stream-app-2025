@@ -8,7 +8,7 @@ Date: 2026-11-30. Commit: `7223fd3` (master, after the merge of `dev` #15). This
 
 ## Progress (updated 2026-12-01)
 
-**Done on branch `dev`: all Critical and High findings** (DB-01, BUG-01, BUG-02, BUG-03, CACHE-01, OPS-01, SEC-01, DB-02, DB-03, DB-04, DB-05, OPS-02, A11Y-01). Each one is marked `✅` and has a "Status: DONE" line with what was done and what was not. **Medium done (2026-12-09): SEC-02, SEC-03, SEC-04, BUG-04, BUG-05, BUG-06, BUG-07.** **Not started: the other Medium findings and every Low finding** (sections 2.3 and 2.4) and Waves 2 to 4 of section 6 apart from the items above.
+**Done on branch `dev`: all Critical and High findings** (DB-01, BUG-01, BUG-02, BUG-03, CACHE-01, OPS-01, SEC-01, DB-02, DB-03, DB-04, DB-05, OPS-02, A11Y-01). Each one is marked `✅` and has a "Status: DONE" line with what was done and what was not. **Medium done (2026-12-09): SEC-02, SEC-03, SEC-04, SEC-08, SEC-09, BUG-04, BUG-05, BUG-06, BUG-07.** **Not started: the other Medium findings and every Low finding** (sections 2.3 and 2.4) and Waves 2 to 4 of section 6 apart from the items above.
 
 Before you deploy: run `prisma migrate deploy` on Neon (migration `4_fk_and_hot_indexes`; the notification FK and `play_event` indexes are created without `CONCURRENTLY`). Reset and re-seed is also fine. Left for a later session: a query-count test for DB-05, `EXPLAIN` on 50k seeded tracks for DB-04, the e2e retry test for BUG-01.
 
@@ -554,7 +554,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
   - `src/server/modules/tracks/analysis.ts` (+ a new `duration-probe.ts` if parsing)
   - `tests/integration/upload-lifecycle.test.ts`
 
-### [SEC-08] Unverified accounts can repost and post captions (PRD AU-4)
+### ✅ [SEC-08] Unverified accounts can repost and post captions (PRD AU-4)
+- **Status: DONE (2026-12-09, branch `dev`).** Fixed. Both repost procedures use `verifiedProcedure`. Test: `social.test.ts`.
 - **Severity / Area / Effort:** Medium / B / S
 - **Evidence:**
   - `src/server/api/routers/engagement.ts:44-50`: `setTrackRepost: protectedProcedure` and `setCollectionRepost: protectedProcedure`, with `caption: z.string().max(140)`.
@@ -565,7 +566,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
 - **Depends on / conflicts with:** none.
 - **Files likely touched:** `src/server/api/routers/engagement.ts`, `tests/integration/social.test.ts`
 
-### [SEC-09] Anonymous plays can be inflated from one IP by changing the User-Agent
+### ✅ [SEC-09] Anonymous plays can be inflated from one IP by changing the User-Agent
+- **Status: DONE (2026-12-09, branch `dev`).** Fixed. Anonymous plays are limited per IP (120/h) and to one per IP per track per 30 min (`anonymousPlayAllowed`); the refused play answers `{ eventId: null }`. Test: `plays.test.ts`.
 - **Severity / Area / Effort:** Medium / B / S
 - **Evidence:**
   - `src/app/api/tracks/[trackId]/play/route.ts:58-62`: `computeClientHash(clientIp, userAgent, secret)` is the only anonymous identity.

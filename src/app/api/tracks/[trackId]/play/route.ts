@@ -7,6 +7,7 @@ import { accessParamsFromUrl, isTrackId } from "@/server/modules/tracks/access";
 import { authorizeTrack } from "@/server/modules/tracks/authorize";
 import { getViewerId } from "@/server/modules/tracks/delivery";
 import {
+  anonymousPlayAllowed,
   clientIpFromHeaders,
   computeClientHash,
   countryFromHeaders,
@@ -55,8 +56,13 @@ export async function POST(
   // The body is optional context from the player; a missing or malformed one never blocks a play.
   const raw: unknown = await request.json().catch(() => ({}));
   const body = bodySchema.safeParse(raw);
+  const ip = clientIpFromHeaders(request.headers);
+  // SEC-09: same answer shape, nothing recorded.
+  if (!listenerId && !(await anonymousPlayAllowed(db, ip, trackId, env.BETTER_AUTH_SECRET))) {
+    return NextResponse.json({ eventId: null });
+  }
   const clientHash = computeClientHash(
-    clientIpFromHeaders(request.headers),
+    ip,
     request.headers.get("user-agent") ?? "",
     env.BETTER_AUTH_SECRET,
   );
