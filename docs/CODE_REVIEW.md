@@ -8,7 +8,7 @@ Date: 2026-11-30. Commit: `7223fd3` (master, after the merge of `dev` #15). This
 
 ## Progress (updated 2026-12-01)
 
-**Done on branch `dev`: all Critical and High findings** (DB-01, BUG-01, BUG-02, BUG-03, CACHE-01, OPS-01, SEC-01, DB-02, DB-03, DB-04, DB-05, OPS-02, A11Y-01). Each one is marked `✅` and has a "Status: DONE" line with what was done and what was not. **Medium done (2026-12-09): SEC-02, SEC-03, SEC-04, SEC-08, SEC-09, ERR-01, A11Y-02, BUG-10, BUG-08, BUG-09, OPS-03, OPS-04, DB-10, DB-11, DB-12, BUG-04, BUG-05, BUG-06, BUG-07.** **Not started: the other Medium findings and every Low finding** (sections 2.3 and 2.4) and Waves 2 to 4 of section 6 apart from the items above.
+**Done on branch `dev`: all Critical and High findings** (DB-01, BUG-01, BUG-02, BUG-03, CACHE-01, OPS-01, SEC-01, DB-02, DB-03, DB-04, DB-05, OPS-02, A11Y-01). Each one is marked `✅` and has a "Status: DONE" line with what was done and what was not. **Medium done (2026-12-09): SEC-02, SEC-03, SEC-04, SEC-08, SEC-09, ERR-01, A11Y-02, BUG-10, BUG-08, BUG-09, OPS-03, OPS-04, DB-06 (partly), DB-09, DB-10, DB-11, DB-12, BUG-04, BUG-05, BUG-06, BUG-07.** **Not started: the other Medium findings and every Low finding** (sections 2.3 and 2.4) and Waves 2 to 4 of section 6 apart from the items above.
 
 Before you deploy: run `prisma migrate deploy` on Neon (migration `4_fk_and_hot_indexes`; the notification FK and `play_event` indexes are created without `CONCURRENTLY`). Reset and re-seed is also fine. Left for a later session: a query-count test for DB-05, `EXPLAIN` on 50k seeded tracks for DB-04, the e2e retry test for BUG-01.
 
@@ -881,7 +881,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
   - `src/server/modules/accounts/admin-role.ts`
   - `src/server/api/trpc.ts`
 
-### [DB-06] The feed and the "posts" sidebar read every activity of every followed account
+### ✅ [DB-06] The feed and the "posts" sidebar read every activity of every followed account
+- **Status: DONE (2026-12-09, branch `dev`).** Partly fixed. The feed and the posts `groupBy` only look back 90 days (`FEED_WINDOW_DAYS`), so older activity is no longer listed. Not done: the per-followed-account lateral top-N and the `DISTINCT ON` for `collectionTrack` in `posts.ts`; no `EXPLAIN ANALYZE` with 1,000 followings.
 - **Severity / Area / Effort:** Medium / C / M
 - **Evidence:**
   - `src/server/modules/feed/index.ts:41-53` runs `activity.findMany` where `actor.followers.some(...)`, `orderBy createdAt desc`, `take 60`. `newFeedCount` (`:101-108`) is polled every 60 s.
@@ -925,7 +926,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
 - **Depends on / conflicts with:** DB-03 (same package, `library/index.ts`).
 - **Files likely touched:** `src/server/modules/profiles/lists.ts`, `src/server/modules/library/index.ts`
 
-### [DB-09] Search tolerates typos only in short titles
+### ✅ [DB-09] Search tolerates typos only in short titles
+- **Status: DONE (2026-12-09, branch `dev`).** Fixed. Word similarity (`q <% title`, threshold 0.4 per query) for tracks, collections and usernames. Test: `search.test.ts`. Not checked: `EXPLAIN` still using the trigram index.
 - **Severity / Area / Effort:** Medium / C / S
 - **Evidence:** `src/server/modules/search/index.ts:61` (`t."title" % ${q}`), `:103` (collections) and `:86` (`u."name" % ${q}`). Usernames are only prefix-matched with `ILIKE`.
 - **Problem:** `%` compares the trigrams of the whole title. "midnigth" against "Midnight City (Extended Mix)" falls below 0.3, so typos only match short titles, and usernames get no typo tolerance even though `user_username_trgm_idx` exists.

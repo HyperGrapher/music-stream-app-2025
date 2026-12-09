@@ -41,12 +41,21 @@ export function tagOfQuery(raw: string): string | null {
 const likeEscape = (q: string) => q.replace(/[\\%_]/g, (c) => `\\${c}`);
 
 /** Ranked candidate ids for tracks: FTS rank + trigram similarity + prefix bonus, boosted by popularity and recency. */
+/**
+ * DB-09: `q <% title` is word similarity (a typo of one word of a long title still matches) and uses the same trigram
+ * indexes as `%`. Its threshold is a session setting, so it is set for the one transaction the query runs in.
+ */
+async function withWordThreshold<T>(db: PrismaClient, query: Prisma.PrismaPromise<T>): Promise<T> {
+  const [, rows] = await db.$transaction([db.$queryRaw`SELECT set_config('pg_trgm.word_similarity_threshold', '0.4', true)`, query]);
+  return rows;
+}
+
 async function trackIds(db: PrismaClient, q: string, filters: TrackFilters, now: Date) {
   const like = `${likeEscape(q)}%`;
   const range = filters.duration ? DURATION_BUCKETS[filters.duration] : null;
   const since = filters.added ? new Date(now.getTime() - ADDED_WINDOWS[filters.added]) : null;
   const licenses = filters.license ? [...LICENSE_USES[filters.license]] : null;
-  const rows = await db.$queryRaw<{ id: string }[]>(Prisma.sql`
+  const rows = await withWordThreshold(db, db.$queryRaw<{ id: string }[]>(Prisma.sql`
     -- DB-04: candidates come from index-driven arms (FTS, trigram, matched creators) combined with UNION, then ranked.
     -- A subquery arm inside one big OR would force a sequential scan of "track".
     WITH query AS (SELECT websearch_to_tsquery('simple', ${q}) AS tsq),
@@ -58,7 +67,7 @@ async function trackIds(db: PrismaClient, q: string, filters: TrackFilters, now:
     ),
     cand AS (
       SELECT t.id FROM "track" t, query WHERE ms_track_tsv(t."title", t."artistName", t."genre", t."tags", t."description") @@ query.tsq
-      UNION SELECT t.id FROM "track" t WHERE t."title" % ${q} OR t."title" ILIKE ${like}
+      UNION SELECT t.id FROM "track" t WHERE ${q} <% t."title" OR t."title" ILIKE ${like}
       UNION SELECT t.id FROM "track" t JOIN matched_creators mc ON t."creatorId" = mc.id
     )
     SELECT t.id FROM "track" t JOIN cand ON cand.id = t.id, query
@@ -70,45 +79,45 @@ async function trackIds(db: PrismaClient, q: string, filters: TrackFilters, now:
       ${licenses ? Prisma.sql`AND t."license"::text = ANY(${licenses})` : Prisma.empty}
     ORDER BY (
         ts_rank_cd(ms_track_tsv(t."title", t."artistName", t."genre", t."tags", t."description"), query.tsq, 32)
-        + 0.8 * similarity(t."title", ${q})
+        + 0.8 * greatest(similarity(t."title", ${q}), word_similarity(${q}, t."title"))
         + CASE WHEN t."title" ILIKE ${like} THEN 0.5 ELSE 0 END
         + CASE WHEN t."creatorId" IN (SELECT id FROM matched_creators) THEN 0.3 ELSE 0 END
       ) * ln(t."playCount" + t."likeCount" + 2)
         / (1 + extract(epoch FROM (${now}::timestamptz - coalesce(t."publishedAt", t."createdAt"))) / 86400 / 365) DESC,
       t.id ASC
-    LIMIT ${CANDIDATES}`);
+    LIMIT ${CANDIDATES}`));
   return rows.map((r) => r.id);
 }
 
 async function userIds(db: PrismaClient, q: string) {
   const like = `${likeEscape(q.toLowerCase())}%`;
-  const rows = await db.$queryRaw<{ id: string }[]>(Prisma.sql`
+  const rows = await withWordThreshold(db, db.$queryRaw<{ id: string }[]>(Prisma.sql`
     WITH query AS (SELECT websearch_to_tsquery('simple', ${q}) AS tsq)
     SELECT u.id FROM "user" u, query
     WHERE u.status = 'ACTIVE' AND u."onboardedAt" IS NOT NULL
-      AND (ms_user_tsv(u."name", u."username", u."bio") @@ query.tsq OR u."name" % ${q} OR u."username" ILIKE ${like} OR u."name" ILIKE ${like})
+      AND (ms_user_tsv(u."name", u."username", u."bio") @@ query.tsq OR u."name" % ${q} OR ${q} <% u."username" OR u."username" ILIKE ${like} OR u."name" ILIKE ${like})
     ORDER BY (
         ts_rank_cd(ms_user_tsv(u."name", u."username", u."bio"), query.tsq, 32)
         + 0.8 * greatest(similarity(u."name", ${q}), similarity(u."username", ${q}))
         + CASE WHEN u."username" ILIKE ${like} OR u."name" ILIKE ${like} THEN 0.5 ELSE 0 END
       ) * ln(u."followerCount" + 2) DESC, u.id ASC
-    LIMIT ${CANDIDATES}`);
+    LIMIT ${CANDIDATES}`));
   return rows.map((r) => r.id);
 }
 
 async function collectionIds(db: PrismaClient, q: string, kind: "albums" | "playlists") {
   const like = `${likeEscape(q)}%`;
   const types = kind === "albums" ? [...RELEASE_TYPES] : ["PLAYLIST"];
-  const rows = await db.$queryRaw<{ id: string }[]>(Prisma.sql`
+  const rows = await withWordThreshold(db, db.$queryRaw<{ id: string }[]>(Prisma.sql`
     WITH query AS (SELECT websearch_to_tsquery('simple', ${q}) AS tsq)
     SELECT c.id FROM "collection" c JOIN "user" o ON o.id = c."ownerId", query
     WHERE c."moderationState" = 'VISIBLE' AND c.visibility = 'PUBLIC' AND o.status = 'ACTIVE' AND c."type"::text = ANY(${types})
-      AND (ms_track_tsv(c."title", NULL, c."genre", c."tags", c."description") @@ query.tsq OR c."title" % ${q} OR c."title" ILIKE ${like})
+      AND (ms_track_tsv(c."title", NULL, c."genre", c."tags", c."description") @@ query.tsq OR ${q} <% c."title" OR c."title" ILIKE ${like})
     ORDER BY (
         ts_rank_cd(ms_track_tsv(c."title", NULL, c."genre", c."tags", c."description"), query.tsq, 32)
         + 0.8 * similarity(c."title", ${q}) + CASE WHEN c."title" ILIKE ${like} THEN 0.5 ELSE 0 END
       ) * ln(c."playCount" + c."likeCount" + 2) DESC, c.id ASC
-    LIMIT ${CANDIDATES}`);
+    LIMIT ${CANDIDATES}`));
   return rows.map((r) => r.id);
 }
 

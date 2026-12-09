@@ -91,9 +91,9 @@ export const clearTasteCache = () => profileCache.clear();
 const candidateSelect = { id: true, creatorId: true, genre: true, tags: true, playCount: true, likeCount: true, publishedAt: true, createdAt: true } as const;
 
 /** Trending public tracks (recent plays), optionally within genres: the cold-start answer and the Home "Trending in X" rows. */
-export async function trendingTracks(db: PrismaClient, { genres, limit = 12, days = 30, viewerId = null, excludeIds = [], now = clockNow() }: { genres?: string[]; limit?: number; days?: number; viewerId?: string | null; excludeIds?: string[]; now?: Date } = {}) {
+export async function trendingTracks(db: PrismaClient, { genres, limit = 12, days = 30, viewerId = null, excludeIds = [], excludeCreatorIds = [], now = clockNow() }: { genres?: string[]; limit?: number; days?: number; viewerId?: string | null; excludeIds?: string[]; excludeCreatorIds?: string[]; now?: Date } = {}) {
   const rows = await db.track.findMany({
-    where: { AND: [publicTrackWhere(now), { publishedAt: { gte: new Date(now.getTime() - days * DAY_MS) } }, ...(genres?.length ? [{ genre: { in: genres } }] : []), ...(excludeIds.length ? [{ id: { notIn: excludeIds } }] : [])] },
+    where: { AND: [publicTrackWhere(now), { publishedAt: { gte: new Date(now.getTime() - days * DAY_MS) } }, ...(genres?.length ? [{ genre: { in: genres } }] : []), ...(excludeIds.length ? [{ id: { notIn: excludeIds } }] : []), ...(excludeCreatorIds.length ? [{ creatorId: { notIn: excludeCreatorIds } }] : [])] },
     orderBy: [{ playCount: "desc" }, { likeCount: "desc" }, { id: "asc" }],
     take: limit * 3,
     select: { ...trackDtoSelect, ...likedByMeSelect(viewerId) },
@@ -141,7 +141,7 @@ export async function recommendForUser(db: PrismaClient, userId: string, { limit
   const co = new Set(coLikedIds);
   const candidates: (Candidate & { createdAt: Date })[] = rows.map((r) => ({ ...r, publishedAt: r.publishedAt ?? r.createdAt, coLiked: co.has(r.id) }));
   const ranked = diversify(rank(candidates, profile.taste, now), limit);
-  if (ranked.length === 0) return trendingTracks(db, { genres: profile.favouriteGenres, limit, viewerId: userId, excludeIds: [...profile.exclude], now });
+  if (ranked.length === 0) return trendingTracks(db, { genres: profile.favouriteGenres, limit, viewerId: userId, excludeIds: [...profile.exclude], excludeCreatorIds: [...profile.blocked], now });
 
   const full = await db.track.findMany({ where: { id: { in: ranked.map((r) => r.id) } }, select: { ...trackDtoSelect, ...likedByMeSelect(userId) } });
   const byId = new Map(full.map((t) => [t.id, t]));

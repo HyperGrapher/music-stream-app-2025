@@ -31,7 +31,8 @@ export async function listFeed(
   const types = FEED_TABS[tab];
   const where: Prisma.ActivityWhereInput = {
     actor: { status: "ACTIVE", followers: { some: { followerId: viewerId } }, blockedBy: { none: { blockerId: viewerId } }, blocking: { none: { blockedId: viewerId } } },
-    createdAt: { lte: now },
+    // DB-06: a bounded window keeps the follow semi-join from reading every activity ever written.
+    createdAt: { gte: new Date(now.getTime() - FEED_WINDOW_DAYS * 86_400_000), lte: now },
     ...(types ? { type: { in: [...types] } } : {}),
     AND: [
       { OR: [{ track: publicTrackWhere(now) }, { collection: publicCollectionWhere() }] },
@@ -104,6 +105,9 @@ export async function listFeed(
   const exhausted = !cut && rows.length < RAW_PAGE;
   return { items, nextCursor: exhausted || !lastUsed ? null : { createdAt: lastUsed.createdAt, id: lastUsed.id } };
 }
+
+/** The feed reaches back this far; older activity is not listed. */
+export const FEED_WINDOW_DAYS = 90;
 
 /** How many feed items are newer than `since` (the "New posts" pill, FD-5). */
 export async function newFeedCount(db: PrismaClient, viewerId: string, since: Date, now = clockNow()) {

@@ -10,6 +10,18 @@ after(async () => {
 
 const unique = () => `zq${crypto.randomUUID().replaceAll("-", "").slice(0, 8)}`;
 
+describe("search typo tolerance in long titles and usernames (DB-09)", () => {
+  it("finds a long title by a mistyped word and a person by a mistyped username", async () => {
+    const owner = await createUser("srch-wt");
+    await db.user.update({ where: { id: owner }, data: { username: "demowtqz", onboardedAt: new Date() } });
+    const track = await createTrack(owner, { title: "Midnight City (Extended Mix) wtqz" });
+    const api = callerFor().search;
+    assert.ok((await api.tracks({ q: "midnigth" })).items.some((t) => t.id === track.id), "mistyped word of a long title");
+    const people = await api.people({ q: "demmowtqz" });
+    assert.ok(people.items.some((u) => u.username === "demowtqz"), "mistyped username");
+  });
+});
+
 describe("search", () => {
   it("finds by title, artist and tags; tolerates typos; prefix-matches; ranks popular above equal matches", async () => {
     const word = unique();

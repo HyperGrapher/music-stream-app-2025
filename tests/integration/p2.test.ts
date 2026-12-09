@@ -42,8 +42,8 @@ describe("New & Hot ranking (DB-12)", () => {
     const genre = `hot-${crypto.randomUUID().slice(0, 6)}`;
     const template = await createTrack(owner, { title: "hot template", genre });
     await db.$executeRawUnsafe(`
-      INSERT INTO "track" ("id", "slug", "secretToken", "playCount", "title", "creatorId", "audioAssetId", "genre", "visibility", "publishedAt")
-      SELECT gen_random_uuid(), 'bulk-' || n, 'tok' || n || '-${genre}', 1, 'bulk ' || n, "creatorId", "audioAssetId", "genre", "visibility", "publishedAt"
+      INSERT INTO "track" ("id", "slug", "secretToken", "playCount", "title", "creatorId", "audioAssetId", "genre", "visibility", "publishedAt", "durationMs", "mimeType", "updatedAt")
+      SELECT gen_random_uuid(), 'bulk-' || n, 'tok' || n || '-${genre}', 1, 'bulk ' || n, "creatorId", "audioAssetId", "genre", "visibility", "publishedAt", "durationMs", "mimeType", now()
       FROM "track", generate_series(1, 600) n WHERE id = '${template.id}'`);
     assert.equal(await db.track.count({ where: { genre } }), 601);
     const best = await createTrack(owner, { title: "best of all", genre, playCount: 100_000 });
