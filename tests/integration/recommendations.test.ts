@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { after, beforeEach, describe, it } from "node:test";
 
-import { clearTasteCache } from "@/server/modules/recommendations";
+import { clearTasteCache, rememberProfile } from "@/server/modules/recommendations";
 
 import { callerFor, cleanup, createTrack, createUser, db, resetRateLimits } from "./helpers";
 
@@ -15,6 +15,33 @@ beforeEach(async () => {
 });
 
 const genreOf = () => `g${crypto.randomUUID().replaceAll("-", "").slice(0, 8)}`;
+
+describe("taste cache (BUG-10)", () => {
+  it("a block and a fresh like apply at once although the profile is cached", async () => {
+    const genre = genreOf();
+    const listener = await createUser("tc-listener");
+    const artist = await createUser("tc-artist");
+    const seed = await createTrack(artist, { title: "tc seed", genre });
+    await db.trackLike.create({ data: { userId: listener, trackId: seed.id } });
+    const a = await createTrack(artist, { title: "tc a", genre, playCount: 9 });
+    const other = await createUser("tc-other");
+    const b = await createTrack(other, { title: "tc b", genre, playCount: 8 });
+    const warm = (await callerFor(listener).discover.forYou({ limit: 12 })).map((t) => t.id);
+    assert.ok(warm.includes(a.id) && warm.includes(b.id));
+    await callerFor(listener).trust.setBlock({ userId: artist, blocked: true });
+    await callerFor(listener).engagement.setTrackLike({ trackId: b.id, liked: true });
+    const after = (await callerFor(listener).discover.forYou({ limit: 12 })).map((t) => t.id);
+    assert.ok(!after.includes(a.id), "blocked creator is gone at once");
+    assert.ok(!after.includes(b.id), "just-liked track is gone at once");
+  });
+
+  it("the cache stays within its cap, dropping the oldest", () => {
+    const cache = new Map<string, { at: number; value: never }>();
+    for (let i = 0; i < 12; i++) rememberProfile(`u${i}`, {} as never, cache, 5, 1000 + i);
+    assert.equal(cache.size, 5);
+    assert.ok(!cache.has("u0") && cache.has("u11"));
+  });
+});
 
 describe("discover.forYou (recommendations)", () => {
   it("recommends tracks matching liked genres, never what was liked/own/played, capped per creator", async () => {
