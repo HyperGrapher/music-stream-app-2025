@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, memo } from 'react';
+import * as DialogPrimitive from '@radix-ui/react-dialog';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { TransportButton } from '@/components/brand/TransportButton';
@@ -370,7 +371,7 @@ function MiniPlayer() {
     <div className="sm:hidden fixed left-0 right-0 bottom-[calc(56px+env(safe-area-inset-bottom))] z-50 bg-zinc-900 border-t border-line">
       <div className="h-0.5 bg-neutral-700"><div className="h-full bg-ember-500" style={{ width: `${pct}%` }} /></div>
       <div className="flex items-center gap-3 px-3 py-2">
-        <button type="button" className="flex min-w-0 flex-1 items-center gap-3 text-left" onClick={() => setSheetOpen(true)}>
+        <button type="button" data-open-player className="flex min-w-0 flex-1 items-center gap-3 text-left" onClick={() => setSheetOpen(true)}>
           <span className="sr-only">Open player: </span>
           <img src={currentTrack.artworkUrl ?? '/placeholder-track.jpg'} alt="" className="h-10 w-10 rounded-sm object-cover" />
           <span className="min-w-0">
@@ -389,8 +390,12 @@ function MiniPlayer() {
 function PlayerSheet() {
   const { open, track, setOpen } = usePlayerStore(useShallow((state) => ({ open: state.sheetOpen, track: state.currentTrack, setOpen: state.setSheetOpen })));
   if (!open || !track) return null;
+  // A11Y-03: Radix Dialog gives the sheet modal semantics, initial focus, a focus trap, Escape and focus return.
   return (
-    <div role="dialog" aria-label="Player" className="sm:hidden fixed inset-0 z-[60] flex flex-col gap-4 bg-zinc-950 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+    <DialogPrimitive.Root open onOpenChange={setOpen}>
+    <DialogPrimitive.Portal>
+    <DialogPrimitive.Content aria-describedby={undefined} onCloseAutoFocus={(event) => { event.preventDefault(); document.querySelector<HTMLElement>("[data-open-player]")?.focus(); }} className="sm:hidden fixed inset-0 z-[60] flex flex-col gap-4 bg-zinc-950 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+      <DialogPrimitive.Title className="sr-only">Player</DialogPrimitive.Title>
       <div className="flex items-center justify-between">
         <Button variant="ghost" size="icon" onClick={() => setOpen(false)} aria-label="Close player"><ChevronDown className="w-6 h-6" /></Button>
         <TrackMenu track={track} />
@@ -409,7 +414,9 @@ function PlayerSheet() {
         <ShuffleRepeat />
         <QueueButton />
       </div>
-    </div>
+    </DialogPrimitive.Content>
+    </DialogPrimitive.Portal>
+    </DialogPrimitive.Root>
   );
 }
 

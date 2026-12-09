@@ -781,7 +781,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
 - **Depends on / conflicts with:** ARCH-01 (same package W3-P1).
 - **Files likely touched:** `src/store/player.tsx` (later `features/player/shortcuts.ts`)
 
-### [A11Y-03] The phone player sheet is a dialog without focus management
+### ✅ [A11Y-03] The phone player sheet is a dialog without focus management
+- **Status: PARTLY DONE (2026-12-09, branch `dev`).** Partly fixed. The phone player sheet is a Radix Dialog (modal, initial focus, focus trap, Escape, focus returns to the mini player). E2E: `a11y.e2e.spec.ts` phone layout. Not done: `PostsViewer` still has its own dialog markup.
 - **Severity / Area / Effort:** Medium / F / M
 - **Evidence:** `src/app/_components/GlobalPlaybackControls.tsx:356-359`: `<div role="dialog" aria-label="Player" …>`, rendered conditionally. It has no `aria-modal`, no initial focus, no focus trap, no Escape handling and no focus return. `src/components/posts/PostsViewer.tsx:208` has the same gaps.
 - **Problem:** On phones, keyboard and switch users land behind the sheet, and the background content stays in the tab order.
