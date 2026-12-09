@@ -27,6 +27,8 @@ const env = {
   R2_ACCESS_KEY_ID: process.env.R2_ACCESS_KEY_ID || "e2e-access-key",
   R2_SECRET_ACCESS_KEY: process.env.R2_SECRET_ACCESS_KEY || "e2e-secret-key",
   R2_BUCKET_NAME: process.env.R2_BUCKET_NAME || "e2e-bucket",
+  // The suite signs up far more than 30 accounts from one address within 15 minutes (SEC-05 limit).
+  AUTH_RATE_LIMIT_IP_MAX: "100000",
   NEXT_TELEMETRY_DISABLED: "1",
 };
 const run = (cmd, input) => execSync(cmd, { stdio: ["pipe", "inherit", "inherit"], env, input });

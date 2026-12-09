@@ -46,6 +46,8 @@ export const env = createEnv({
     // Comma-separated emails that get the ADMIN role at sign-in.
     ADMIN_EMAILS: z.string().optional(),
     // Bearer secret for /api/cron/daily (Vercel sets it automatically for crons).
+    /** Overrides the per-IP sign-in/sign-up limit (30 per 15 minutes). The e2e suite creates dozens of accounts from one address. */
+    AUTH_RATE_LIMIT_IP_MAX: z.coerce.number().int().positive().optional(),
     CRON_SECRET: z.string().optional().refine(requiredInProduction(), "CRON_SECRET is required in production (the daily cron answers 401 without it)"),
     NODE_ENV: z
       .enum(["development", "test", "production"])
@@ -81,6 +83,7 @@ export const env = createEnv({
     RESEND_API_KEY: process.env.RESEND_API_KEY,
     EMAIL_FROM: process.env.EMAIL_FROM,
     ADMIN_EMAILS: process.env.ADMIN_EMAILS,
+    AUTH_RATE_LIMIT_IP_MAX: process.env.AUTH_RATE_LIMIT_IP_MAX,
     CRON_SECRET: process.env.CRON_SECRET,
     NODE_ENV: process.env.NODE_ENV,
     NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL,

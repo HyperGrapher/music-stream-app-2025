@@ -56,7 +56,7 @@ export const auth = betterAuth({
             if (LIMITED_AUTH_PATHS.has(ctx.path)) {
                 const email = (ctx.body as { email?: unknown } | undefined)?.email;
                 const ip = ctx.headers ? clientIpFromHeaders(ctx.headers) : "unknown";
-                const checks = [consumeRateLimit(db, `auth:${ctx.path}:ip:${ip}`, RATE_LIMITS.authPerIp)];
+                const checks = [consumeRateLimit(db, `auth:${ctx.path}:ip:${ip}`, { ...RATE_LIMITS.authPerIp, max: env.AUTH_RATE_LIMIT_IP_MAX ?? RATE_LIMITS.authPerIp.max })];
                 if (typeof email === "string" && email) checks.push(consumeRateLimit(db, `auth:${ctx.path}:email:${email.toLowerCase().slice(0, 200)}`, RATE_LIMITS.authPerEmail));
                 if ((await Promise.all(checks)).some((r) => !r.ok)) throw new APIError("TOO_MANY_REQUESTS", { message: "Too many attempts. Try again in a few minutes." });
             }

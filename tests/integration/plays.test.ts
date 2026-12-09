@@ -3,6 +3,7 @@ import { after, describe, it } from "node:test";
 
 import {
   anonymousPlayAllowed,
+  latestAnonymousEvent,
   PLAY_DEDUPE_WINDOW_MS,
   recordPlay,
 } from "@/server/modules/tracks/plays";
@@ -138,5 +139,14 @@ describe("anonymous play limits (SEC-09)", () => {
     for (let i = 0; i < 20; i++) results.push(await anonymousPlayAllowed(db, ip, id, "test-secret"));
     assert.equal(results.filter(Boolean).length, 1);
     assert.equal(await anonymousPlayAllowed(db, "198.51.100.9", id, "test-secret"), true, "another address still counts");
+  });
+
+  it("a refused anonymous play still points at the client's latest event, so progress can be reported", async () => {
+    const { id } = await newTrack();
+    assert.equal(await latestAnonymousEvent(db, id, "hash-a"), null);
+    await recordPlay(db, { trackId: id, listenerId: null, clientHash: "hash-a" });
+    const event = await db.playEvent.findFirstOrThrow({ where: { trackId: id, clientHash: "hash-a" } });
+    assert.equal(await latestAnonymousEvent(db, id, "hash-a"), event.id);
+    assert.equal(await latestAnonymousEvent(db, id, "hash-b"), null, "another client has none");
   });
 });

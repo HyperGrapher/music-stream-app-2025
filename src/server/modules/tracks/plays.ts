@@ -73,6 +73,12 @@ export async function anonymousPlayAllowed(db: PrismaClient, ip: string, trackId
   return overall.ok;
 }
 
+/** The most recent play event of an anonymous client on a track, or null: what a refused (rate-limited) play answers with. */
+export async function latestAnonymousEvent(db: PrismaClient, trackId: string, clientHash: string): Promise<string | null> {
+  const event = await db.playEvent.findFirst({ where: { trackId, listenerId: null, clientHash }, orderBy: { createdAt: "desc" }, select: { id: true } });
+  return event?.id ?? null;
+}
+
 /** Like `recordPlay`, but also returns the id of the event the listener's progress is reported against (a deduped play answers with the listener's most recent event). */
 export async function recordPlayEvent(
   db: PrismaClient,
