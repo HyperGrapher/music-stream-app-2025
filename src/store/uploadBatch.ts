@@ -64,6 +64,36 @@ interface BatchState {
   clearPublished: () => void;
 }
 
+/** BUG-09: no progress for this long means the connection is dead; a slow but moving upload is never cut off. */
+export const UPLOAD_STALL_MS = 60_000;
+
+/** PUTs `file` with `xhr`. There is no total timeout (a 100 MB file on a slow link needs longer than any fixed one); a watchdog aborts only a stalled upload. */
+export function putWithStallWatchdog(xhr: XMLHttpRequest, url: string, file: Blob, contentType: string, onProgress: (percent: number) => void, stallMs = UPLOAD_STALL_MS) {
+  return new Promise<void>((resolve, reject) => {
+    let watchdog: ReturnType<typeof setTimeout> | undefined;
+    let stalled = false;
+    const arm = () => {
+      clearTimeout(watchdog);
+      watchdog = setTimeout(() => { stalled = true; xhr.abort(); }, stallMs);
+    };
+    const done = (action: () => void) => { clearTimeout(watchdog); action(); };
+    xhr.upload.onprogress = (event) => {
+      arm();
+      if (event.lengthComputable) onProgress(Math.round((event.loaded / event.total) * 100));
+    };
+    xhr.onload = () => done(() => (xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error(`Upload failed (${xhr.status})`))));
+    xhr.onerror = () => done(() => reject(new Error("Network error during upload")));
+    xhr.onabort = () => done(() => reject(new Error(stalled ? "The upload stalled. Check your connection and retry." : "Canceled")));
+    xhr.open("PUT", url);
+    xhr.setRequestHeader("Content-Type", contentType);
+    arm();
+    xhr.send(file);
+  });
+}
+
+/** Thrown inside `run` when the item was removed meanwhile; it only unwinds, the item is already gone. */
+class RemovedError extends Error {}
+
 const xhrs = new Map<string, XMLHttpRequest>();
 let activeUploads = 0;
 let activeDecodes = 0;
@@ -92,6 +122,8 @@ export const useUploadBatch = create<BatchState>((set, get) => {
     }
   };
 
+  const isGone = (id: string) => !get().items.some((i) => i.id === id);
+
   const run = async (id: string) => {
     const item = get().items.find((i) => i.id === id);
     if (item?.state !== "queued") return;
@@ -104,25 +136,18 @@ export const useUploadBatch = create<BatchState>((set, get) => {
         contentType: contentTypeOf(item.file),
         fileSize: item.file.size,
       });
+      // BUG-08: removed or reset while the URL was requested: release the asset, upload nothing.
+      if (isGone(id)) {
+        void vanillaApi.upload.cancelUpload.mutate({ mediaAssetId }).catch(() => undefined);
+        throw new RemovedError();
+      }
       patch(id, { mediaAssetId });
 
       // Decode while the bytes upload (UP-4): at most two decodes at a time.
       const analysis = withDecodeSlot(() => analyzeAudioFile(item.file)).catch(() => undefined);
-      await new Promise<void>((resolve, reject) => {
-        const xhr = new XMLHttpRequest();
-        xhrs.set(id, xhr);
-        xhr.upload.onprogress = (event) => {
-          if (event.lengthComputable) patch(id, { progress: Math.round((event.loaded / event.total) * 100) });
-        };
-        xhr.onload = () => (xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error(`Upload failed (${xhr.status})`)));
-        xhr.onerror = () => reject(new Error("Network error during upload"));
-        xhr.onabort = () => reject(new Error("Canceled"));
-        xhr.ontimeout = () => reject(new Error("The upload timed out"));
-        xhr.timeout = 10 * 60_000;
-        xhr.open("PUT", uploadUrl);
-        xhr.setRequestHeader("Content-Type", contentTypeOf(item.file));
-        xhr.send(item.file);
-      });
+      const xhr = new XMLHttpRequest();
+      xhrs.set(id, xhr);
+      await putWithStallWatchdog(xhr, uploadUrl, item.file, contentTypeOf(item.file), (progress) => patch(id, { progress }));
       xhrs.delete(id);
       // Slot freed as soon as the bytes are up; the rest is light work.
       held = false;
@@ -131,16 +156,22 @@ export const useUploadBatch = create<BatchState>((set, get) => {
 
       patch(id, { state: "analysing", progress: 100 });
       const result = await analysis;
+      if (isGone(id)) throw new RemovedError();
       if (!result) {
         void vanillaApi.upload.cancelUpload.mutate({ mediaAssetId }).catch(() => undefined);
         throw new Error("Your browser can't read this file. Try MP3, WAV or FLAC.");
       }
       patch(id, { state: "verifying" });
+      if (isGone(id)) throw new RemovedError();
       const verified = await vanillaApi.upload.markUploadComplete.mutate({ mediaAssetId, analysis: result });
       patch(id, { state: "ready", durationMs: verified.durationMs });
     } catch (error) {
       xhrs.delete(id);
       if (held) activeUploads--;
+      if (error instanceof RemovedError) {
+        pump();
+        return;
+      }
       const message = error instanceof Error && !("data" in error) ? error.message : friendlyError(error as never, "Upload failed");
       // A removed item is gone from the list; patching it is a no-op.
       patch(id, { state: "failed", error: message });

@@ -8,7 +8,7 @@ Date: 2026-11-30. Commit: `7223fd3` (master, after the merge of `dev` #15). This
 
 ## Progress (updated 2026-12-01)
 
-**Done on branch `dev`: all Critical and High findings** (DB-01, BUG-01, BUG-02, BUG-03, CACHE-01, OPS-01, SEC-01, DB-02, DB-03, DB-04, DB-05, OPS-02, A11Y-01). Each one is marked `✅` and has a "Status: DONE" line with what was done and what was not. **Medium done (2026-12-09): SEC-02, SEC-03, SEC-04, SEC-08, SEC-09, ERR-01, A11Y-02, BUG-10, BUG-04, BUG-05, BUG-06, BUG-07.** **Not started: the other Medium findings and every Low finding** (sections 2.3 and 2.4) and Waves 2 to 4 of section 6 apart from the items above.
+**Done on branch `dev`: all Critical and High findings** (DB-01, BUG-01, BUG-02, BUG-03, CACHE-01, OPS-01, SEC-01, DB-02, DB-03, DB-04, DB-05, OPS-02, A11Y-01). Each one is marked `✅` and has a "Status: DONE" line with what was done and what was not. **Medium done (2026-12-09): SEC-02, SEC-03, SEC-04, SEC-08, SEC-09, ERR-01, A11Y-02, BUG-10, BUG-08, BUG-09, BUG-04, BUG-05, BUG-06, BUG-07.** **Not started: the other Medium findings and every Low finding** (sections 2.3 and 2.4) and Waves 2 to 4 of section 6 apart from the items above.
 
 Before you deploy: run `prisma migrate deploy` on Neon (migration `4_fk_and_hot_indexes`; the notification FK and `play_event` indexes are created without `CONCURRENTLY`). Reset and re-seed is also fine. Left for a later session: a query-count test for DB-05, `EXPLAIN` on 50k seeded tracks for DB-04, the e2e retry test for BUG-01.
 
@@ -645,7 +645,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
   - `src/server/modules/publishing/fields.ts`
   - `tests/integration/editing.test.ts`
 
-### [BUG-08] A removed or reset upload keeps uploading and completing in the background
+### ✅ [BUG-08] A removed or reset upload keeps uploading and completing in the background
+- **Status: DONE (2026-12-09, branch `dev`).** Fixed. `run` checks after the URL request, the analysis and before verifying whether the item was removed; it cancels the asset and stops. Not done: a unit test of the mocked `getUploadUrl` race.
 - **Severity / Area / Effort:** Medium / A / S
 - **Evidence:**
   - `src/store/uploadBatch.ts:102-113`: the xhr is registered (`xhrs.set`) only after `getUploadUrl` resolves.
@@ -657,7 +658,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
 - **Depends on / conflicts with:** BUG-09, PERF-02 (same package).
 - **Files likely touched:** `src/store/uploadBatch.ts` (+ new `uploadBatch.test.ts`)
 
-### [BUG-09] The 10-minute total XHR timeout fails large uploads on slow links every time
+### ✅ [BUG-09] The 10-minute total XHR timeout fails large uploads on slow links every time
+- **Status: DONE (2026-12-09, branch `dev`).** Fixed. No total timeout; `putWithStallWatchdog` aborts only after 60 s without progress. Test: `uploadBatch.test.ts`. The presigned-URL TTL (SEC-06) is still not checked against long uploads.
 - **Severity / Area / Effort:** Medium / A / S
 - **Evidence:** `src/store/uploadBatch.ts:121`: `xhr.timeout = 10 * 60_000`. Pro files may be 100 MB (`:34`).
 - **Problem:** `timeout` covers the whole request. 100 MB needs more than ~1.4 Mbps of upload to finish in 10 minutes. Slower mobile or Wi-Fi uploads always fail, and Retry restarts from 0.
