@@ -15,7 +15,7 @@ export function rememberProfile(userId: string, value: Profile, cache = profileC
   cache.delete(userId);
   if (cache.size >= max) {
     for (const [key, entry] of cache) if (nowMs - entry.at >= CACHE_MS) cache.delete(key);
-    while (cache.size >= max) cache.delete(cache.keys().next().value as string);
+    while (cache.size >= max) cache.delete(cache.keys().next().value!);
   }
   cache.set(userId, { at: nowMs, value });
 }
