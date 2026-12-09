@@ -1,7 +1,7 @@
 import { Prisma, type PrismaClient } from "@/generated/prisma/client";
 import { now as clockNow } from "@/server/clock";
 import { likedByMeSelect, toTrackDto, trackDtoSelect } from "@/server/modules/tracks/dto";
-import { publicTrackWhere } from "@/server/modules/visibility";
+import { accessibleTrackSql, publicTrackWhere } from "@/server/modules/visibility";
 
 const DAY_MS = 86_400_000;
 const CACHE_MS = 10 * 60_000;
@@ -57,19 +57,18 @@ export async function topChart(db: PrismaClient, { genre, limit = 50, viewerId =
 export async function newAndHotChart(db: PrismaClient, { genre, limit = 50, viewerId = null, now = clockNow() }: { genre?: string; limit?: number; viewerId?: string | null; now?: Date } = {}) {
   const entries = await ranked(`hot:${genre ?? "all"}`, async () => {
     const since = new Date(now.getTime() - 30 * DAY_MS);
-    const rows = await db.track.findMany({
-      where: { AND: [publicTrackWhere(now), { publishedAt: { gte: since } }, ...(genre ? [{ genre }] : [])] },
-      select: { id: true, playCount: true, publishedAt: true },
-      take: 500,
-    });
-    return rows
-      .map((r) => {
-        const ageDays = Math.max(1, (now.getTime() - (r.publishedAt ?? now).getTime()) / DAY_MS);
-        return { id: r.id, plays: r.playCount, score: (r.playCount / ageDays) * (1 + (30 - Math.min(30, ageDays)) / 30) };
-      })
-      .sort((a, b) => b.score - a.score || a.id.localeCompare(b.id))
-      .slice(0, limit * 2)
-      .map(({ id, plays }) => ({ id, plays }));
+    // DB-12: scored and limited in SQL, so a busy month cannot hide the best tracks behind an arbitrary row limit.
+    const rows = await db.$queryRaw<{ id: string; plays: number }[]>(Prisma.sql`
+      SELECT id, "playCount" AS plays FROM (
+        SELECT t.id, t."playCount",
+               GREATEST(1, EXTRACT(EPOCH FROM (${now}::timestamptz - t."publishedAt")) / 86400) AS age
+        FROM "track" t JOIN "user" u ON u.id = t."creatorId"
+        WHERE ${accessibleTrackSql(null, now)} AND t."publishedAt" >= ${since}
+          ${genre ? Prisma.sql`AND t."genre" = ${genre}` : Prisma.empty}
+      ) x
+      ORDER BY ("playCount"::float8 / age) * (1 + (30 - LEAST(30, age)) / 30) DESC, id ASC
+      LIMIT ${limit * 2}`);
+    return rows.map((r) => ({ id: r.id, plays: Number(r.plays) }));
   });
   return hydrate(db, entries, viewerId, now, limit);
 }

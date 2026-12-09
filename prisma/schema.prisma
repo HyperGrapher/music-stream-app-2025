@@ -982,7 +982,6 @@ model PageView {
   lastSeenAt  DateTime @default(now())
 
   @@index([startedAt])
-  @@index([lastSeenAt])
   @@index([visitorId, startedAt])
   @@index([sessionId, startedAt])
   @@index([userId])

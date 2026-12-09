@@ -8,7 +8,7 @@ Date: 2026-11-30. Commit: `7223fd3` (master, after the merge of `dev` #15). This
 
 ## Progress (updated 2026-12-01)
 
-**Done on branch `dev`: all Critical and High findings** (DB-01, BUG-01, BUG-02, BUG-03, CACHE-01, OPS-01, SEC-01, DB-02, DB-03, DB-04, DB-05, OPS-02, A11Y-01). Each one is marked `✅` and has a "Status: DONE" line with what was done and what was not. **Medium done (2026-12-09): SEC-02, SEC-03, SEC-04, SEC-08, SEC-09, ERR-01, A11Y-02, BUG-10, BUG-08, BUG-09, OPS-03, OPS-04, BUG-04, BUG-05, BUG-06, BUG-07.** **Not started: the other Medium findings and every Low finding** (sections 2.3 and 2.4) and Waves 2 to 4 of section 6 apart from the items above.
+**Done on branch `dev`: all Critical and High findings** (DB-01, BUG-01, BUG-02, BUG-03, CACHE-01, OPS-01, SEC-01, DB-02, DB-03, DB-04, DB-05, OPS-02, A11Y-01). Each one is marked `✅` and has a "Status: DONE" line with what was done and what was not. **Medium done (2026-12-09): SEC-02, SEC-03, SEC-04, SEC-08, SEC-09, ERR-01, A11Y-02, BUG-10, BUG-08, BUG-09, OPS-03, OPS-04, DB-10, DB-11, DB-12, BUG-04, BUG-05, BUG-06, BUG-07.** **Not started: the other Medium findings and every Low finding** (sections 2.3 and 2.4) and Waves 2 to 4 of section 6 apart from the items above.
 
 Before you deploy: run `prisma migrate deploy` on Neon (migration `4_fk_and_hot_indexes`; the notification FK and `play_event` indexes are created without `CONCURRENTLY`). Reset and re-seed is also fine. Left for a later session: a query-count test for DB-05, `EXPLAIN` on 50k seeded tracks for DB-04, the e2e retry test for BUG-01.
 
@@ -936,7 +936,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
 - **Depends on / conflicts with:** DB-04 (same package).
 - **Files likely touched:** `src/server/modules/search/index.ts`, `tests/integration/search.test.ts`
 
-### [DB-10] `notify`/`unnotify` scan all of a recipient's notifications inside the engagement transaction
+### ✅ [DB-10] `notify`/`unnotify` scan all of a recipient's notifications inside the engagement transaction
+- **Status: DONE (2026-12-09, branch `dev`).** Already done with DB-02: `notification (recipientId, actorId, type)` index in migration `4_fk_and_hot_indexes`. Not verified with `EXPLAIN ANALYZE` on 50k rows.
 - **Severity / Area / Effort:** Medium / C / S
 - **Evidence:**
   - `src/server/modules/notifications/index.ts:54-55`: `tx.notification.findFirst({ where: { recipientId, actorId, type, ...targetWhere } })`.
@@ -948,7 +949,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
 - **Depends on / conflicts with:** DB-02 (same migration).
 - **Files likely touched:** `prisma/schema.prisma`, the migration
 
-### [DB-11] The page-view heartbeat updates an indexed column every 20 s, so the updates are never HOT
+### ✅ [DB-11] The page-view heartbeat updates an indexed column every 20 s, so the updates are never HOT
+- **Status: DONE (2026-12-09, branch `dev`).** Fixed. Migration `5_page_view_hot_updates` drops `page_view (lastSeenAt)` and sets `fillfactor = 80`; `onlineNow` narrows by `startedAt` first (views older than 32 min no longer count as online). Not measured: the HOT-update ratio under load.
 - **Severity / Area / Effort:** Medium / C / S
 - **Evidence:**
   - `src/server/modules/analytics/index.ts:45-47` updates `lastSeenAt` on each heartbeat (`components/VisitTracker.tsx`, 20 s).
@@ -962,7 +964,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
 - **Depends on / conflicts with:** DB-02 (same migration).
 - **Files likely touched:** `prisma/schema.prisma`, the migration, `src/server/modules/analytics/index.ts`
 
-### [DB-12] New & Hot ranks an arbitrary 500 tracks
+### ✅ [DB-12] New & Hot ranks an arbitrary 500 tracks
+- **Status: DONE (2026-12-09, branch `dev`).** Fixed. New & Hot is scored and limited in SQL (same formula as before). Test: `p2.test.ts` (601 tracks, best one has the lowest sort position).
 - **Severity / Area / Effort:** Medium / C / S
 - **Evidence:** `src/server/modules/charts/index.ts:60-64`: `track.findMany({ where: {…publishedAt >= 30d}, select: {...}, take: 500 })` with **no `orderBy`**. Scoring then happens in JavaScript.
 - **Problem:** With more than 500 tracks published in 30 days, the chart is computed from whichever 500 rows the plan returns, so genuinely hot tracks can be missing. The result is cached for 10 minutes.

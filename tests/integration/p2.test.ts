@@ -35,6 +35,23 @@ describe("chart rank change (CH-2)", () => {
   });
 });
 
+describe("New & Hot ranking (DB-12)", () => {
+  it("ranks by score in SQL: the best of 600 tracks wins even though it sorts last", async () => {
+    clearChartCache();
+    const owner = await createUser("hot-owner");
+    const genre = `hot-${crypto.randomUUID().slice(0, 6)}`;
+    const template = await createTrack(owner, { title: "hot template", genre });
+    await db.$executeRawUnsafe(`
+      INSERT INTO "track" ("id", "slug", "secretToken", "playCount", "title", "creatorId", "audioAssetId", "genre", "visibility", "publishedAt")
+      SELECT gen_random_uuid(), 'bulk-' || n, 'tok' || n || '-${genre}', 1, 'bulk ' || n, "creatorId", "audioAssetId", "genre", "visibility", "publishedAt"
+      FROM "track", generate_series(1, 600) n WHERE id = '${template.id}'`);
+    assert.equal(await db.track.count({ where: { genre } }), 601);
+    const best = await createTrack(owner, { title: "best of all", genre, playCount: 100_000 });
+    const hot = await callerFor().charts.newAndHot({ genre, limit: 5 });
+    assert.equal(hot[0]?.track.id, best.id);
+  });
+});
+
 describe("@mention suggestions (CM-4)", () => {
   it("lists people you follow first, then others, never yourself or blocked people", async () => {
     const me = await createUser("mn-me");
