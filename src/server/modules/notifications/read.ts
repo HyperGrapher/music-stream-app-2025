@@ -1,6 +1,8 @@
 import type { NotificationType, Prisma, PrismaClient } from "@/generated/prisma/client";
 import { collectionPermalink } from "@/server/modules/collections/dto";
+import { now as clockNow } from "@/server/clock";
 import { trackPermalink, userAvatarUrl } from "@/server/modules/tracks/dto";
+import { accessibleCollectionWhere, accessibleTrackWhere } from "@/server/modules/visibility";
 
 /** Filter tabs of the notifications page (NT-5). */
 export const NOTIFICATION_FILTERS = {
@@ -14,6 +16,21 @@ export const NOTIFICATION_FILTERS = {
 export type NotificationFilter = keyof typeof NOTIFICATION_FILTERS;
 
 const RAW_PAGE = 120;
+
+/**
+ * SEC-11: a notification is only shown (bell, page, digest and instant emails) while its actor is ACTIVE and its
+ * track / collection is still accessible to the recipient. Removed, made-private or suspended content disappears
+ * from it, title and link included.
+ */
+export function shownTo(recipientId: string, at = clockNow()): Prisma.NotificationWhereInput {
+  return {
+    AND: [
+      { OR: [{ actorId: null }, { actor: { status: "ACTIVE" } }] },
+      { OR: [{ trackId: null }, { track: accessibleTrackWhere(recipientId, at) }] },
+      { OR: [{ collectionId: null }, { collection: accessibleCollectionWhere(recipientId) }] },
+    ],
+  };
+}
 
 const select = {
   id: true,
@@ -91,6 +108,7 @@ export async function listNotifications(
   const rows = await db.notification.findMany({
     where: {
       recipientId: userId,
+      ...shownTo(userId),
       ...(types ? { type: { in: [...types] } } : {}),
       ...(before ? { OR: [{ createdAt: { lt: before.createdAt } }, { createdAt: before.createdAt, id: { gt: before.id } }] } : {}),
     },
@@ -117,7 +135,7 @@ export async function listNotifications(
 }
 
 export async function unreadCount(db: PrismaClient, userId: string) {
-  const rows = await db.notification.findMany({ where: { recipientId: userId, readAt: null }, select: { groupKey: true, actorId: true, id: true }, take: 500 });
+  const rows = await db.notification.findMany({ where: { recipientId: userId, readAt: null, ...shownTo(userId) }, select: { groupKey: true, actorId: true, id: true }, take: 500 });
   // Grouped like the list: a group counts once.
   return new Set(rows.map((r) => (r.actorId ? r.groupKey : r.id))).size;
 }
