@@ -578,7 +578,7 @@ export function useAudioEvents() {
       lastTick = audio.paused ? null : now;
 
       const track = usePlayerStore.getState().currentTrack;
-      if (track && playReportedFor !== track.id && !audio.paused && audio.currentTime >= PLAY_REPORT_AFTER_SECONDS) {
+      if (track && playReportedFor !== track.id && !audio.paused && listenedMs >= PLAY_REPORT_AFTER_SECONDS * 1000) {
         playReportedFor = track.id;
         recordPlay(track);
       }

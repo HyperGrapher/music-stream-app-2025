@@ -57,6 +57,8 @@ function validationMessage(message: string): string | null {
 
 export function friendlyError(error: TrpcLikeError, fallback = "Something went wrong. Try again."): string {
   switch (error.data?.appCode) {
+    case "REAUTH_REQUIRED":
+      return "For your security, sign out and sign in again, then delete your account.";
     case "RATE_LIMITED":
       return `Slow down, try again in ${error.data.retryAfterSeconds ?? "a few"} s`;
     case "EMAIL_NOT_VERIFIED":

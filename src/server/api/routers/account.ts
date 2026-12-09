@@ -1,3 +1,4 @@
+import { appError } from "@/server/errors";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 
@@ -148,6 +149,10 @@ export const accountRouter = createTRPCRouter({
     .input(z.object({ confirmUsername: z.string().max(40) }))
     .mutation(async ({ input, ctx }) => {
       const userId = ctx.session.user.id;
+      // SEC-13: a stolen old session must not be able to delete the account (freshAge = 24 h).
+      if (Date.now() - new Date(ctx.session.session.createdAt).getTime() > 24 * 60 * 60 * 1000) {
+        throw appError("FORBIDDEN", "REAUTH_REQUIRED", "Sign in again to delete your account");
+      }
       const user = await ctx.db.user.findUniqueOrThrow({ where: { id: userId }, select: { username: true } });
       if (input.confirmUsername.trim().toLowerCase() !== user.username) {
         throw new TRPCError({ code: "BAD_REQUEST", message: "Type your username exactly to confirm" });

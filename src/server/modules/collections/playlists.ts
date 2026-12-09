@@ -26,6 +26,8 @@ export async function myPlaylists(db: PrismaClient, userId: string, trackId?: st
 }
 
 /** Creates a playlist (private unless asked), optionally with a first batch of tracks. */
+const MAX_PLAYLISTS_PER_USER = 1000;
+
 export async function createPlaylist(
   db: PrismaClient,
   userId: string,
@@ -34,6 +36,9 @@ export async function createPlaylist(
   const title = input.title.trim();
   if (!title) throw new TRPCError({ code: "BAD_REQUEST", message: "Give the playlist a title" });
   if ((input.trackIds?.length ?? 0) > MAX_COLLECTION_TRACKS) throw new TRPCError({ code: "BAD_REQUEST", message: "A playlist holds at most 500 tracks" });
+  if ((await db.collection.count({ where: { ownerId: userId, type: "PLAYLIST" } })) >= MAX_PLAYLISTS_PER_USER) {
+    throw new TRPCError({ code: "BAD_REQUEST", message: "You have reached the limit of 1,000 playlists" });
+  }
   const at = clockNow();
   const isPublic = input.privacy === "public";
 

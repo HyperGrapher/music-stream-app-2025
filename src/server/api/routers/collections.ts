@@ -1,3 +1,4 @@
+import { enforceRateLimit, RATE_LIMITS } from "@/server/modules/rate-limit";
 import { createPlaylist, myPlaylists } from "@/server/modules/collections/playlists";
 import { playableTracks } from "@/server/modules/collections/preview";
 import { collectionEngagers } from "@/server/modules/tracks/engagers";
@@ -184,19 +185,31 @@ export const collectionsRouter = createTRPCRouter({
 
   createPlaylist: accountProcedure
     .input(z.object({ title: z.string().trim().min(1).max(100), privacy: z.enum(["public", "private"]).default("private"), trackIds: z.array(z.string().uuid()).max(100).optional() }))
-    .mutation(({ input, ctx }) => createPlaylist(ctx.db, ctx.account.id, input)),
+    .mutation(async ({ input, ctx }) => {
+      await enforceRateLimit(ctx.db, "playlist-edit", ctx.account.id, RATE_LIMITS.playlistEditPerMinute);
+      return createPlaylist(ctx.db, ctx.account.id, input);
+    }),
 
   addTracks: accountProcedure
     .input(z.object({ id: z.string().uuid(), trackIds: z.array(z.string().uuid()).min(1).max(100) }))
-    .mutation(({ input, ctx }) => addTracksToCollection(ctx.db, ctx.account.id, input.id, input.trackIds)),
+    .mutation(async ({ input, ctx }) => {
+      await enforceRateLimit(ctx.db, "playlist-edit", ctx.account.id, RATE_LIMITS.playlistEditPerMinute);
+      return addTracksToCollection(ctx.db, ctx.account.id, input.id, input.trackIds);
+    }),
 
   removeTrack: accountProcedure
     .input(z.object({ id: z.string().uuid(), trackId: z.string().uuid() }))
-    .mutation(({ input, ctx }) => removeTrackFromCollection(ctx.db, ctx.account.id, input.id, input.trackId)),
+    .mutation(async ({ input, ctx }) => {
+      await enforceRateLimit(ctx.db, "playlist-edit", ctx.account.id, RATE_LIMITS.playlistEditPerMinute);
+      return removeTrackFromCollection(ctx.db, ctx.account.id, input.id, input.trackId);
+    }),
 
   reorder: accountProcedure
     .input(z.object({ id: z.string().uuid(), trackIds: z.array(z.string().uuid()).max(500) }))
-    .mutation(({ input, ctx }) => reorderCollection(ctx.db, ctx.account.id, input.id, input.trackIds)),
+    .mutation(async ({ input, ctx }) => {
+      await enforceRateLimit(ctx.db, "playlist-edit", ctx.account.id, RATE_LIMITS.playlistEditPerMinute);
+      return reorderCollection(ctx.db, ctx.account.id, input.id, input.trackIds);
+    }),
 
   delete: accountProcedure
     .input(z.object({ id: z.string().uuid(), deleteTracks: z.boolean().default(false) }))

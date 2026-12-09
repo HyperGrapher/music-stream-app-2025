@@ -399,3 +399,15 @@ describe("collections: release editor and editing (7.4, 7.6)", () => {
     ]) await assert.rejects(call(), { code: "NOT_FOUND" });
   });
 });
+
+describe("playlist edits are rate-limited (SEC-10)", () => {
+  it("the 121st playlist edit in a minute fails with RATE_LIMITED", async () => {
+    const owner = await createUser("pl-rate");
+    const caller = callerFor(owner);
+    const playlist = await caller.collections.createPlaylist({ title: "Busy", privacy: "private" });
+    const track = await createTrack(owner);
+    // createPlaylist used 1 of 120; 119 more edits are fine, the next one is not.
+    for (let i = 0; i < 119; i++) await caller.collections.removeTrack({ id: playlist.id, trackId: track.id });
+    await assert.rejects(caller.collections.removeTrack({ id: playlist.id, trackId: track.id }), withAppCode("RATE_LIMITED"));
+  });
+});

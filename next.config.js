@@ -11,9 +11,15 @@ const config = {
       },
     // Embeds may be framed anywhere; every other page only by itself (clickjacking).
     async headers() {
+        // Hardening for every route (secret links keep their token out of the Referer header).
+        const hardening = [
+            { key: "X-Content-Type-Options", value: "nosniff" },
+            { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+            { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+        ];
         return [
-            { source: "/embed/:path*", headers: [{ key: "Content-Security-Policy", value: "frame-ancestors *" }] },
-            { source: "/((?!embed/).*)", headers: [{ key: "Content-Security-Policy", value: "frame-ancestors 'self'" }, { key: "X-Frame-Options", value: "SAMEORIGIN" }] },
+            { source: "/embed/:path*", headers: [{ key: "Content-Security-Policy", value: "frame-ancestors *" }, ...hardening] },
+            { source: "/((?!embed/).*)", headers: [{ key: "Content-Security-Policy", value: "frame-ancestors 'self'" }, { key: "X-Frame-Options", value: "SAMEORIGIN" }, ...hardening] },
         ];
     },
 };
