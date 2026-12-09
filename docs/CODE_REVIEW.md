@@ -925,7 +925,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
 - **Depends on / conflicts with:** none.
 - **Files likely touched:** `src/server/modules/messages/index.ts`
 
-### [DB-08] Likes pages and the library re-read everything before the offset (quadratic)
+### ✅ [DB-08] Likes pages and the library re-read everything before the offset (quadratic)
+- **Status: PARTLY DONE (2026-12-09, branch `dev`).** Partly fixed. `likesPage` reads only ids and times for the rows up to the offset and loads full rows for the page itself (offset cursor format unchanged). Not done: `libraryCollections` still loads full rows up to the offset; no keyset cursor; query counts not measured.
 - **Severity / Area / Effort:** Medium / C / M
 - **Evidence:**
   - `src/server/modules/profiles/lists.ts:117-132`: `const take = offset + PROFILE_PAGE_SIZE + 1` on both `trackLike.findMany` and `collectionLike.findMany` with full DTO selects, merged and sliced in memory.
