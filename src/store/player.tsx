@@ -793,6 +793,9 @@ export function useMediaSession() {
 /** True while the user is typing: shortcuts stay out of the way (PL-P7). */
 const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement && target.closest('input, textarea, select, [contenteditable="true"], [role="textbox"]') !== null;
+/** A11Y-02: keys inside tabs, radio groups, menus, grids and dialogs belong to that widget, not to the player. */
+const inWidget = (target: EventTarget | null) =>
+  target instanceof HTMLElement && target.closest('[role="tablist"],[role="radiogroup"],[role="menu"],[role="listbox"],[role="grid"],[role="dialog"],[role="alertdialog"]') !== null;
 const isSlider = (target: EventTarget | null) => target instanceof HTMLElement && target.closest('input[type="range"], [role="slider"]') !== null;
 
 export const SHORTCUTS: { keys: string; action: string }[] = [
@@ -811,7 +814,7 @@ export function useKeyboardControls(handlers: { onLike?: () => void; onHelp?: ()
   const { onLike, onHelp } = handlers;
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (isTyping(e.target) || e.altKey || e.ctrlKey || e.metaKey) return;
+      if (e.defaultPrevented || inWidget(e.target) || isTyping(e.target) || e.altKey || e.ctrlKey || e.metaKey) return;
       const s = usePlayerStore.getState();
       const onControl = e.target instanceof HTMLElement && e.target.closest('button, a[href], [role="button"]') !== null;
       switch (e.key) {

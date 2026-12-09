@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { missingOrRethrow } from "@/server/modules/tracks/missing";
 import { notFound, redirect } from "next/navigation";
 
 import { TrackEditor } from "@/components/editor/TrackEditor";
@@ -13,7 +14,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const { return: returnTo } = await searchParams;
   const user = await getSessionUser();
   if (!user) redirect(`/signin?next=${encodeURIComponent(`/studio/tracks/${id}/edit`)}`);
-  const track = await api.tracks.forEdit({ id }).catch(() => null);
+  const track = await api.tracks.forEdit({ id }).catch(missingOrRethrow);
   if (!track) notFound();
   return <TrackEditor initial={track} returnTo={safeNextPath(returnTo, `/${track.username}/${track.slug}`)} />;
 }
