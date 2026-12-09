@@ -1,4 +1,6 @@
 import type { PrismaClient } from "@/generated/prisma/client";
+import { now as clockNow } from "@/server/clock";
+import { publishedTrackCondition } from "@/server/modules/visibility";
 
 /**
  * Repairs every denormalised counter from the rows it summarises (PRD 16.4, `pnpm db:recount`),
@@ -7,7 +9,8 @@ import type { PrismaClient } from "@/generated/prisma/client";
  * are only ever raised (never lowered) because old `play_event` rows are pruned.
  */
 export async function recountCounters(db: Pick<PrismaClient, "$executeRawUnsafe">) {
-  for (const sql of COUNTER_STATEMENTS) await db.$executeRawUnsafe(sql);
+  const at = clockNow(); // the application clock, like every other visibility decision
+  for (const sql of COUNTER_STATEMENTS) await (sql.includes("$1") ? db.$executeRawUnsafe(sql, at) : db.$executeRawUnsafe(sql));
 }
 
 /** Rows whose counters a bulk delete may have changed (collected before the delete). */
@@ -73,8 +76,7 @@ const COUNTER_STATEMENTS = [
     `UPDATE "user" u SET
        "followerCount" = (SELECT count(*) FROM "follow" x WHERE x."followingId" = u."id"),
        "followingCount" = (SELECT count(*) FROM "follow" x WHERE x."followerId" = u."id"),
-       "publicTrackCount" = (SELECT count(*) FROM "track" t WHERE t."creatorId" = u."id" AND t."moderationState" = 'VISIBLE'
-         AND (t."visibility" = 'PUBLIC' OR (t."visibility" = 'SCHEDULED' AND t."publishAt" <= now())))`,
+       "publicTrackCount" = (SELECT count(*) FROM "track" t WHERE t."creatorId" = u."id" AND ${publishedTrackCondition("$1")})`,
 ];
 
 const DAILY_STAT_STATEMENTS = [

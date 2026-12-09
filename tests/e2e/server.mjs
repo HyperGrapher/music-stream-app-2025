@@ -29,6 +29,7 @@ const env = {
   R2_BUCKET_NAME: process.env.R2_BUCKET_NAME || "e2e-bucket",
   // The suite signs up far more than 30 accounts from one address within 15 minutes (SEC-05 limit).
   AUTH_RATE_LIMIT_IP_MAX: "100000",
+  CRON_SECRET: "e2e-cron-secret",
   NEXT_TELEMETRY_DISABLED: "1",
 };
 const run = (cmd, input) => execSync(cmd, { stdio: ["pipe", "inherit", "inherit"], env, input });

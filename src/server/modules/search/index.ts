@@ -4,7 +4,7 @@ import { collectionDtoSelect, RELEASE_TYPES, toCollectionDto } from "@/server/mo
 import { attachPreviews } from "@/server/modules/collections/preview";
 import { blockedEitherWay } from "@/server/modules/social/blocks";
 import { likedByMeSelect, toTrackDto, trackDtoSelect, userAvatarUrl } from "@/server/modules/tracks/dto";
-import { publicCollectionWhere, publicTrackWhere } from "@/server/modules/visibility";
+import { publicCollectionWhere, publicTrackWhere, publishedTrackSql } from "@/server/modules/visibility";
 
 export const SEARCH_PAGE_SIZE = 20;
 const CANDIDATES = 400;
@@ -71,8 +71,7 @@ async function trackIds(db: PrismaClient, q: string, filters: TrackFilters, now:
       UNION SELECT t.id FROM "track" t JOIN matched_creators mc ON t."creatorId" = mc.id
     )
     SELECT t.id FROM "track" t JOIN cand ON cand.id = t.id, query
-    WHERE t."moderationState" = 'VISIBLE'
-      AND (t.visibility = 'PUBLIC' OR (t.visibility = 'SCHEDULED' AND t."publishAt" <= ${now}))
+    WHERE ${publishedTrackSql(now)}
       ${filters.genre ? Prisma.sql`AND t."genre" = ${filters.genre}` : Prisma.empty}
       ${range ? Prisma.sql`AND t."durationMs" >= ${range[0] * 1000} AND t."durationMs" < ${range[1] * 1000}` : Prisma.empty}
       ${since ? Prisma.sql`AND coalesce(t."publishedAt", t."createdAt") >= ${since}` : Prisma.empty}

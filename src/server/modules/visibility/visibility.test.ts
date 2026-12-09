@@ -111,3 +111,22 @@ test("where builders: public excludes private/removed/inactive owners; viewers a
   assert.deepEqual(accessibleTrackWhere(null, NOW), pub);
   assert.deepEqual(accessibleTrackWhere("u1", NOW), { OR: [pub, { creatorId: "u1" }] });
 });
+
+// QUAL-01 (ADR 0002): one definition of "visible". Raw SQL may not spell the visibility rule out itself.
+test("no raw SQL outside modules/visibility hand-writes the SCHEDULED rule", async () => {
+  const { readdirSync, readFileSync, statSync } = await import("node:fs");
+  const { join } = await import("node:path");
+  const root = join(process.cwd(), "src/server");
+  const offenders: string[] = [];
+  const walk = (dir: string) => {
+    for (const name of readdirSync(dir)) {
+      const path = join(dir, name);
+      if (statSync(path).isDirectory()) {
+        if (path.endsWith(join("modules", "visibility"))) continue;
+        walk(path);
+      } else if (path.endsWith(".ts") && !path.endsWith(".test.ts") && readFileSync(path, "utf8").includes("'SCHEDULED'")) offenders.push(path);
+    }
+  };
+  walk(root);
+  assert.deepEqual(offenders, []);
+});
