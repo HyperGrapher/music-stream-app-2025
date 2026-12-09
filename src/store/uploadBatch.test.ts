@@ -11,9 +11,9 @@ function fakeXhr() {
     onload: null as (() => void) | null,
     onerror: null as (() => void) | null,
     onabort: null as (() => void) | null,
-    open() {},
-    setRequestHeader() {},
-    send() {},
+    open: () => undefined,
+    setRequestHeader: () => undefined,
+    send: () => undefined,
     abort() { xhr.onabort?.(); },
   };
   return xhr;
