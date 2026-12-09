@@ -64,7 +64,8 @@ interface PlayerState {
   playTrack: (track: Track) => void;
   /** Sets the context and starts `track` in it (the usual "click a row" action). */
   playContext: (tracks: Track[], track: Track, meta?: ContextMeta) => void;
-  setPlaylist: (tracks: Track[], meta?: ContextMeta) => void;
+  /** `startId` is the track about to start: with shuffle on it is pinned first so the whole list follows it. */
+  setPlaylist: (tracks: Track[], meta?: ContextMeta, startId?: string) => void;
   togglePlay: () => void;
   pause: () => void;
   play: () => void;
@@ -206,9 +207,15 @@ export function sameStreamSource(actual: string, expected: string, base = typeof
 }
 
 /** Autoplay (PL-P5): when the context ends, continue with related tracks, labelled by what they are based on. */
+let autoplayFor: string | null = null;
+
 async function continueWithRelated(seed: Track) {
+  if (autoplayFor === seed.id) return; // already fetching for this seed (double Next, media key)
+  autoplayFor = seed.id;
   try {
     const related = await vanillaApi.tracks.related.query({ trackId: seed.id, limit: 25 });
+    // BUG-05: the listener moved on while related tracks loaded; their choice wins.
+    if (autoplayFor !== seed.id || usePlayerStore.getState().currentTrack?.id !== seed.id) return;
     const fresh = related.filter((t) => canPlayTrack(t) && t.id !== seed.id);
     const first = fresh[0];
     if (!first) {
@@ -219,7 +226,9 @@ async function continueWithRelated(seed: Track) {
     usePlayerStore.setState({ playlist: [seed, ...fresh], order: state.shuffle ? toggleShuffleOrder({ context: [seed, ...fresh], order: null, currentId: seed.id }, true) : null, contextName: `Autoplay: based on ${seed.title}`, contextCollectionId: null, contextSource: "OTHER" });
     startTrack(first, "context");
   } catch {
-    usePlayerStore.setState({ status: "paused" });
+    if (autoplayFor === seed.id) usePlayerStore.setState({ status: "paused" });
+  } finally {
+    if (autoplayFor === seed.id) autoplayFor = null;
   }
 }
 
@@ -285,15 +294,15 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   },
 
   playContext: (tracks, track, meta) => {
-    get().setPlaylist(tracks, meta);
+    get().setPlaylist(tracks, meta, track.id);
     get().playTrack(track);
   },
 
-  setPlaylist: (tracks, meta = {}) => {
+  setPlaylist: (tracks, meta = {}, startId) => {
     const { shuffle, currentTrack } = get();
     set({
       playlist: tracks,
-      order: shuffle ? toggleShuffleOrder({ context: tracks, order: null, currentId: currentTrack?.id ?? null }, true) : null,
+      order: shuffle ? toggleShuffleOrder({ context: tracks, order: null, currentId: startId ?? currentTrack?.id ?? null }, true) : null,
       contextName: meta.name ?? null,
       contextSource: meta.source ?? (typeof window === "undefined" ? "OTHER" : sourceFromPath(window.location.pathname)),
       contextCollectionId: meta.collectionId ?? null,

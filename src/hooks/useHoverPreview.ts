@@ -21,6 +21,13 @@ function stopPreview() {
   }
 }
 
+/** BUG-06: the main player starting (even while still loading) silences any running preview. */
+if (typeof window !== "undefined") {
+  usePlayerStore.subscribe((state, prev) => {
+    if (state.status !== prev.status && (state.status === "loading" || state.status === "playing")) stopPreview();
+  });
+}
+
 /**
  * DI-4 Quick preview: resting the mouse on a card for a moment plays its 30 s preview clip (from `previewStartMs`) at
  * reduced volume, without touching the queue; leaving stops it. Only for a real mouse, never while the main player is
@@ -41,7 +48,8 @@ export function useHoverPreview(track: Pick<PlayerTrack, "streamUrl" | "previewS
       if (event.pointerType !== "mouse" || !streamUrl) return;
       clearTimeout(timer.current);
       timer.current = setTimeout(() => {
-        if (usePlayerStore.getState().status === "playing") return;
+        const status = usePlayerStore.getState().status;
+        if (status !== "idle" && status !== "paused" && status !== "error") return;
         shared ??= new Audio();
         stopPreview();
         shared.volume = VOLUME;

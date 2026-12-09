@@ -8,7 +8,7 @@ Date: 2026-11-30. Commit: `7223fd3` (master, after the merge of `dev` #15). This
 
 ## Progress (updated 2026-12-01)
 
-**Done on branch `dev`: all Critical and High findings** (DB-01, BUG-01, BUG-02, BUG-03, CACHE-01, OPS-01, SEC-01, DB-02, DB-03, DB-04, DB-05, OPS-02, A11Y-01). Each one is marked `✅` and has a "Status: DONE" line with what was done and what was not. **Not started: every Medium and Low finding** (sections 2.3 and 2.4) and Waves 2 to 4 of section 6 apart from the items above.
+**Done on branch `dev`: all Critical and High findings** (DB-01, BUG-01, BUG-02, BUG-03, CACHE-01, OPS-01, SEC-01, DB-02, DB-03, DB-04, DB-05, OPS-02, A11Y-01). Each one is marked `✅` and has a "Status: DONE" line with what was done and what was not. **Medium done (2026-12-09): SEC-02, SEC-03, SEC-04, BUG-04, BUG-05, BUG-06, BUG-07.** **Not started: the other Medium findings and every Low finding** (sections 2.3 and 2.4) and Waves 2 to 4 of section 6 apart from the items above.
 
 Before you deploy: run `prisma migrate deploy` on Neon (migration `4_fk_and_hot_indexes`; the notification FK and `play_event` indexes are created without `CONCURRENTLY`). Reset and re-seed is also fine. Left for a later session: a query-count test for DB-05, `EXPLAIN` on 50k seeded tracks for DB-04, the e2e retry test for BUG-01.
 
@@ -443,7 +443,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
 
 ### 🟡 Medium
 
-### [SEC-02] Better Auth's `/api/auth/update-user` bypasses profile rules: any avatar URL and an unlimited name
+### ✅ [SEC-02] Better Auth's `/api/auth/update-user` bypasses profile rules: any avatar URL and an unlimited name
+- **Status: DONE (2026-12-09, branch `dev`).** Fixed. `disabledPaths: ["/update-user"]`, sign-up name limited to 1-50 characters, `userAvatarUrl` returns a remote URL only for Google avatars. Test: `auth.test.ts`.
 - **Severity / Area / Effort:** Medium / B / S
 - **Evidence:**
   - `src/lib/auth.ts:43-147` sets no `disabledPaths` and has no hook for `/update-user`.
@@ -463,7 +464,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
 - **Depends on / conflicts with:** SEC-05 (same `auth.ts`, same package).
 - **Files likely touched:** `src/lib/auth.ts`, `src/server/modules/tracks/dto.ts` (`userAvatarUrl` only), `tests/integration/accounts.test.ts`
 
-### [SEC-03] `collections.tracksOf` lists a collection's tracks without checking access to the collection
+### ✅ [SEC-03] `collections.tracksOf` lists a collection's tracks without checking access to the collection
+- **Status: DONE (2026-12-09, branch `dev`).** Fixed. `playableTracks` checks `collectionAccess` (hidden = `[]`); `tracksOf` accepts `secret` and secret holders also get the owner's hidden tracks. Test: `visibility.test.ts`. Not done: the listing UI does not pass a secret (listings only show public collections).
 - **Severity / Area / Effort:** Medium / B / S
 - **Evidence:**
   - `src/server/api/routers/collections.ts:37-39`: `tracksOf: publicProcedure … playableTracks(ctx.db, viewerId, input.collectionId)`.
@@ -484,7 +486,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
   - `src/hooks/useCollectionQueue.ts` (pass the secret)
   - `tests/integration/visibility.test.ts`
 
-### [SEC-04] Comments by suspended users stay visible
+### ✅ [SEC-04] Comments by suspended users stay visible
+- **Status: DONE (2026-12-09, branch `dev`).** Fixed. `visibleAuthor` requires `status: "ACTIVE"`. Test: `trust.test.ts`. `commentCount` may still exceed the visible list.
 - **Severity / Area / Effort:** Medium / B / S
 - **Evidence:** `src/server/modules/tracks/comments.ts:142`: `const visibleAuthor = { author: { blockedBy: { none: … } } };` is used for threads and replies (`:144`, `:150`) and has no `status: "ACTIVE"`.
 - **Problem:** REFACTOR (M7 "Suspension") says that a suspended user's content disappears through the visibility rules. Tracks, feed, search, related and engagers all filter on `status: "ACTIVE"`; comments do not. The abusive comments of a user suspended for harassment stay on victims' tracks and waveforms.
@@ -580,7 +583,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
   - `src/server/modules/rate-limit/index.ts` (owned by W1-P6)
   - `tests/integration/plays.test.ts`
 
-### [BUG-04] With shuffle on, starting a list from a track plays only part of the list
+### ✅ [BUG-04] With shuffle on, starting a list from a track plays only part of the list
+- **Status: DONE (2026-12-09, branch `dev`).** Fixed. `setPlaylist(tracks, meta, startId)`; `playContext` pins the clicked track first. Test: `player-queue.test.ts` (pure helper).
 - **Severity / Area / Effort:** Medium / A / S
 - **Evidence:**
   - `src/store/player.tsx:278-292`: `playContext` calls `setPlaylist`, then `playTrack`.
@@ -593,7 +597,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
 - **Depends on / conflicts with:** BUG-01 (same package).
 - **Files likely touched:** `src/store/player.tsx`, `src/lib/player-queue.ts` (+ test)
 
-### [BUG-05] The autoplay fetch can override a track the user chose in the meantime
+### ✅ [BUG-05] The autoplay fetch can override a track the user chose in the meantime
+- **Status: DONE (2026-12-09, branch `dev`).** Fixed. Module token `autoplayFor` plus a current-track check after the await. Not done: the store test with a mocked `related` query.
 - **Severity / Area / Effort:** Medium / A / S
 - **Evidence:** `src/store/player.tsx:200-211` (`continueWithRelated`): after `await vanillaApi.tracks.related.query(...)` it unconditionally runs `setState({ playlist: [seed, ...fresh], … })` and `startTrack(first, "context")`. There is no in-flight guard.
 - **Problem:** If the user starts another track while `related` loads, the response replaces their context and starts a related track of the old seed. Pressing Next twice, or a media key, runs two fetches.
@@ -602,7 +607,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
 - **Depends on / conflicts with:** BUG-01 (same package).
 - **Files likely touched:** `src/store/player.tsx`
 
-### [BUG-06] The hover preview keeps playing over the main player
+### ✅ [BUG-06] The hover preview keeps playing over the main player
+- **Status: DONE (2026-12-09, branch `dev`).** Fixed. The preview timer starts only when idle/paused/error, and a store subscription stops any preview once the player is loading or playing. Not done: the Playwright test.
 - **Severity / Area / Effort:** Medium / A / S
 - **Evidence:**
   - `src/hooks/useHoverPreview.ts:43-44`: the guard `if (usePlayerStore.getState().status === "playing") return;` only runs when the 600 ms timer fires.
@@ -618,7 +624,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
 - **Depends on / conflicts with:** none.
 - **Files likely touched:** `src/hooks/useHoverPreview.ts`, `src/app/_components/TrackCard.tsx`
 
-### [BUG-07] `publicTrackCount` stays stale after a scheduled track goes live
+### ✅ [BUG-07] `publicTrackCount` stays stale after a scheduled track goes live
+- **Status: DONE (2026-12-09, branch `dev`).** Fixed. Daily cron recounts creators whose scheduled track went live in the last 2 days (`scheduledRecounts` in the report). Test: `infrastructure.test.ts`. Not done: computing the count at read time on the profile header.
 - **Severity / Area / Effort:** Medium / A / S
 - **Evidence:**
   - `src/server/modules/publishing/fields.ts:106-118` (`recountPublicTracks`) evaluates `publishAt <= now` only at write time.

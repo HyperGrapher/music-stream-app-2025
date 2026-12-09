@@ -24,6 +24,21 @@ describe("email/password accounts", () => {
     assert.equal(signedIn.user.id, created.user.id);
   });
 
+  it("limits the name at sign-up and exposes no raw update-user endpoint (SEC-02)", async () => {
+    await assert.rejects(auth.api.signUpEmail({ body: { email: `long-${email}`, password, name: "A".repeat(51) } }));
+    const signedIn = await auth.api.signInEmail({ body: { email, password }, returnHeaders: true });
+    const cookie = signedIn.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
+    const res = await auth.handler(
+      new Request("http://localhost:3000/api/auth/update-user", {
+        method: "POST",
+        headers: { "content-type": "application/json", origin: "http://localhost:3000", cookie },
+        body: JSON.stringify({ image: "https://evil.example/x.gif" }),
+      }),
+    );
+    assert.equal(res.status, 404);
+    assert.equal((await db.user.findUniqueOrThrow({ where: { email } })).image, null);
+  });
+
   it("rejects a wrong password", async () => {
     await assert.rejects(
       auth.api.signInEmail({ body: { email, password: "wrong-password-123" } }),

@@ -198,3 +198,31 @@ describe("renamed usernames and slugs keep working (IA-4)", () => {
     await db.usernameRedirect.deleteMany({ where: { oldUsername } });
   });
 });
+
+describe("collections.tracksOf (SEC-03)", () => {
+  it("lists nothing for a private, removed or suspended-owner collection, except to the owner and secret-link holders", async () => {
+    const owner = await createUser("tof-owner");
+    const stranger = await createUser("tof-stranger");
+    const pub = await createTrack(owner, { title: "tof pub" });
+    const hidden = await createTrack(owner, { title: "tof hidden", visibility: "PRIVATE" });
+    const open = await createCollection(owner, { type: "PLAYLIST", trackIds: [pub.id, hidden.id] });
+    const ids = async (viewer: string | undefined, collectionId: string, secret?: string) =>
+      (await callerFor(viewer).collections.tracksOf({ collectionId, secret })).map((t) => t.id);
+
+    assert.deepEqual(await ids(undefined, open.id), [pub.id], "public collection: only playable tracks");
+
+    const priv = await createCollection(owner, { type: "PLAYLIST", visibility: "PRIVATE", trackIds: [pub.id, hidden.id] });
+    assert.deepEqual(await ids(stranger, priv.id), [], "stranger gets nothing from a private collection");
+    assert.deepEqual(await ids(stranger, priv.id, "wrong-secret-xx"), []);
+    assert.deepEqual((await ids(owner, priv.id)).sort(), [pub.id, hidden.id].sort(), "owner gets all");
+    const secret = (await db.collection.findUniqueOrThrow({ where: { id: priv.id } })).secretToken;
+    assert.deepEqual((await ids(stranger, priv.id, secret)).sort(), [pub.id, hidden.id].sort(), "secret holder gets hidden tracks too");
+
+    const removed = await createCollection(owner, { type: "PLAYLIST", moderationState: "REMOVED", trackIds: [pub.id] });
+    assert.deepEqual(await ids(stranger, removed.id), []);
+
+    await db.user.update({ where: { id: owner }, data: { status: "SUSPENDED" } });
+    assert.deepEqual(await ids(stranger, open.id), [], "suspended owner's collection is hidden");
+    await db.user.update({ where: { id: owner }, data: { status: "ACTIVE" } });
+  });
+});

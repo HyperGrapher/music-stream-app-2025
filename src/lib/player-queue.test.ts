@@ -105,3 +105,13 @@ test("PL-P4: Play next goes first (moving an already queued track), Add to Next 
 test("repeat cycles off -> all -> one -> off", () => {
   assert.deepEqual(["off", "all", "one"].map((m) => nextRepeat(m as "off")), ["all", "one", "off"]);
 });
+
+test("shuffle pinned to the start track plays every other track after it (BUG-04)", () => {
+  const ids = Array.from({ length: 20 }, (_, i) => `t${i}`);
+  const context = ids.map((id) => ({ id }));
+  for (let run = 0; run < 20; run++) {
+    const order = toggleShuffleOrder({ context, order: null, currentId: "t5" }, true)!;
+    assert.equal(order[0], "t5");
+    assert.equal(new Set(order).size, 20);
+  }
+});

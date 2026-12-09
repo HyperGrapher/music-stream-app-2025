@@ -35,8 +35,8 @@ import {
 export const collectionsRouter = createTRPCRouter({
   /** Every track the viewer may play in a collection, for starting a listing row from any of its tracks. */
   tracksOf: publicProcedure
-    .input(z.object({ collectionId: z.string().uuid() }))
-    .query(({ input, ctx }) => playableTracks(ctx.db, ctx.session?.user.id ?? null, input.collectionId)),
+    .input(z.object({ collectionId: z.string().uuid(), secret: z.string().min(10).max(64).optional() }))
+    .query(({ input, ctx }) => playableTracks(ctx.db, ctx.session?.user.id ?? null, input.collectionId, undefined, input.secret)),
 
   /** Other public albums or playlists of a user (side panel of the collection page): newest first. */
   fromOwner: publicProcedure

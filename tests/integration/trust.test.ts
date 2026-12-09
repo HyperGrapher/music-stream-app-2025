@@ -197,6 +197,19 @@ describe("admin and moderation (AD-1..AD-5)", () => {
     assert.deepEqual(detail.actions.map((a) => a.action).sort(), ["SUSPEND_USER", "UNSUSPEND_USER"]);
   });
 
+  it("comments by a suspended user are hidden and come back after unsuspend (SEC-04)", async () => {
+    const admin = await makeAdmin("sc-admin");
+    const owner = await createUser("sc-owner");
+    const pest = await createUser("sc-pest");
+    const track = await createTrack(owner, { title: "Sc track" });
+    await callerFor(pest).comments.create({ trackId: track.id, content: "abuse" });
+    assert.equal((await callerFor().comments.list({ trackId: track.id })).comments.length, 1);
+    await callerFor(admin).admin.suspend({ userId: pest, reason: "Harassment" });
+    assert.equal((await callerFor().comments.list({ trackId: track.id })).comments.length, 0);
+    await callerFor(admin).admin.unsuspend({ userId: pest });
+    assert.equal((await callerFor().comments.list({ trackId: track.id })).comments.length, 1);
+  });
+
   it("admin tools are invisible to everyone else, including a revoked admin", async () => {
     const admin = await makeAdmin("gate-admin");
     const user = await createUser("gate-user");

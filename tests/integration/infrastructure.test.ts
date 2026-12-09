@@ -168,6 +168,17 @@ describe("daily housekeeping (18.1)", () => {
     assert.equal(second.expiredAssets, 0);
   });
 
+  it("recounts creators whose scheduled track went live, so profile and suggestions are not stale (BUG-07)", async () => {
+    const creator = await createUser("cron-sched");
+    const publishAt = new Date(Date.now() - 3_600_000);
+    await createTrack(creator, { title: "went live", visibility: "SCHEDULED", publishAt, publishedAt: publishAt });
+    await db.user.update({ where: { id: creator }, data: { publicTrackCount: 0 } });
+    const { client } = fakeR2();
+    const report = await runDailyHousekeeping(db, client);
+    assert.ok(report.scheduledRecounts >= 1);
+    assert.equal((await db.user.findUniqueOrThrow({ where: { id: creator } })).publicTrackCount, 1);
+  });
+
   it("one failing step does not skip the others, and a shared deadline keeps slow email from starving the run (OPS-01)", async () => {
     const recipients = await Promise.all([1, 2, 3, 4, 5].map((n) => createUser(`cron-rcpt${n}`)));
     const actor = await createUser("cron-actor");

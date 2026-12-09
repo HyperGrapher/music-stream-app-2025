@@ -41,12 +41,20 @@ async function sendLimited(email: string, mail: Parameters<typeof sendEmail>[1])
 const PASSWORD_PATHS = new Set(["/sign-up/email", "/reset-password", "/change-password", "/set-password"]);
 
 export const auth = betterAuth({
+    // SEC-02: profile edits go through `account.updateProfile` (validated name, image pipeline), never this raw endpoint.
+    disabledPaths: ["/update-user"],
     database: prismaAdapter(db, {
         provider: "postgresql",
     }),
     hooks: {
         // AU-3: common passwords are refused on every path that sets one.
         before: createAuthMiddleware(async (ctx) => {
+            if (ctx.path === "/sign-up/email") {
+                const name = (ctx.body as { name?: unknown } | undefined)?.name;
+                if (typeof name !== "string" || name.trim().length < 1 || name.length > 50) {
+                    throw new APIError("BAD_REQUEST", { message: "Name must be 1 to 50 characters." });
+                }
+            }
             if (!PASSWORD_PATHS.has(ctx.path)) return;
             const body = ctx.body as { password?: string; newPassword?: string; email?: string } | undefined;
             const password = body?.newPassword ?? body?.password;
