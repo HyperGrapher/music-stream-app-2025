@@ -37,3 +37,14 @@ export function serializeWaveform(analysis: ClientAnalysis) {
     buildAudiowaveformDocument(analysis.peaks, analysis.sampleRate),
   );
 }
+
+/**
+ * SEC-07: a cheap plausibility bound on the client-reported duration. Audio between 8 kbps and about 4.7 Mbps
+ * (96 kHz / 24-bit stereo lossless) is real; a 10 MB file claiming one second is not. It does not replace reading the
+ * container header, but it stops the obvious quota bypass.
+ */
+export function plausibleDuration(byteSize: number, durationMs: number): boolean {
+  if (durationMs <= 0 || byteSize <= 0) return false;
+  const bitsPerSecond = (byteSize * 8) / (durationMs / 1000);
+  return bitsPerSecond >= 8_000 && bitsPerSecond <= 4_700_000;
+}

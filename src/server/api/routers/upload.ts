@@ -22,6 +22,7 @@ import {
 } from "./upload-lifecycle";
 import {
   clientAnalysisSchema,
+  plausibleDuration,
   serializeWaveform,
   waveformStorageKey,
 } from "@/server/modules/tracks/analysis";
@@ -163,6 +164,8 @@ export const uploadRouter = createTRPCRouter({
           Bucket: env.R2_BUCKET_NAME,
           Key: fileKey,
           ContentType: input.contentType,
+          // SEC-06: the presigned URL signs the size, so a PUT of any other length is rejected by R2.
+          ContentLength: input.fileSize,
           Metadata: {
             userId,
             originalFilename: input.filename,
@@ -170,7 +173,7 @@ export const uploadRouter = createTRPCRouter({
           },
         });
 
-        const presignedUrl = await getSignedUrl(r2Client, command, { expiresIn: 3600 });
+        const presignedUrl = await getSignedUrl(r2Client, command, { expiresIn: 900 });
         const mediaAsset = await db.mediaAsset.create({
           data: {
             id: crypto.randomUUID(),
@@ -223,6 +226,8 @@ export const uploadRouter = createTRPCRouter({
           Bucket: env.R2_BUCKET_NAME,
           Key: fileKey,
           ContentType: input.contentType,
+          // SEC-06: the presigned URL signs the size, so a PUT of any other length is rejected by R2.
+          ContentLength: input.fileSize,
           Metadata: {
             userId,
             originalFilename: input.filename,
@@ -231,7 +236,7 @@ export const uploadRouter = createTRPCRouter({
           },
         });
 
-        const presignedUrl = await getSignedUrl(r2Client, command, { expiresIn: 3600 });
+        const presignedUrl = await getSignedUrl(r2Client, command, { expiresIn: 900 });
         const mediaAsset = await db.mediaAsset.create({
           data: {
             id: crypto.randomUUID(),
@@ -315,9 +320,19 @@ export const uploadRouter = createTRPCRouter({
           mediaAsset.storageKey,
           "audio",
           getEntitlements(user).maxFileBytes,
-        );
+        ).catch(async (error: unknown) => {
+          // SEC-06: a rejected object is removed now instead of waiting for the daily sweep.
+          const rejected = await db.mediaAsset.findUnique({ where: { id: input.mediaAssetId } });
+          if (rejected) await claimAndDeleteMediaAsset(rejected);
+          throw error;
+        });
 
         const analysis = input.analysis;
+        if (!plausibleDuration(metadata.byteSize, analysis.durationMs)) {
+          const implausible = await db.mediaAsset.findUnique({ where: { id: input.mediaAssetId } });
+          if (implausible) await claimAndDeleteMediaAsset(implausible);
+          throw new TRPCError({ code: "BAD_REQUEST", message: "The audio length does not match the file size" });
+        }
         // UP-8: the analysed duration must fit the user's upload time; if not, the object goes away.
         try {
           await assertUploadQuota(db, { id: userId, plan: user.plan }, analysis.durationMs);
@@ -428,7 +443,11 @@ export const uploadRouter = createTRPCRouter({
           throw new TRPCError({ code: "BAD_REQUEST", message: "Media asset is not an image" });
         }
 
-        await verifyUploadedObject(mediaAsset.bucket, mediaAsset.storageKey, "artwork", 0);
+        await verifyUploadedObject(mediaAsset.bucket, mediaAsset.storageKey, "artwork", 0).catch(async (error: unknown) => {
+          const rejected = await db.mediaAsset.findUnique({ where: { id: input.mediaAssetId } });
+          if (rejected) await claimAndDeleteMediaAsset(rejected);
+          throw error;
+        });
 
         // Renditions replace the original, which is then deleted.
         const purpose = mediaAsset.imagePurpose ?? "ARTWORK";

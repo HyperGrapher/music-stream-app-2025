@@ -8,6 +8,7 @@ import { PASSWORD_PROBLEM_MESSAGES, passwordProblem } from "@/lib/passwords";
 import { ensureAdminRole, isAdminEmail } from "@/server/modules/accounts/admin-role";
 import { sendEmail } from "@/server/modules/email";
 import { passwordResetEmail, verificationEmail } from "@/server/modules/email/templates";
+import { clientIpFromHeaders } from "@/server/modules/tracks/plays";
 import { isReservedName } from "@/server/modules/reserved";
 import { consumeRateLimit, RATE_LIMITS } from "@/server/modules/rate-limit";
 
@@ -38,6 +39,8 @@ async function sendLimited(email: string, mail: Parameters<typeof sendEmail>[1])
     if (result.ok) await sendEmail(db, mail);
 }
 
+const LIMITED_AUTH_PATHS = new Set(["/sign-in/email", "/sign-up/email", "/request-password-reset", "/reset-password"]);
+
 const PASSWORD_PATHS = new Set(["/sign-up/email", "/reset-password", "/change-password", "/set-password"]);
 
 export const auth = betterAuth({
@@ -49,6 +52,14 @@ export const auth = betterAuth({
     hooks: {
         // AU-3: common passwords are refused on every path that sets one.
         before: createAuthMiddleware(async (ctx) => {
+            // SEC-05: brute-force limits in Postgres (Better Auth's own counters live in each instance's memory).
+            if (LIMITED_AUTH_PATHS.has(ctx.path)) {
+                const email = (ctx.body as { email?: unknown } | undefined)?.email;
+                const ip = ctx.headers ? clientIpFromHeaders(ctx.headers) : "unknown";
+                const checks = [consumeRateLimit(db, `auth:${ctx.path}:ip:${ip}`, RATE_LIMITS.authPerIp)];
+                if (typeof email === "string" && email) checks.push(consumeRateLimit(db, `auth:${ctx.path}:email:${email.toLowerCase().slice(0, 200)}`, RATE_LIMITS.authPerEmail));
+                if ((await Promise.all(checks)).some((r) => !r.ok)) throw new APIError("TOO_MANY_REQUESTS", { message: "Too many attempts. Try again in a few minutes." });
+            }
             if (ctx.path === "/sign-up/email") {
                 const name = (ctx.body as { name?: unknown } | undefined)?.name;
                 if (typeof name !== "string" || name.trim().length < 1 || name.length > 50) {

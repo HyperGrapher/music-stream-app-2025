@@ -8,7 +8,7 @@ Date: 2026-11-30. Commit: `7223fd3` (master, after the merge of `dev` #15). This
 
 ## Progress (updated 2026-12-01)
 
-**Done on branch `dev`: all Critical and High findings** (DB-01, BUG-01, BUG-02, BUG-03, CACHE-01, OPS-01, SEC-01, DB-02, DB-03, DB-04, DB-05, OPS-02, A11Y-01). Each one is marked `✅` and has a "Status: DONE" line with what was done and what was not. **Medium done (2026-12-09): SEC-02, SEC-03, SEC-04, SEC-08, SEC-09, ERR-01, A11Y-02, BUG-10, BUG-08, BUG-09, OPS-03, OPS-04, PERF-03, PERF-04, PERF-05, DB-06 (partly), DB-07, DB-09, DB-10, DB-11, DB-12, BUG-04, BUG-05, BUG-06, BUG-07.** **Not started: the other Medium findings and every Low finding** (sections 2.3 and 2.4) and Waves 2 to 4 of section 6 apart from the items above.
+**Done on branch `dev`: all Critical and High findings** (DB-01, BUG-01, BUG-02, BUG-03, CACHE-01, OPS-01, SEC-01, DB-02, DB-03, DB-04, DB-05, OPS-02, A11Y-01). Each one is marked `✅` and has a "Status: DONE" line with what was done and what was not. **Medium done (2026-12-09): SEC-02, SEC-03, SEC-04, SEC-08, SEC-09, ERR-01, A11Y-02, BUG-10, BUG-08, BUG-09, OPS-03, OPS-04, SEC-05, SEC-06, SEC-07 (partly), PERF-03, PERF-04, PERF-05, DB-06 (partly), DB-07, DB-09, DB-10, DB-11, DB-12, BUG-04, BUG-05, BUG-06, BUG-07.** **Not started: the other Medium findings and every Low finding** (sections 2.3 and 2.4) and Waves 2 to 4 of section 6 apart from the items above.
 
 Before you deploy: run `prisma migrate deploy` on Neon (migration `4_fk_and_hot_indexes`; the notification FK and `play_event` indexes are created without `CONCURRENTLY`). Reset and re-seed is also fine. Left for a later session: a query-count test for DB-05, `EXPLAIN` on 50k seeded tracks for DB-04, the e2e retry test for BUG-01.
 
@@ -499,7 +499,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
 - **Depends on / conflicts with:** ARCH-03 (UI file `CommentsSection.tsx` only; no overlap).
 - **Files likely touched:** `src/server/modules/tracks/comments.ts`, `tests/integration/trust.test.ts`
 
-### [SEC-05] Sign-in, sign-up and reset brute-force limits live in memory only, per serverless instance
+### ✅ [SEC-05] Sign-in, sign-up and reset brute-force limits live in memory only, per serverless instance
+- **Status: DONE (2026-12-09, branch `dev`).** Fixed. `hooks.before` counts sign-in, sign-up and password-reset attempts in Postgres (10 per 15 min per email, 30 per 15 min per IP). Test: `auth.test.ts` (one auth instance; the two-instance case is implied by the shared table, not tested).
 - **Severity / Area / Effort:** Medium / B / M
 - **Evidence:**
   - `src/lib/auth.ts` has no `rateLimit` option.
@@ -517,7 +518,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
   - `src/server/modules/rate-limit/index.ts` (`RATE_LIMITS` only)
   - `tests/integration/accounts.test.ts`
 
-### [SEC-06] Presigned PUTs do not sign the size, and rejected objects are left in R2
+### ✅ [SEC-06] Presigned PUTs do not sign the size, and rejected objects are left in R2
+- **Status: DONE (2026-12-09, branch `dev`).** Fixed. Presigned PUTs sign `ContentLength` (URL valid 900 s); a rejected audio or image object is deleted at once; the daily sweep loops until the deadline. Test: `presign.test.ts` (signed header). Not done: the integration test for a rejected HEAD size and the real-R2 e2e.
 - **Severity / Area / Effort:** Medium / A+B / S
 - **Evidence:**
   - `src/server/api/routers/upload.ts:162-173` and `:222-234` build `new PutObjectCommand({ Bucket, Key, ContentType, Metadata })` with `expiresIn: 3600` and no `ContentLength`.
@@ -537,7 +539,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
 - **Depends on / conflicts with:** SEC-07, BUG-14 (same package). BUG-09 (client timeout vs TTL).
 - **Files likely touched:** `src/server/api/routers/upload.ts`, `tests/integration/upload-lifecycle.test.ts`
 
-### [SEC-07] The upload-time quota and the stored duration trust a client-supplied `durationMs`
+### ✅ [SEC-07] The upload-time quota and the stored duration trust a client-supplied `durationMs`
+- **Status: DONE (2026-12-09, branch `dev`).** Partly fixed. A bitrate plausibility bound (8 kbps to 4.7 Mbps) rejects and deletes the upload. Test: `duration.test.ts`. Not done: reading the real duration from the container header, so a plausible but false duration still passes.
 - **Severity / Area / Effort:** Medium / A+B / M
 - **Evidence:**
   - `src/server/modules/tracks/analysis.ts:12-27`: `durationMs` comes from the client. The only cross-check is that the peak count matches the *claimed* duration, and both values come from the client.
