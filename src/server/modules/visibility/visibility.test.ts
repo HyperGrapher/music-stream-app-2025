@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
 import test from "node:test";
 
 import {
@@ -113,9 +115,7 @@ test("where builders: public excludes private/removed/inactive owners; viewers a
 });
 
 // QUAL-01 (ADR 0002): one definition of "visible". Raw SQL may not spell the visibility rule out itself.
-test("no raw SQL outside modules/visibility hand-writes the SCHEDULED rule", async () => {
-  const { readdirSync, readFileSync, statSync } = await import("node:fs");
-  const { join } = await import("node:path");
+test("no raw SQL outside modules/visibility hand-writes the SCHEDULED rule", () => {
   const root = join(process.cwd(), "src/server");
   const offenders: string[] = [];
   const walk = (dir: string) => {

@@ -1109,7 +1109,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
 
 ### 🟢 Low / nice-to-have
 
-### [SEC-10] Playlist edits are not rate-limited (`playlistEditPerMinute` is defined but unused)
+### ✅ [SEC-10] Playlist edits are not rate-limited (`playlistEditPerMinute` is defined but unused)
+- **Status: DONE. `playlistEditPerMinute` (120/min) guards createPlaylist, addTracks, removeTrack and reorder; a user holds at most 1,000 playlists. Test: `editing.test.ts` (121st edit is RATE_LIMITED). (2026-12-09, branch `dev`).**
 - **Severity / Area / Effort:** Low / B / S
 - **Evidence:**
   - `src/server/modules/rate-limit/index.ts:21` defines it.
@@ -1121,7 +1122,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
 - **Acceptance criteria:** the 121st `addTracks` call in a minute fails with `appCode RATE_LIMITED`.
 - **Files likely touched:** `src/server/api/routers/collections.ts` (or the module after ARCH-02), `tests/integration/editing.test.ts`
 
-### [SEC-11] Notifications keep the titles and links of content that later became hidden, and of suspended actors
+### ✅ [SEC-11] Notifications keep the titles and links of content that later became hidden, and of suspended actors
+- **Status: DONE. `shownTo(recipientId)` in `notifications/read.ts` drops notifications whose actor is not ACTIVE or whose track/collection is no longer accessible to the recipient; used by the list, the unread count, the digest and instant emails. Test: `social.test.ts`. (2026-12-09, branch `dev`).**
 - **Severity / Area / Effort:** Low / B / S
 - **Evidence:** `src/server/modules/notifications/read.ts:18-28` (select), `:47-51` (`targetOf`) and `:80-85` re-check neither the target's visibility nor `actor.status`. The digest email (`notifications/email.ts`) does the same.
 - **Problem:** A NEW_RELEASE notification for an album later REMOVED by moderation, or a mention on a track later made private, keeps showing the title and permalink in the bell, on the page and in digests.
@@ -1129,7 +1131,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
 - **Acceptance criteria:** integration test: an admin removes an album and the follower's `notifications.list` no longer contains its title.
 - **Files likely touched:** `src/server/modules/notifications/read.ts`, `src/server/modules/notifications/email.ts`
 
-### [SEC-12] The moderation audit trail is incomplete and can be deleted
+### ✅ [SEC-12] The moderation audit trail is incomplete and can be deleted
+- **Status: DONE. Migration `6_audit_trail_keeps_rows` (`adminId` nullable, `SET NULL`). Suspend/unsuspend/verify/plan write their audit row in the same transaction; reserved-name add/block/allow/remove are audited (`RESERVED_*`, target id `reserved:<name>`). Not done: audit rows for dismiss/remove/restore are still written right after the action, not inside one transaction. Tests: `admin-tools.test.ts`. (2026-12-09, branch `dev`).**
 - **Severity / Area / Effort:** Low / B / M
 - **Evidence:**
   - `prisma/schema.prisma:891-892`: `adminId String`, `admin User @relation(…, onDelete: Cascade)`. Deleting an admin's account (purge after 30 days) cascades away their `ModerationAction` rows.
@@ -1146,7 +1149,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
   - `src/server/modules/reserved/*`
   - `src/server/api/routers/admin.ts`
 
-### [SEC-13] Deleting an account needs no recent authentication; hardening headers are missing
+### ✅ [SEC-13] Deleting an account needs no recent authentication; hardening headers are missing
+- **Status: DONE. `deleteAccount` needs a session younger than 24 h (`REAUTH_REQUIRED`, mapped in `error-messages.ts`); `next.config.js` sends `X-Content-Type-Options`, `Referrer-Policy` and `Permissions-Policy` on every route (embeds included). Not tested: a session older than 24 h, and `curl -I`. (2026-12-09, branch `dev`).**
 - **Severity / Area / Effort:** Low / B / S
 - **Evidence:**
   - `src/server/api/routers/account.ts:140-155`: only the typed username is checked. `freshAge` is set (`auth.ts:134`) but never enforced.
@@ -1160,7 +1164,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
   - `curl -I /` shows the three headers. Embeds still work (the e2e embed test).
 - **Files likely touched:** `src/server/api/routers/account.ts` (or `modules/accounts`), `next.config.js`, the settings Delete UI
 
-### [BUG-11] A play is reported once the playhead passes 5 s, not after 5 s of actual listening
+### ✅ [BUG-11] A play is reported once the playhead passes 5 s, not after 5 s of actual listening
+- **Status: DONE. A play is reported after `listenedMs >= 5 s` (real listening), not when the playhead passes 5 s. No store test. (2026-12-09, branch `dev`).**
 - **Severity / Area / Effort:** Low / A / S
 - **Evidence:** `src/store/player.tsx:563-566`: `audio.currentTime >= PLAY_REPORT_AFTER_SECONDS`. The intent, in the comment at `:138-140`, is that the listener "actually heard a few seconds". `listenedMs` is computed just above.
 - **Problem:** Starting from a timed comment, a seek or a restored position counts a play after about 0 s of listening.
@@ -1168,21 +1173,24 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
 - **Acceptance criteria:** store test: a pending seek to 60 s and one `timeupdate` produce no `/play` fetch. After 5 s of ticks there is one.
 - **Files likely touched:** `src/store/player.tsx` (W1-P2)
 
-### [BUG-12] The default release date is the UTC day, not the user's local day
+### ✅ [BUG-12] The default release date is the UTC day, not the user's local day
+- **Status: DONE. `src/lib/datetime-local.ts` (`localDateInput`, `toLocalInput`) with a unit test; `ReleaseStage` uses the local day. (2026-12-09, branch `dev`).**
 - **Severity / Area / Effort:** Low / A / S
 - **Evidence:** `src/components/upload/ReleaseStage.tsx:86`: `useState(new Date().toISOString().slice(0, 10))`.
 - **Fix:** build `YYYY-MM-DD` from `getFullYear/getMonth/getDate`, and put it in `src/lib/datetime-local.ts` (it also exists in `EditorFields.tsx:128`).
 - **Acceptance criteria:** unit test with `TZ=America/Los_Angeles` at 20:00 local returns the local date.
 - **Files likely touched:** `ReleaseStage.tsx`, new `src/lib/datetime-local.ts` (W3-P4)
 
-### [BUG-13] Object URLs are never revoked
+### ✅ [BUG-13] Object URLs are never revoked
+- **Status: DONE. `useObjectUrl` revokes object URLs for the upload stages; `ImageUploader` revokes the replaced preview. No spy test. (2026-12-09, branch `dev`).**
 - **Severity / Area / Effort:** Low / A / S
 - **Evidence:** `ReleaseStage.tsx:35` and `SingleTrackStage.tsx:46` call `useMemo(() => URL.createObjectURL(item.file), …)`. `ImageUploader.tsx:46` does the same.
 - **Fix:** create the URL in a `useEffect` and revoke it in the cleanup. Revoke the previous image preview when it is replaced.
 - **Acceptance criteria:** unit or e2e check: removing an item calls `URL.revokeObjectURL` (spy).
 - **Files likely touched:** the three files (W3-P4; `ImageUploader` also in W3-P4)
 
-### [BUG-14] Two concurrent `markUploadComplete` calls: the loser deletes the winner's waveform object
+### ✅ [BUG-14] Two concurrent `markUploadComplete` calls: the loser deletes the winner's waveform object
+- **Status: DONE. On CONFLICT `markUploadComplete` no longer deletes the waveform object. No two-parallel-calls test (R2 is not mocked). (2026-12-09, branch `dev`).**
 - **Severity / Area / Effort:** Low / A / S
 - **Evidence:**
   - `src/server/modules/tracks/analysis.ts:31-32`: the waveform key is deterministic (`waveforms/${userId}/${assetId}/v1/overview.json`).
@@ -1192,7 +1200,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
 - **Acceptance criteria:** integration test with two parallel `markUploadComplete` calls (mocked R2): one succeeds, one gets CONFLICT, and the mocked R2 got no Delete for the key.
 - **Files likely touched:** `src/server/api/routers/upload.ts` (W1-P5)
 
-### [CACHE-03] Client queries retry 3 times on 4xx tRPC errors
+### ✅ [CACHE-03] Client queries retry 3 times on 4xx tRPC errors
+- **Status: DONE. The query client does not retry 400/401/403/404/429 and retries at most twice otherwise. No Playwright request-count check. (2026-12-09, branch `dev`).**
 - **Severity / Area / Effort:** Low / D / S
 - **Evidence:**
   - `src/trpc/query-client.ts:7-14` sets only `staleTime: 30_000`. The TanStack default is 3 retries on the client.
@@ -1201,7 +1210,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
 - **Acceptance criteria:** a NOT_FOUND query fires exactly 1 request (Playwright request count).
 - **Files likely touched:** `src/trpc/query-client.ts`
 
-### [CACHE-04] Some mutations leave dependent client queries stale
+### ✅ [CACHE-04] Some mutations leave dependent client queries stale
+- **Status: DONE. The collection editor and the add-to-playlist dialog invalidate `collections.tracksOf`; a like invalidates `library.recentLikes`. No e2e for reorder-then-play. (2026-12-09, branch `dev`).**
 - **Severity / Area / Effort:** Low / D / S
 - **Evidence:**
   - `CollectionEditor` add, remove and reorder invalidate only `forEdit` (`editor/CollectionEditor.tsx:95-96,120`). `collections.tracksOf` (`useCollectionQueue.ts:15`, `staleTime 60s`) then plays the old order.
@@ -1210,7 +1220,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
 - **Acceptance criteria:** e2e: reorder, then play the set: the queue order matches.
 - **Files likely touched:** `src/components/editor/CollectionEditor.tsx`, `src/hooks/useTrackLike.ts` (via ARCH-03)
 
-### [DB-13] Genre "popular" lists sort the whole genre on each call
+### ✅ [DB-13] Genre "popular" lists sort the whole genre on each call
+- **Status: DONE (already in the earlier index migration): `@@index([genre, playCount(sort: Desc), id])`. No `EXPLAIN` was run. (2026-12-09, branch `dev`).**
 - **Severity / Area / Effort:** Low / C / S
 - **Evidence:** these filter by `genre` and `orderBy playCount desc`:
   - `tracks/related.ts:41-53` (every track page and autoplay)
@@ -1223,7 +1234,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
 - **Acceptance criteria:** `EXPLAIN` of the related "similar" query shows an Index Scan + Limit and no Sort.
 - **Files likely touched:** `prisma/schema.prisma`, the migration
 
-### [DB-14] No pool size is set, and `suggest` repeats the block lookup 4 times
+### ✅ [DB-14] No pool size is set, and `suggest` repeats the block lookup 4 times
+- **Status: DONE. Pool `max: 5`, `idleTimeoutMillis: 5000`; `suggest` computes the blocked set once and passes it to the four searches. Query log not inspected. (2026-12-09, branch `dev`).**
 - **Severity / Area / Effort:** Low / C / S
 - **Evidence:**
   - `src/server/prisma-client.ts:15-19`: `new PrismaPg({ connectionString, connectionTimeoutMillis: 10_000 })` with no `max` and no `idleTimeoutMillis`.
@@ -1234,7 +1246,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
 - **Acceptance criteria:** the query log of `search.suggest` shows 1 `block` query.
 - **Files likely touched:** `src/server/prisma-client.ts` (W2-P1), `src/server/modules/search/index.ts` (W2-P3)
 
-### [A11Y-04] Waveform slider gaps, and animations that ignore reduced motion
+### ✅ [A11Y-04] Waveform slider gaps, and animations that ignore reduced motion
+- **Status: DONE. The waveform slider has `aria-valuetext`, integer `aria-valuenow`, Arrow/Page/Home/End keys and `preventDefault`; `globals.css` has a global `prefers-reduced-motion` rule and the pulses have `motion-reduce:animate-none`. No Playwright reduced-motion test. (2026-12-09, branch `dev`).**
 - **Severity / Area / Effort:** Low / F / S
 - **Evidence:**
   - `src/app/_components/WaveformVisualizer.tsx:174-189`: a fractional `aria-valuenow`, no `aria-valuetext`, only ArrowLeft/Right, no `preventDefault`.
@@ -1246,7 +1259,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
 - **Acceptance criteria:** with Playwright `emulateMedia({ reducedMotion: "reduce" })`, the equaliser bars report `animation-name: none`. The keyboard test passes.
 - **Files likely touched:** `WaveformVisualizer.tsx`, `src/styles/globals.css`, `WaveformTrackItem.tsx`, `RelatedTracks.tsx`
 
-### [QUAL-01] Visibility SQL is hand-written in several places, against ADR 0002, and one filter has no exhaustive check
+### ✅ [QUAL-01] Visibility SQL is hand-written in several places, against ADR 0002, and one filter has no exhaustive check
+- **Status: DONE. `publishedTrackSql` / `publishedTrackCondition` in `modules/visibility`; search and `recount.ts` use them (recount now uses the application clock); the studio filter switch is exhaustive; `visibility.test.ts` fails when `'SCHEDULED'` appears in raw SQL outside `modules/visibility`. `publishing/fields.ts:115` is a Prisma filter and stays. (2026-12-09, branch `dev`).**
 - **Severity / Area / Effort:** Low / F / S
 - **Evidence:**
   - `src/server/modules/recount.ts:39` (uses DB `now()`, not the app clock)
@@ -1261,7 +1275,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
 - **Acceptance criteria:** the new grep test passes. Search and studio tests pass.
 - **Files likely touched:** `visibility/index.ts` (W2-P4 adds the fragment for DB-05), then `recount.ts`, `studio/index.ts` and `publishing/fields.ts` (W4-P2)
 
-### [QUAL-02] CI gaps
+### ✅ [QUAL-02] CI gaps
+- **Status: PARTLY DONE. New e2e: the cron endpoint runs with `CRON_SECRET` and is idempotent (the e2e server sets `CRON_SECRET=e2e-cron-secret`). Not done: `pnpm format:check` in CI (441 files are not Prettier-formatted, so enabling it needs one big formatting commit) and pinning `dependency-updates.yml` actions to SHAs (the SHAs could not be looked up from this session). (2026-12-09, branch `dev`).**
 - **Severity / Area / Effort:** Low / F / S
 - **Evidence:** `.github/actions/verify/action.yml`:
   - Never runs `pnpm format:check`.
@@ -1274,7 +1289,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
 - **Acceptance criteria:** CI runs `format:check`, and every `uses:` in `dependency-updates.yml` is a 40-character SHA.
 - **Files likely touched:** `.github/actions/verify/action.yml`, `.github/workflows/dependency-updates.yml`, `tests/e2e/public.e2e.spec.ts`
 
-### [OPS-05] The documented env-free build does not work
+### ✅ [OPS-05] The documented env-free build does not work
+- **Status: DONE. `metadataBase` falls back to `http://localhost:3000`, the sitemap is `force-dynamic` with a CDN `Cache-Control`, and `SKIP_ENV_VALIDATION=1 DATABASE_URL=postgresql://x@127.0.0.1:1/x pnpm build` succeeds (checked). REFACTOR.md has the new command. (2026-12-09, branch `dev`).**
 - **Severity / Area / Effort:** Low / F / S
 - **Evidence:**
   - README and REFACTOR document `SKIP_ENV_VALIDATION=1 pnpm build # no real env needed to build`.
@@ -1287,7 +1303,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
 - **Acceptance criteria:** `SKIP_ENV_VALIDATION=1 DATABASE_URL=postgresql://x@127.0.0.1:1/x pnpm build` succeeds.
 - **Files likely touched:** `src/app/layout.tsx`, `src/app/sitemap.ts`, `README.md`
 
-### [CLEAN-01] Unused dependencies, components and exports
+### ✅ [CLEAN-01] Unused dependencies, components and exports
+- **Status: DONE. Removed the 12 unused `ui/*` files, 11 dependencies (`@neon/env`, `@hookform/resolvers`, `react-hook-form` and the unused Radix packages), the unreferenced exports listed and the dead `useUser` code. `visibility/accessibleCollectionWhere` stays (SEC-11 uses it). `AudioAnalysis.waveformVersion` was not dropped. (2026-12-09, branch `dev`).**
 - **Severity / Area / Effort:** Low / E / S
 - **Evidence:** grep for imports in `src`, `prisma`, `scripts` and `tests`.
   - **Dependencies with no import:**
@@ -1313,7 +1330,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
 - **Acceptance criteria:** `pnpm install`, `check-types`, `lint`, `build` and the tests pass. `grep -r "@radix-ui/react-tooltip" src` finds nothing.
 - **Files likely touched:** `package.json`, `pnpm-lock.yaml`, `src/components/ui/*`, the listed modules
 
-### [CLEAN-02] `.cursor/rules` describes a different project and contradicts the repo
+### ✅ [CLEAN-02] `.cursor/rules` describes a different project and contradicts the repo
+- **Status: MOOT. `.cursor/` was already removed from the repo (commit "Remove old unused .cursor folder"). (2026-12-09, branch `dev`).**
 - **Severity / Area / Effort:** Low / F / S
 - **Evidence:**
   - `.cursor/rules/project-structure.mdc:19-60` describes an `apps/web` email app (reply-zero, gmail, redis), and `:17` says server actions are in `src/server/actions` (which does not exist).
@@ -1326,7 +1344,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
 - **Acceptance criteria:** `grep -ri "reply-zero\|swr\|@/utils/prisma" .cursor` finds nothing.
 - **Files likely touched:** `.cursor/rules/*`
 
-### [CLEAN-03] Duplicated constants, styles, the relative-time display and user-summary mapping
+### ✅ [CLEAN-03] Duplicated constants, styles, the relative-time display and user-summary mapping
+- **Status: PARTLY DONE. One `LICENSES` list (`lib/track-fields.ts`), one `field` class (`components/ui/form-styles.ts`), and `<RelativeTime>` (`components/ui/relative-time.tsx`: absolute UTC date on the server and first render, relative text after mount) used in the track hero, track and collection list items, comments, feed and notifications. `formatCount` already had a single definition. Not done: the remaining about 20 `formatDistanceToNow` call sites (admin and studio tables, history, messages) and the shared user-summary mapper. (2026-12-09, branch `dev`).**
 - **Severity / Area / Effort:** Low / E / M
 - **Evidence:**
   - Licenses appear 3 times: `lib/track-fields.ts:14`, `SettingsForms.tsx:434-437` and `routers/account.ts:127`.

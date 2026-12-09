@@ -1,5 +1,6 @@
 "use client";
 
+import { field } from "@/components/ui/form-styles";
 import { toLocalInput } from "@/lib/datetime-local";
 import { Pause, Play, X } from "lucide-react";
 import Link from "next/link";
@@ -18,7 +19,7 @@ import { LICENSES, MUSICAL_KEYS, type TrackFields } from "@/lib/track-fields";
 import { formatDuration } from "@/lib/utils";
 import { api } from "@/trpc/react";
 
-export const field = "border-zinc-700 bg-zinc-900 text-white";
+export { field } from "@/components/ui/form-styles";
 export const selectClass = "h-9 w-full rounded-md border border-zinc-700 bg-zinc-900 px-3 text-sm text-white";
 
 export function Labelled({ text, hint, error, children }: { text: string; hint?: string; error?: string | null; children: React.ReactNode }) {

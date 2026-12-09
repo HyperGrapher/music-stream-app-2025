@@ -32,12 +32,6 @@ export function normaliseQuery(raw: string): string | null {
   return q.length >= 1 ? q : null;
 }
 
-/** `#tag` searches are tag searches (SE-4). */
-export function tagOfQuery(raw: string): string | null {
-  const match = /^#([\p{L}\p{N}_-]{1,40})$/u.exec(raw.trim());
-  return match ? match[1]!.toLowerCase() : null;
-}
-
 const likeEscape = (q: string) => q.replace(/[\\%_]/g, (c) => `\\${c}`);
 
 /** Ranked candidate ids for tracks: FTS rank + trigram similarity + prefix bonus, boosted by popularity and recency. */

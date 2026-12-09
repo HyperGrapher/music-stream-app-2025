@@ -1,8 +1,8 @@
 "use client";
 
+import { RelativeTime } from "@/components/ui/relative-time";
 import { MentionTextarea } from "@/components/MentionTextarea";
 import { useState } from "react";
-import { formatDistanceToNow } from "date-fns";
 import { Heart, MessageCircle, Play } from "lucide-react";
 import { startReport } from "@/components/player/ReportDialog";
 import Link from "next/link";
@@ -247,9 +247,7 @@ function CommentRow({
               <TimeChip seconds={comment.timestampSeconds} onClick={() => playAt(comment.timestampSeconds!)} />
             </>
           )}
-          <span className="text-xs text-zinc-400">
-            {formatDistanceToNow(new Date(comment.createdAt), { addSuffix: true })}
-          </span>
+          <RelativeTime date={comment.createdAt} className="text-xs text-zinc-400" />
         </div>
         <p className="mt-1 text-sm leading-6 break-words whitespace-pre-line text-zinc-200">
           <CommentText content={comment.content} />

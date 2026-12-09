@@ -1,5 +1,6 @@
 "use client";
 
+import { field } from "@/components/ui/form-styles";
 import { hardNavigate } from "@/lib/navigate";
 import { Check, Play } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -18,7 +19,6 @@ import { usePlayerStore } from "@/store/player";
 import { api } from "@/trpc/react";
 import { Eyebrow } from "@/components/brand/Eyebrow";
 
-const field = "border-zinc-700 bg-zinc-900 text-white";
 const STEPS = ["Profile", "Genres", "Follow"] as const;
 
 function useDebounced<T>(value: T, ms = 300) {

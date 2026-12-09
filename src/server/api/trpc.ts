@@ -148,15 +148,6 @@ const enforceUserIsAuthed = t.middleware(async ({ ctx, next }) => {
 export const publicProcedure = t.procedure.use(timingMiddleware);
 
 /**
- * Optional procedure
- *
- * Like the public procedure, but ensures that the session object is available in the context,
- * even if it's null (for unauthenticated users). Useful for procedures that behave differently
- * depending on the user's authentication status. Includes timing middleware.
- */
-export const optionalProcedure = t.procedure.use(timingMiddleware);
-
-/**
  * Protected (authenticated) procedure
  *
  * If you want a query or mutation to ONLY be accessible to logged in users, use this. It verifies

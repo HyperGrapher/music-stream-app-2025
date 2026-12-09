@@ -5,16 +5,6 @@ import { now as clockNow } from "@/server/clock";
 import { enforceRateLimit, RATE_LIMITS } from "@/server/modules/rate-limit";
 import { collectionAccess, collectionAccessSelect, trackAccess, trackAccessSelect } from "@/server/modules/visibility";
 
-export const REPORT_REASONS: { value: ReportReason; label: string }[] = [
-  { value: "COPYRIGHT", label: "Copyright infringement" },
-  { value: "SPAM", label: "Spam or scam" },
-  { value: "HARASSMENT", label: "Harassment or bullying" },
-  { value: "HATE", label: "Hate speech" },
-  { value: "SEXUAL", label: "Sexual content" },
-  { value: "VIOLENCE", label: "Violence or dangerous content" },
-  { value: "IMPERSONATION", label: "Impersonation" },
-  { value: "OTHER", label: "Other" },
-];
 export const REPORT_DETAILS_MAX = 1000;
 
 export interface ReportInput {

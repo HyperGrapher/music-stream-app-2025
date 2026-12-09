@@ -1,5 +1,6 @@
 "use client";
 
+import { field } from "@/components/ui/form-styles";
 import { hardNavigate } from "@/lib/navigate";
 import { Eye, EyeOff } from "lucide-react";
 import Link from "next/link";
@@ -32,7 +33,6 @@ export function GoogleButton({ next = "/", label }: { next?: string; label: stri
   );
 }
 
-const field = "border-zinc-700 bg-zinc-900 text-white";
 
 /** New accounts go through onboarding first; the original destination rides along as `next`. */
 const onboardingPath = (target: string) => (target === "/" ? "/onboarding" : `/onboarding?next=${encodeURIComponent(target)}`);

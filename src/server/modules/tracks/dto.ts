@@ -9,7 +9,6 @@ export const imageAssetSelect = {
   select: { id: true, publicUrl: true, imageWidths: true },
 } as const;
 /** Artwork asset of a track or collection (same shape; kept for call-site clarity). */
-export const artworkAssetSelect = imageAssetSelect;
 
 type ImageAssetRow = { id: string; publicUrl: string | null; imageWidths: number[] };
 

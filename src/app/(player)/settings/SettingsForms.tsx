@@ -1,5 +1,7 @@
 "use client";
 
+import { field } from "@/components/ui/form-styles";
+import { LICENSES } from "@/lib/track-fields";
 import { Plus, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -18,7 +20,6 @@ import { PASSWORD_PROBLEM_MESSAGES, passwordProblem } from "@/lib/passwords";
 import { api } from "@/trpc/react";
 import { Eyebrow } from "@/components/brand/Eyebrow";
 
-const field = "border-zinc-700 bg-zinc-900 text-white";
 const select = "h-9 w-full rounded-md border border-zinc-700 bg-zinc-900 px-3 text-sm text-white";
 
 function Section({ title, description, children }: { title: string; description?: string; children?: React.ReactNode }) {
@@ -429,11 +430,6 @@ export function PrivacySettings() {
   );
 }
 
-const LICENSES = [
-  ["ALL_RIGHTS_RESERVED", "All rights reserved"], ["CC0", "CC0 (public domain)"], ["CC_BY", "CC BY"], ["CC_BY_SA", "CC BY-SA"],
-  ["CC_BY_ND", "CC BY-ND"], ["CC_BY_NC", "CC BY-NC"], ["CC_BY_NC_SA", "CC BY-NC-SA"], ["CC_BY_NC_ND", "CC BY-NC-ND"],
-] as const;
-
 export function ContentSettings() {
   const { data: me } = useMe();
   const save = useSettingsSaver();
@@ -443,8 +439,8 @@ export function ContentSettings() {
       <div className="mb-6"><Eyebrow className="mb-2">Settings</Eyebrow><h1 className="display text-display-sm text-paper">Content</h1></div>
       <Section title="Uploads">
         <Label text="Default license for new tracks">
-          <select value={me.defaultLicense} onChange={(e) => save({ defaultLicense: e.target.value as (typeof LICENSES)[number][0] })} className={select}>
-            {LICENSES.map(([value, label]) => (
+          <select value={me.defaultLicense} onChange={(e) => save({ defaultLicense: e.target.value as (typeof LICENSES)[number]["value"] })} className={select}>
+            {LICENSES.map(({ value, label }) => (
               <option key={value} value={value}>{label}</option>
             ))}
           </select>

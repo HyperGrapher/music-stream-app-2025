@@ -41,7 +41,7 @@ export function ChartList({ entries, name }: { entries: { rank: number; plays: n
             <img src={track.artworkUrl ?? "/placeholder-track.jpg"} alt="" className="h-12 w-12 rounded object-cover" />
             <div className="min-w-0 flex-1">
               <Link href={track.permalink ?? "#"} className="block truncate font-semibold hover:text-orange-400">{track.title}</Link>
-              <Link href={track.user?.username ? `/${track.user.username}` : "#"} className="block truncate text-sm text-zinc-400 hover:text-white">{track.user?.name}</Link>
+              <Link href={track.user?.username ? `/${track.user.username}` : "#"} className="block min-h-6 truncate text-sm leading-6 text-zinc-400 hover:text-white">{track.user?.name}</Link>
             </div>
             <span className="hidden text-xs text-zinc-400 sm:block">{formatCount(plays)} plays · {formatDuration(track.duration)}</span>
             <button type="button" aria-label={current === track.id && playing ? `Pause ${track.title}` : `Play ${track.title}`} onClick={() => (current === track.id ? togglePlay() : playContext(tracks, track, meta))} className={transportVariants({ size: "sm" })} data-playing={(current === track.id && playing) || undefined}>

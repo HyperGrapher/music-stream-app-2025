@@ -1,7 +1,7 @@
 "use client";
 
+import { RelativeTime } from "@/components/ui/relative-time";
 import { memo, useCallback } from "react";
-import { formatDistanceToNow } from "date-fns";
 import {
   MessageCircle,
   Pause,
@@ -150,11 +150,7 @@ export const WaveformTrackItem = memo(function WaveformTrackItem({
 
             <div className="hidden shrink-0 flex-col items-end gap-2 sm:flex">
               {track.createdAt && (
-                <time className="text-xs text-zinc-400">
-                  {formatDistanceToNow(new Date(track.createdAt), {
-                    addSuffix: true,
-                  })}
-                </time>
+                <RelativeTime date={track.createdAt} className="text-xs text-zinc-400" />
               )}
               {track.genre && (
                 <span className="rounded-full bg-zinc-800 px-3 py-1 text-xs text-zinc-300">
