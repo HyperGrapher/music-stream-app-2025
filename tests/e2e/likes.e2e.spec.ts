@@ -60,3 +60,19 @@ test("VI-2: on your own track the like button is replaced by the plain counter",
   await expect(page.getByRole("button", { name: /Like track/ })).toHaveCount(0);
   await context.close();
 });
+
+test("ARCH-03: a like in the player bar shows on the track page, and the page heart shows in the bar", async ({ browser, playwright, baseURL }) => {
+  const request = await playwright.request.newContext({ baseURL });
+  await signUp(request, baseURL!);
+  const context = await browser.newContext({ baseURL, storageState: await request.storageState() });
+  await request.dispose();
+  const page = await context.newPage();
+  await page.goto(trackUrl, { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: `Play ${TRACKS.likes.title}` }).first().click();
+  await page.getByRole("button", { name: "Like current track" }).click();
+  await expect(page.getByRole("button", { name: "Unlike track" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Unlike current track" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Unlike current track" }).click();
+  await expect.poll(async () => (await db.track.findUniqueOrThrow({ where: { id: TRACKS.likes.id } })).likeCount).toBe(0);
+  await context.close();
+});

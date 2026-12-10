@@ -147,7 +147,6 @@ export async function listConversations(db: PrismaClient, userId: string) {
             id: true,
             lastMessageAt: true,
             members: { where: { userId: { not: userId } }, select: { user: { select: personSelect } } },
-            messages: { orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 1, select: { id: true, body: true, senderId: true, createdAt: true, removedAt: true } },
           },
         },
       },
@@ -156,11 +155,22 @@ export async function listConversations(db: PrismaClient, userId: string) {
     db.block.findMany({ where: { blockerId: userId }, select: { blockedId: true } }),
   ]);
   const blocked = new Set(blockedByMe.map((b) => b.blockedId));
+  // DB-07: the newest message of each listed conversation, one index lookup each (a nested `take` would read every message).
+  const lastRows = members.length
+    ? await db.$queryRaw<{ conversationId: string; senderId: string; body: string; createdAt: Date; removedAt: Date | null }[]>(Prisma.sql`
+        SELECT c.id AS "conversationId", m."senderId", left(m."body", 140) AS "body", m."createdAt", m."removedAt"
+        FROM unnest(${members.map((m) => m.conversation.id)}::text[]) AS c(id)
+        CROSS JOIN LATERAL (
+          SELECT "senderId", "body", "createdAt", "removedAt" FROM "message"
+          WHERE "conversationId" = c.id ORDER BY "createdAt" DESC, "id" DESC LIMIT 1
+        ) m`)
+    : [];
+  const lastOf = new Map(lastRows.map((r) => [r.conversationId, r]));
   return members
     .flatMap((m) => {
       const { conversation } = m;
       const other = conversation.members[0]?.user;
-      const last = conversation.messages[0];
+      const last = lastOf.get(conversation.id);
       if (!other || !last || blocked.has(other.id)) return [];
       if (m.hiddenAt && last.createdAt <= m.hiddenAt) return [];
       return [{

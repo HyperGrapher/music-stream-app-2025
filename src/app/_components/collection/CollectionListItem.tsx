@@ -1,6 +1,6 @@
 "use client";
 
-import { formatDistanceToNow } from "date-fns";
+import { RelativeTime } from "@/components/ui/relative-time";
 import { Pause, Play, Repeat2 } from "lucide-react";
 import Link from "next/link";
 import { memo, useMemo } from "react";
@@ -62,7 +62,7 @@ export const CollectionListItem = memo(function CollectionListItem({ collection,
               </Link>
             </div>
             <div className="hidden shrink-0 flex-col items-end gap-2 sm:flex">
-              <time className="text-xs text-zinc-400">{formatDistanceToNow(new Date(when), { addSuffix: true })}</time>
+              <RelativeTime date={when} className="text-xs text-zinc-400" />
               {collection.genre && <span className="rounded-full bg-zinc-800 px-3 py-1 text-xs text-zinc-300"># {genreLabel(collection.genre)}</span>}
             </div>
           </div>

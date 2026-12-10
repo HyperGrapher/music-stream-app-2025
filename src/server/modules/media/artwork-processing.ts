@@ -116,8 +116,6 @@ export async function processImageObject(
   };
 }
 
-export const processArtworkObject = processImageObject;
-
 /** Deletes several objects (one request each; R2 objects here are few and small). */
 export async function deleteObjects(r2: S3Client, bucket: string, keys: string[]) {
   await Promise.all(

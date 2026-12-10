@@ -47,7 +47,7 @@ export function UserAdmin({ userId }: { userId: string }) {
       </section>
       <h2 className="mt-8 mb-2 text-lg font-bold">Audit log</h2>
       <ul className="space-y-1 text-sm text-zinc-300">
-        {actions.map((a) => <li key={a.id}>{new Date(a.createdAt).toLocaleString()} · {a.action} by {a.admin.username}{a.reason ? `: ${a.reason}` : ""}</li>)}
+        {actions.map((a) => <li key={a.id}>{new Date(a.createdAt).toLocaleString()} · {a.action} by {(a.admin?.username ?? "a removed admin")}{a.reason ? `: ${a.reason}` : ""}</li>)}
         {actions.length === 0 && <li className="text-zinc-400">No actions yet.</li>}
       </ul>
     </div>

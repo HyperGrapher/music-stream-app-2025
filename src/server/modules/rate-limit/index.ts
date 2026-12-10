@@ -26,6 +26,9 @@ export const RATE_LIMITS = {
   /** MS-4: accounts younger than 7 days may open 10 new conversations a day. */
   newConversationPerDay: { max: 10, windowSeconds: 86_400 },
   searchAnonymousPerMinute: { max: 60, windowSeconds: 60 },
+  /** SEC-05: credential attempts, counted in Postgres so every serverless instance shares them. */
+  authPerEmail: { max: 10, windowSeconds: 900 },
+  authPerIp: { max: 30, windowSeconds: 900 },
   emailPerHour: { max: 3, windowSeconds: 3_600 },
 } as const satisfies Record<string, RateRule>;
 

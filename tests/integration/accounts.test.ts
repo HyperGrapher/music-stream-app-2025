@@ -71,6 +71,18 @@ describe("usernames (6.2, IA-1, IA-4)", () => {
   });
 });
 
+describe("profile update is atomic (ARCH-02)", () => {
+  it("a failing second field leaves the old username and no redirect behind", async () => {
+    const me = await createUser("atomic");
+    const before = usernameOf(me);
+    const wanted = `atom${crypto.randomUUID().slice(0, 8)}`;
+    // The avatar asset does not exist, so `setUserImage` fails after the username was already changed in the transaction.
+    await assert.rejects(callerFor(me).account.updateProfile({ username: wanted, avatarAssetId: crypto.randomUUID() }));
+    assert.equal((await db.user.findUniqueOrThrow({ where: { id: me } })).username, before);
+    assert.equal(await db.usernameRedirect.count({ where: { userId: me } }), 0);
+  });
+});
+
 describe("onboarding (6.2)", () => {
   it("sets username, name, genres, follows and marks the account onboarded", async () => {
     const [me, c1, c2] = await Promise.all([createUser("onb"), createUser("onb-c1"), createUser("onb-c2")]);

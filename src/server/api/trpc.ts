@@ -126,12 +126,14 @@ const enforceUserIsAuthed = t.middleware(async ({ ctx, next }) => {
     throw new TRPCError({ code: "UNAUTHORIZED" });
   }
   // The session cookie is cached for minutes: a suspended or deleted account must stop working at once.
-  const account = await ctx.db.user.findUnique({ where: { id: ctx.session.user.id }, select: { status: true } });
+  // PERF-05: one read serves this check and the `accountProcedure` / `adminProcedure` / `verifiedProcedure` layers on top.
+  const account = await ctx.db.user.findUnique({ where: { id: ctx.session.user.id }, select: { status: true, plan: true, emailVerified: true } });
   if (account?.status !== "ACTIVE") throw new TRPCError({ code: "UNAUTHORIZED" });
   return next({
     ctx: {
       // infers the `session` as non-nullable
       session: { ...ctx.session, user: ctx.session.user },
+      accountRow: account,
     },
   });
 });
@@ -144,15 +146,6 @@ const enforceUserIsAuthed = t.middleware(async ({ ctx, next }) => {
  * are logged in.
  */
 export const publicProcedure = t.procedure.use(timingMiddleware);
-
-/**
- * Optional procedure
- *
- * Like the public procedure, but ensures that the session object is available in the context,
- * even if it's null (for unauthenticated users). Useful for procedures that behave differently
- * depending on the user's authentication status. Includes timing middleware.
- */
-export const optionalProcedure = t.procedure.use(timingMiddleware);
 
 /**
  * Protected (authenticated) procedure
@@ -168,15 +161,13 @@ export const protectedProcedure = t.procedure
 
 /** Signed in with an active account; adds `ctx.account` = { id, plan } read fresh from the database. */
 export const accountProcedure = protectedProcedure.use(async ({ ctx, next }) => {
-  const user = await ctx.db.user.findUnique({ where: { id: ctx.session.user.id }, select: { status: true, plan: true, emailVerified: true } });
-  if (user?.status !== "ACTIVE") throw new TRPCError({ code: "UNAUTHORIZED" });
+  const user = ctx.accountRow;
   return next({ ctx: { account: { id: ctx.session.user.id, plan: user.plan, emailVerified: user.emailVerified } } });
 });
 
 /** Admins only (role read from the database, so a revoked admin loses access at once). Unknown to everyone else: NOT_FOUND. */
 export const adminProcedure = protectedProcedure.use(async ({ ctx, next }) => {
-  const user = await ctx.db.user.findUnique({ where: { id: ctx.session.user.id }, select: { status: true } });
-  const role = user?.status === "ACTIVE" ? await ensureAdminRole(ctx.db, ctx.session.user.id) : "USER";
+  const role = await ensureAdminRole(ctx.db, ctx.session.user.id); // `protectedProcedure` already verified the account is ACTIVE
   if (role !== "ADMIN") throw new TRPCError({ code: "NOT_FOUND" });
   return next({ ctx: { adminId: ctx.session.user.id } });
 });

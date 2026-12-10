@@ -24,6 +24,35 @@ describe("email/password accounts", () => {
     assert.equal(signedIn.user.id, created.user.id);
   });
 
+  it("limits the name at sign-up and exposes no raw update-user endpoint (SEC-02)", async () => {
+    await assert.rejects(auth.api.signUpEmail({ body: { email: `long-${email}`, password, name: "A".repeat(51) } }));
+    const signedIn = await auth.api.signInEmail({ body: { email, password }, returnHeaders: true });
+    const cookie = signedIn.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
+    const res = await auth.handler(
+      new Request("http://localhost:3000/api/auth/update-user", {
+        method: "POST",
+        headers: { "content-type": "application/json", origin: "http://localhost:3000", cookie },
+        body: JSON.stringify({ image: "https://evil.example/x.gif" }),
+      }),
+    );
+    assert.equal(res.status, 404);
+    assert.equal((await db.user.findUniqueOrThrow({ where: { email } })).image, null);
+  });
+
+  it("limits sign-in attempts per email in the database (SEC-05)", async () => {
+    const target = `it-auth-rl-${crypto.randomUUID()}@example.test`;
+    await db.rateLimitBucket.deleteMany({ where: { key: { startsWith: "auth:" } } });
+    let blocked = 0;
+    for (let i = 0; i < 12; i++) {
+      try { await auth.api.signInEmail({ body: { email: target, password: "wrong-password-123" } }); } catch (error) { if ((error as { statusCode?: number }).statusCode === 429) blocked++; }
+    }
+    assert.equal(blocked, 2, "attempts 11 and 12 are refused");
+    // Another email is unaffected (its own bucket), and the correct password still works.
+    const ok = await auth.api.signInEmail({ body: { email, password } });
+    assert.ok(ok.user.id);
+    await db.rateLimitBucket.deleteMany({ where: { key: { startsWith: "auth:" } } });
+  });
+
   it("rejects a wrong password", async () => {
     await assert.rejects(
       auth.api.signInEmail({ body: { email, password: "wrong-password-123" } }),

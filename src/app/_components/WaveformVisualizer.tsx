@@ -177,15 +177,19 @@ export default function WaveformVisualizer({
       aria-label="Seek through track"
       aria-valuemin={0}
       aria-valuemax={Math.max(0, duration)}
-      aria-valuenow={Math.max(0, currentTime)}
+      aria-valuenow={Math.round(Math.max(0, currentTime))}
+      aria-valuetext={`${formatDuration(Math.max(0, currentTime))} of ${formatDuration(Math.max(0, duration))}`}
       onMouseMove={(event) => setHoverRatio(ratioFromPointer(event.clientX))}
       onMouseLeave={() => setHoverRatio(null)}
       onClick={(event) => seekToRatio(ratioFromPointer(event.clientX))}
       onKeyDown={(event) => {
-        if (event.key === "ArrowLeft")
-          seekToRatio(Math.max(0, progress - 0.01));
-        if (event.key === "ArrowRight")
-          seekToRatio(Math.min(1, progress + 0.01));
+        const steps: Record<string, number> = { ArrowLeft: -0.01, ArrowDown: -0.01, ArrowRight: 0.01, ArrowUp: 0.01, PageDown: -0.1, PageUp: 0.1 };
+        const step = steps[event.key];
+        if (step !== undefined) seekToRatio(Math.max(0, Math.min(1, progress + step)));
+        else if (event.key === "Home") seekToRatio(0);
+        else if (event.key === "End") seekToRatio(1);
+        else return;
+        event.preventDefault(); // no page scroll while seeking
       }}
     >
       <canvas ref={baseCanvasRef} className="absolute inset-0" />
@@ -202,7 +206,7 @@ export default function WaveformVisualizer({
       {!visibleBars.length && (
         <div className="absolute inset-0 flex items-center">
           <div
-            className="h-2/3 w-full animate-pulse opacity-40"
+            className="h-2/3 w-full animate-pulse motion-reduce:animate-none opacity-40"
             style={{
               backgroundImage:
                 "repeating-linear-gradient(90deg, #968c7e 0, #968c7e 1px, transparent 1px, transparent 3px)",

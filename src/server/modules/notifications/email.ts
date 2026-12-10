@@ -8,7 +8,7 @@ import { appUrl, escapeHtml } from "@/server/modules/email/templates";
 
 import { describeNotification } from "@/lib/notification-text";
 
-import { groupNotifications, type NotificationItem } from "./read";
+import { groupNotifications, shownTo, type NotificationItem } from "./read";
 
 /** NT-7: which types email by default (as a daily digest). Anything else is in-app only unless turned on. */
 export const EMAIL_DEFAULT_ON: ReadonlySet<NotificationType> = new Set(["FOLLOW", "COMMENT", "REPLY", "MENTION", "SYSTEM"]);
@@ -92,7 +92,7 @@ export async function sendDailyDigests(db: PrismaClient, now = clockNow(), { dea
   for (const { recipientId } of recipients) {
     if (Date.now() >= deadline) break; // the rest is sent by tomorrow's run (they stay unread and not emailed while within 24 h)
     const user = await db.user.findUniqueOrThrow({ where: { id: recipientId }, select: { email: true, name: true } });
-    const rows = await db.notification.findMany({ where: { recipientId, readAt: null, emailedAt: null, createdAt: { gte: since } }, orderBy: { createdAt: "desc" }, take: 200, select: rowSelect });
+    const rows = await db.notification.findMany({ where: { recipientId, readAt: null, emailedAt: null, createdAt: { gte: since }, ...shownTo(recipientId, now) }, orderBy: { createdAt: "desc" }, take: 200, select: rowSelect });
     const enabled = await emailEnabled(db, recipientId, [...new Set(rows.map((r) => r.type))]);
     const wanted = rows.filter((r) => enabled.has(r.type));
     if (wanted.length === 0) continue;
@@ -109,6 +109,7 @@ export async function sendImmediateEmails(db: PrismaClient, notificationIds: str
   for (const row of rows) {
     if (row.recipient.emailFrequency !== "IMMEDIATE" || !IMMEDIATE_TYPES.has(row.type)) continue;
     if (!(await emailEnabled(db, row.recipientId, [row.type])).has(row.type)) continue;
+    if ((await db.notification.count({ where: { id: row.id, ...shownTo(row.recipientId, now) } })) === 0) continue; // SEC-11
     const recent = await db.notification.findFirst({ where: { recipientId: row.recipientId, emailedAt: { gt: new Date(now.getTime() - IMMEDIATE_COALESCE_MS) } }, select: { id: true } });
     if (recent) continue;
     await sendEmail(db, buildEmail(row.recipient.email, row.recipient.name, row.recipientId, groupNotifications([row]), "immediate"));

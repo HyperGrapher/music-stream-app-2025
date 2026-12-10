@@ -81,21 +81,29 @@ export async function addReservedNames(db: PrismaClient, adminId: string, text: 
   const fresh = names.filter((n) => !have.has(n));
   if (fresh.length) await db.reservedName.createMany({ data: fresh.map((name) => ({ name, blocked: true, note: note?.trim().slice(0, 100) || null, createdById: adminId })), skipDuplicates: true });
   clearReservedCache();
+  if (fresh.length) await auditReserved(db, adminId, "RESERVED_ADD", `${fresh.length} names`);
   return { added: fresh.length, existing: names.filter((n) => have.has(n)), rejected };
 }
 
+/** SEC-12 / AD-4: reserved-name changes are audited like every other admin action (target id `reserved:<name>`). */
+async function auditReserved(db: PrismaClient, adminId: string, action: string, name: string) {
+  await db.moderationAction.create({ data: { adminId, action, targetType: "USER", targetId: `reserved:${normalizeUsername(name)}` } });
+}
+
 /** Block or unblock one of the admin-added names. Built-in names are refused. */
-export async function setReservedBlocked(db: PrismaClient, name: string, blocked: boolean) {
+export async function setReservedBlocked(db: PrismaClient, adminId: string, name: string, blocked: boolean) {
   guardBuiltIn(name);
   const result = await db.reservedName.updateMany({ where: { name: normalizeUsername(name) }, data: { blocked } });
   if (result.count === 0) throw new TRPCError({ code: "NOT_FOUND", message: "That name is not in the list" });
+  await auditReserved(db, adminId, blocked ? "RESERVED_BLOCK" : "RESERVED_ALLOW", name);
   clearReservedCache();
 }
 
 /** Remove an admin-added name from the list. Built-in names are refused. */
-export async function removeReservedName(db: PrismaClient, name: string) {
+export async function removeReservedName(db: PrismaClient, adminId: string, name: string) {
   guardBuiltIn(name);
   const result = await db.reservedName.deleteMany({ where: { name: normalizeUsername(name) } });
   if (result.count === 0) throw new TRPCError({ code: "NOT_FOUND", message: "That name is not in the list" });
+  await auditReserved(db, adminId, "RESERVED_REMOVE", name);
   clearReservedCache();
 }

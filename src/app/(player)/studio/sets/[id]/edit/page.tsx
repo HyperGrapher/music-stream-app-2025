@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { missingOrRethrow } from "@/server/modules/tracks/missing";
 import { notFound, redirect } from "next/navigation";
 
 import { CollectionEditor } from "@/components/editor/CollectionEditor";
@@ -13,7 +14,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const { return: returnTo } = await searchParams;
   const user = await getSessionUser();
   if (!user) redirect(`/signin?next=${encodeURIComponent(`/studio/sets/${id}/edit`)}`);
-  const collection = await api.collections.forEdit({ id }).catch(() => null);
+  const collection = await api.collections.forEdit({ id }).catch(missingOrRethrow);
   if (!collection) notFound();
   return <CollectionEditor initial={collection} returnTo={safeNextPath(returnTo, `/${collection.username}/sets/${collection.slug}`)} />;
 }

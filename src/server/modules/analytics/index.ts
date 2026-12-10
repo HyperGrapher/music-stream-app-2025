@@ -55,7 +55,7 @@ export async function onlineNow(db: PrismaClient, now = clockNow()) {
     SELECT DISTINCT ON (v."visitorId") v."id", v."visitorId", v."sessionId", v."userId", v."ip", v."countryCode", v."city", v."path", v."device", v."browser", v."startedAt", v."lastSeenAt",
       (SELECT min(s."startedAt") FROM "page_view" s WHERE s."sessionId" = v."sessionId") AS "sessionStart",
       (SELECT count(*)::int FROM "page_view" s WHERE s."sessionId" = v."sessionId") AS "pages"
-    FROM "page_view" v WHERE v."lastSeenAt" >= ${since}
+    FROM "page_view" v WHERE v."startedAt" >= ${new Date(since.getTime() - (MAX_PAGE_SECONDS + 120) * 1000)} AND v."lastSeenAt" >= ${since}
     ORDER BY v."visitorId", v."lastSeenAt" DESC`);
   const users = await db.user.findMany({
     where: { id: { in: rows.flatMap((r) => (r.userId ? [r.userId] : [])) } },

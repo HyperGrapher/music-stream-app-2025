@@ -100,6 +100,16 @@ test.describe("media routes", () => {
     expect((await request.get("/api/cron/daily", { headers: { authorization: "Bearer nope" } })).status()).toBe(401);
   });
 
+  // QUAL-02: the authorised path, and running it twice changes nothing more.
+  test("the cron endpoint runs with the secret and is idempotent", async ({ request }) => {
+    const headers = { authorization: "Bearer e2e-cron-secret" };
+    const first = await request.get("/api/cron/daily", { headers });
+    expect(first.status()).toBe(200);
+    const second = await request.get("/api/cron/daily", { headers });
+    expect(second.status()).toBe(200);
+    expect(typeof (await second.json())).toBe("object");
+  });
+
   test("a repeated play from the same client counts once", async ({ request }) => {
     const playCount = async () => {
       const input = encodeURIComponent(JSON.stringify({ 0: { json: { username: CREATOR.username, slug: TRACKS.plays.slug } } }));

@@ -13,7 +13,7 @@ export function RelatedTracks({ trackId, seeAllHref }: { trackId: string; seeAll
   const related = api.tracks.related.useQuery({ trackId, limit: 3 }, { staleTime: 60_000 });
   const playContext = usePlayerStore((s) => s.playContext);
   const tracks = related.data ?? [];
-  if (related.isLoading) return <div className="h-40 animate-pulse rounded-xl bg-zinc-900/70" aria-hidden />;
+  if (related.isLoading) return <div className="h-40 animate-pulse motion-reduce:animate-none rounded-xl bg-zinc-900/70" aria-hidden />;
   if (tracks.length === 0) return null;
   return (
     <section aria-labelledby="related-heading" className="rounded-card surface p-4">

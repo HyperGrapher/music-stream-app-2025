@@ -9,7 +9,6 @@
  */
 
 export const ARTWORK_WIDTHS = [96, 320, 640] as const;
-export const ARTWORK_MAX_WIDTH = 640;
 
 export type ImagePurpose = "ARTWORK" | "AVATAR" | "BANNER";
 

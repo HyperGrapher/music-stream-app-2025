@@ -1,3 +1,4 @@
+import { invalidatePublic } from "@/server/cache";
 import { TRPCError } from "@trpc/server";
 
 import { Prisma, type PrismaClient } from "@/generated/prisma/client";
@@ -127,7 +128,7 @@ async function createTrackRow(
 /** Publishes one uploaded file as a track (claim READY -> ATTACHED, slug, secret link, activity), atomically. */
 export async function publishTrack(db: PrismaClient, user: Publisher, input: TrackInput) {
   const at = clockNow();
-  return withSlugRetry(() =>
+  const created = await withSlugRetry(() =>
     db.$transaction(async (tx) => {
       const audio = (await loadAudio(tx, user.id, [input.mediaAssetId])).get(input.mediaAssetId)!;
       await assertUploadQuota(tx, user, audio.durationMs);
@@ -138,6 +139,8 @@ export async function publishTrack(db: PrismaClient, user: Publisher, input: Tra
       return track;
     }),
   );
+  invalidatePublic(created.tags, created.genre);
+  return created;
 }
 
 /**
@@ -158,7 +161,7 @@ export async function publishCollection(db: PrismaClient, user: Publisher, input
   if (dateProblem) throw new TRPCError({ code: "BAD_REQUEST", message: dateProblem });
   const collectionPrivacy = input.privacy ?? "public";
 
-  return withSlugRetry(() =>
+  const created = await withSlugRetry(() =>
     db.$transaction(async (tx) => {
       const audio = await loadAudio(tx, user.id, ids);
       const totalMs = [...audio.values()].reduce((sum, a) => sum + a.durationMs, 0);
@@ -232,4 +235,6 @@ export async function publishCollection(db: PrismaClient, user: Publisher, input
       return collection;
     }),
   );
+  invalidatePublic(input.tags, input.genre, input.tracks.flatMap((t) => [t.tags ?? [], t.genre ?? []].flat()));
+  return created;
 }

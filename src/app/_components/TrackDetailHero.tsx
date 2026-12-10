@@ -1,6 +1,6 @@
 "use client";
 
-import { formatDistanceToNow } from "date-fns";
+import { RelativeTime } from "@/components/ui/relative-time";
 import {
   Copy,
   Pause,
@@ -133,11 +133,7 @@ export function TrackDetailHero({ track, editHref }: { track: PlayerTrack & { li
                 {track.createdAt && (
                   <>
                     <span>·</span>
-                    <span>
-                      {formatDistanceToNow(new Date(track.createdAt), {
-                        addSuffix: true,
-                      })}
-                    </span>
+                    <RelativeTime date={track.createdAt} />
                   </>
                 )}
               </div>

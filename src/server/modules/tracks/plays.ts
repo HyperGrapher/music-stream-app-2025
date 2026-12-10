@@ -2,6 +2,7 @@ import { createHmac } from "node:crypto";
 
 import type { PlaySource, PrismaClient } from "@/generated/prisma/client";
 import { now as clockNow } from "@/server/clock";
+import { consumeRateLimit } from "@/server/modules/rate-limit";
 import { bumpTrackDailyStat } from "@/server/modules/stats";
 
 /** A listener (or anonymous client) counts at most once per track in this window. */
@@ -57,6 +58,25 @@ interface RecordPlayInput {
  */
 export async function recordPlay(db: PrismaClient, input: RecordPlayInput): Promise<boolean> {
   return (await recordPlayEvent(db, input)).counted;
+}
+
+/**
+ * SEC-09: the user agent is client-chosen, so ip + user agent alone lets one address count unlimited plays. Anonymous
+ * plays are therefore also limited per IP (120 an hour overall) and to one per IP per track per dedupe window, whatever
+ * the user agent. Returns false when the play must not be recorded.
+ */
+export async function anonymousPlayAllowed(db: PrismaClient, ip: string, trackId: string, secret: string, at: Date = clockNow()) {
+  const ipHash = createHmac("sha256", secret).update(`play-ip\n${ip}`).digest("hex");
+  const perTrack = await consumeRateLimit(db, `play-ip-track:${ipHash}:${trackId}`, { max: 1, windowSeconds: PLAY_DEDUPE_WINDOW_MS / 1000 }, at);
+  if (!perTrack.ok) return false;
+  const overall = await consumeRateLimit(db, `play-ip:${ipHash}`, { max: 120, windowSeconds: 3600 }, at);
+  return overall.ok;
+}
+
+/** The most recent play event of an anonymous client on a track, or null: what a refused (rate-limited) play answers with. */
+export async function latestAnonymousEvent(db: PrismaClient, trackId: string, clientHash: string): Promise<string | null> {
+  const event = await db.playEvent.findFirst({ where: { trackId, listenerId: null, clientHash }, orderBy: { createdAt: "desc" }, select: { id: true } });
+  return event?.id ?? null;
 }
 
 /** Like `recordPlay`, but also returns the id of the event the listener's progress is reported against (a deduped play answers with the listener's most recent event). */

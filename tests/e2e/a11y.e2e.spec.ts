@@ -106,5 +106,14 @@ test("accessibility: phone layout (tab bar, mini player)", async ({ browser, bas
   await expectAccessible(page, "track page with the mini player on a phone");
   await page.getByRole("button", { name: "Open player" }).click();
   await expectAccessible(page, "full-screen player sheet");
+  // A11Y-03: focus is inside the sheet, Tab stays in it, Escape closes it and focus returns to "Open player".
+  const sheet = page.getByRole("dialog", { name: "Player" });
+  await expect(sheet).toBeVisible();
+  expect(await page.evaluate(() => document.activeElement?.closest('[role="dialog"]') !== null)).toBe(true);
+  for (let i = 0; i < 12; i++) await page.keyboard.press("Tab");
+  expect(await page.evaluate(() => document.activeElement?.closest('[role="dialog"]') !== null)).toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
+  await expect(page.getByRole("button", { name: "Open player" })).toBeFocused();
   await context.close();
 });

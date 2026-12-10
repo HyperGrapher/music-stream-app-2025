@@ -7,9 +7,33 @@ import { buildTaste, diversify, hasSignal, rank, topKeys, type Candidate, type T
 
 const DAY_MS = 86_400_000;
 const CACHE_MS = 10 * 60_000;
+const CACHE_MAX = 1000;
 const profileCache = new Map<string, { at: number; value: Profile }>();
 
-interface Profile {
+/** BUG-10: bounded cache: drop expired entries first, then the oldest, so it never grows with the user count. */
+export function rememberProfile(userId: string, value: Profile, cache = profileCache, max = CACHE_MAX, nowMs = Date.now()) {
+  cache.delete(userId);
+  if (cache.size >= max) {
+    for (const [key, entry] of cache) if (nowMs - entry.at >= CACHE_MS) cache.delete(key);
+    while (cache.size >= max) cache.delete(cache.keys().next().value!);
+  }
+  cache.set(userId, { at: nowMs, value });
+}
+
+/** Blocks must apply at once and a just-liked track must leave the suggestions, so these two are never served from the cache. */
+async function freshParts(db: PrismaClient, userId: string, since: Date) {
+  const [blocks, likes, reposts] = await Promise.all([
+    db.block.findMany({ where: { OR: [{ blockerId: userId }, { blockedId: userId }] }, select: { blockerId: true, blockedId: true } }),
+    db.trackLike.findMany({ where: { userId, createdAt: { gte: since } }, select: { trackId: true } }),
+    db.trackRepost.findMany({ where: { userId, createdAt: { gte: since } }, select: { trackId: true } }),
+  ]);
+  return {
+    blocked: new Set(blocks.flatMap((b) => [b.blockerId, b.blockedId]).filter((id) => id !== userId)),
+    exclude: [...likes, ...reposts].map((r) => r.trackId),
+  };
+}
+
+export interface Profile {
   taste: Taste;
   /** Never recommend these: own, liked, reposted, played in the last 7 days. */
   exclude: Set<string>;
@@ -24,7 +48,10 @@ interface Profile {
  */
 export async function tasteProfile(db: PrismaClient, userId: string, now = clockNow()): Promise<Profile> {
   const cached = profileCache.get(userId);
-  if (cached && Date.now() - cached.at < CACHE_MS) return cached.value;
+  if (cached && Date.now() - cached.at < CACHE_MS) {
+    const fresh = await freshParts(db, userId, new Date(cached.at));
+    return { ...cached.value, blocked: fresh.blocked, exclude: new Set([...cached.value.exclude, ...fresh.exclude]) };
+  }
 
   const since90 = new Date(now.getTime() - 90 * DAY_MS);
   const since7 = new Date(now.getTime() - 7 * DAY_MS);
@@ -54,7 +81,7 @@ export async function tasteProfile(db: PrismaClient, userId: string, now = clock
     favouriteGenres: user.favoriteGenres,
     blocked: new Set(blocks.flatMap((b) => [b.blockerId, b.blockedId]).filter((id) => id !== userId)),
   };
-  profileCache.set(userId, { at: Date.now(), value });
+  rememberProfile(userId, value);
   return value;
 }
 
@@ -64,9 +91,9 @@ export const clearTasteCache = () => profileCache.clear();
 const candidateSelect = { id: true, creatorId: true, genre: true, tags: true, playCount: true, likeCount: true, publishedAt: true, createdAt: true } as const;
 
 /** Trending public tracks (recent plays), optionally within genres: the cold-start answer and the Home "Trending in X" rows. */
-export async function trendingTracks(db: PrismaClient, { genres, limit = 12, days = 30, viewerId = null, excludeIds = [], now = clockNow() }: { genres?: string[]; limit?: number; days?: number; viewerId?: string | null; excludeIds?: string[]; now?: Date } = {}) {
+export async function trendingTracks(db: PrismaClient, { genres, limit = 12, days = 30, viewerId = null, excludeIds = [], excludeCreatorIds = [], now = clockNow() }: { genres?: string[]; limit?: number; days?: number; viewerId?: string | null; excludeIds?: string[]; excludeCreatorIds?: string[]; now?: Date } = {}) {
   const rows = await db.track.findMany({
-    where: { AND: [publicTrackWhere(now), { publishedAt: { gte: new Date(now.getTime() - days * DAY_MS) } }, ...(genres?.length ? [{ genre: { in: genres } }] : []), ...(excludeIds.length ? [{ id: { notIn: excludeIds } }] : [])] },
+    where: { AND: [publicTrackWhere(now), { publishedAt: { gte: new Date(now.getTime() - days * DAY_MS) } }, ...(genres?.length ? [{ genre: { in: genres } }] : []), ...(excludeIds.length ? [{ id: { notIn: excludeIds } }] : []), ...(excludeCreatorIds.length ? [{ creatorId: { notIn: excludeCreatorIds } }] : [])] },
     orderBy: [{ playCount: "desc" }, { likeCount: "desc" }, { id: "asc" }],
     take: limit * 3,
     select: { ...trackDtoSelect, ...likedByMeSelect(viewerId) },
@@ -114,7 +141,7 @@ export async function recommendForUser(db: PrismaClient, userId: string, { limit
   const co = new Set(coLikedIds);
   const candidates: (Candidate & { createdAt: Date })[] = rows.map((r) => ({ ...r, publishedAt: r.publishedAt ?? r.createdAt, coLiked: co.has(r.id) }));
   const ranked = diversify(rank(candidates, profile.taste, now), limit);
-  if (ranked.length === 0) return trendingTracks(db, { genres: profile.favouriteGenres, limit, viewerId: userId, excludeIds: [...profile.exclude], now });
+  if (ranked.length === 0) return trendingTracks(db, { genres: profile.favouriteGenres, limit, viewerId: userId, excludeIds: [...profile.exclude], excludeCreatorIds: [...profile.blocked], now });
 
   const full = await db.track.findMany({ where: { id: { in: ranked.map((r) => r.id) } }, select: { ...trackDtoSelect, ...likedByMeSelect(userId) } });
   const byId = new Map(full.map((t) => [t.id, t]));

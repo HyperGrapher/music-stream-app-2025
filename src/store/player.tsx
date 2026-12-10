@@ -64,7 +64,8 @@ interface PlayerState {
   playTrack: (track: Track) => void;
   /** Sets the context and starts `track` in it (the usual "click a row" action). */
   playContext: (tracks: Track[], track: Track, meta?: ContextMeta) => void;
-  setPlaylist: (tracks: Track[], meta?: ContextMeta) => void;
+  /** `startId` is the track about to start: with shuffle on it is pinned first so the whole list follows it. */
+  setPlaylist: (tracks: Track[], meta?: ContextMeta, startId?: string) => void;
   togglePlay: () => void;
   pause: () => void;
   play: () => void;
@@ -206,9 +207,15 @@ export function sameStreamSource(actual: string, expected: string, base = typeof
 }
 
 /** Autoplay (PL-P5): when the context ends, continue with related tracks, labelled by what they are based on. */
+let autoplayFor: string | null = null;
+
 async function continueWithRelated(seed: Track) {
+  if (autoplayFor === seed.id) return; // already fetching for this seed (double Next, media key)
+  autoplayFor = seed.id;
   try {
     const related = await vanillaApi.tracks.related.query({ trackId: seed.id, limit: 25 });
+    // BUG-05: the listener moved on while related tracks loaded; their choice wins.
+    if (autoplayFor !== seed.id || usePlayerStore.getState().currentTrack?.id !== seed.id) return;
     const fresh = related.filter((t) => canPlayTrack(t) && t.id !== seed.id);
     const first = fresh[0];
     if (!first) {
@@ -219,7 +226,9 @@ async function continueWithRelated(seed: Track) {
     usePlayerStore.setState({ playlist: [seed, ...fresh], order: state.shuffle ? toggleShuffleOrder({ context: [seed, ...fresh], order: null, currentId: seed.id }, true) : null, contextName: `Autoplay: based on ${seed.title}`, contextCollectionId: null, contextSource: "OTHER" });
     startTrack(first, "context");
   } catch {
-    usePlayerStore.setState({ status: "paused" });
+    if (autoplayFor === seed.id) usePlayerStore.setState({ status: "paused" });
+  } finally {
+    if (autoplayFor === seed.id) autoplayFor = null;
   }
 }
 
@@ -285,15 +294,15 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   },
 
   playContext: (tracks, track, meta) => {
-    get().setPlaylist(tracks, meta);
+    get().setPlaylist(tracks, meta, track.id);
     get().playTrack(track);
   },
 
-  setPlaylist: (tracks, meta = {}) => {
+  setPlaylist: (tracks, meta = {}, startId) => {
     const { shuffle, currentTrack } = get();
     set({
       playlist: tracks,
-      order: shuffle ? toggleShuffleOrder({ context: tracks, order: null, currentId: currentTrack?.id ?? null }, true) : null,
+      order: shuffle ? toggleShuffleOrder({ context: tracks, order: null, currentId: startId ?? currentTrack?.id ?? null }, true) : null,
       contextName: meta.name ?? null,
       contextSource: meta.source ?? (typeof window === "undefined" ? "OTHER" : sourceFromPath(window.location.pathname)),
       contextCollectionId: meta.collectionId ?? null,
@@ -569,7 +578,7 @@ export function useAudioEvents() {
       lastTick = audio.paused ? null : now;
 
       const track = usePlayerStore.getState().currentTrack;
-      if (track && playReportedFor !== track.id && !audio.paused && audio.currentTime >= PLAY_REPORT_AFTER_SECONDS) {
+      if (track && playReportedFor !== track.id && !audio.paused && listenedMs >= PLAY_REPORT_AFTER_SECONDS * 1000) {
         playReportedFor = track.id;
         recordPlay(track);
       }
@@ -716,148 +725,10 @@ export function useAudioEvents() {
   return null;
 }
 
-// MediaSession API support (PL-P8)
-export function useMediaSession() {
-  const { currentTrack, status, duration, currentTime, play, pause, nextTrack, previousTrack, seek } = usePlayerStore(
-    useShallow((state) => ({
-      currentTrack: state.currentTrack,
-      status: state.status,
-      duration: state.duration,
-      currentTime: state.currentTime,
-      play: state.play,
-      pause: state.pause,
-      nextTrack: state.nextTrack,
-      previousTrack: state.previousTrack,
-      seek: state.seek,
-    })),
-  );
-
-  useEffect(() => {
-    if (!("mediaSession" in navigator)) return;
-
-    if (currentTrack) {
-      // Every rendition, so the OS picks the size it needs; type and size are left for the browser to detect.
-      const srcSet = currentTrack.artworkSrcSet
-        ?.split(",")
-        .map((entry) => entry.trim().split(/\s+/))
-        .flatMap(([src, w]) => (src && w ? [{ src, sizes: `${Number.parseInt(w, 10)}x${Number.parseInt(w, 10)}` }] : []));
-      navigator.mediaSession.metadata = new MediaMetadata({
-        title: currentTrack.title,
-        artist: currentTrack.artistName ?? currentTrack.user?.name ?? "Unknown Artist",
-        album: currentTrack.albumId ?? "",
-        artwork: srcSet?.length ? srcSet : currentTrack.artworkUrl ? [{ src: currentTrack.artworkUrl }] : [],
-      });
-    } else {
-      navigator.mediaSession.metadata = null;
-    }
-
-    navigator.mediaSession.playbackState = status === "playing" ? "playing" : status === "paused" ? "paused" : "none";
-
-    navigator.mediaSession.setActionHandler("play", () => play());
-    navigator.mediaSession.setActionHandler("pause", () => pause());
-    navigator.mediaSession.setActionHandler("nexttrack", () => nextTrack());
-    navigator.mediaSession.setActionHandler("previoustrack", () => previousTrack());
-    navigator.mediaSession.setActionHandler("seekto", (details) => {
-      if (details.seekTime !== undefined) seek(details.seekTime);
-    });
-    navigator.mediaSession.setActionHandler("seekbackward", (details) => seek(Math.max(0, usePlayerStore.getState().currentTime - (details.seekOffset ?? 10))));
-    navigator.mediaSession.setActionHandler("seekforward", (details) => seek(usePlayerStore.getState().currentTime + (details.seekOffset ?? 10)));
-
-    return () => {
-      for (const action of ["play", "pause", "nexttrack", "previoustrack", "seekto", "seekbackward", "seekforward"] as const) {
-        navigator.mediaSession.setActionHandler(action, null);
-      }
-    };
-  }, [currentTrack, status, play, pause, nextTrack, previousTrack, seek]);
-
-  // Keep the OS scrubber in step (setPositionState must always satisfy position <= duration).
-  useEffect(() => {
-    if (!("mediaSession" in navigator) || !currentTrack || !(duration > 0)) return;
-    try {
-      navigator.mediaSession.setPositionState({ duration, position: Math.min(currentTime, duration), playbackRate: 1 });
-    } catch {
-      // Unsupported value combinations are ignored.
-    }
-  }, [currentTrack, duration, Math.floor(currentTime / 5)]); // eslint-disable-line react-hooks/exhaustive-deps
-}
-
-/** True while the user is typing: shortcuts stay out of the way (PL-P7). */
-const isTyping = (target: EventTarget | null) =>
-  target instanceof HTMLElement && target.closest('input, textarea, select, [contenteditable="true"], [role="textbox"]') !== null;
-const isSlider = (target: EventTarget | null) => target instanceof HTMLElement && target.closest('input[type="range"], [role="slider"]') !== null;
-
-export const SHORTCUTS: { keys: string; action: string }[] = [
-  { keys: "Space", action: "Play / pause" },
-  { keys: "Shift + →  /  Shift + ←", action: "Next / previous track" },
-  { keys: "→  /  ←", action: "Seek forward / back 5 s" },
-  { keys: "Shift + ↑  /  Shift + ↓", action: "Volume up / down" },
-  { keys: "M", action: "Mute" },
-  { keys: "S", action: "Shuffle" },
-  { keys: "Q", action: "Show / hide Next up" },
-  { keys: "?", action: "This list of shortcuts" },
-];
-
-// Keyboard shortcuts (PL-P7). `onLike` / `onHelp` are provided by the player bar (they need the like mutation / a dialog).
-export function useKeyboardControls(handlers: { onLike?: () => void; onHelp?: () => void } = {}) {
-  const { onLike, onHelp } = handlers;
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (isTyping(e.target) || e.altKey || e.ctrlKey || e.metaKey) return;
-      const s = usePlayerStore.getState();
-      const onControl = e.target instanceof HTMLElement && e.target.closest('button, a[href], [role="button"]') !== null;
-      switch (e.key) {
-        case " ":
-          if (onControl) return; // Space activates a focused button
-          e.preventDefault();
-          s.togglePlay();
-          break;
-        case "ArrowRight":
-          if (isSlider(e.target)) return;
-          e.preventDefault();
-          if (e.shiftKey) s.nextTrack();
-          else s.seek(s.currentTime + 5);
-          break;
-        case "ArrowLeft":
-          if (isSlider(e.target)) return;
-          e.preventDefault();
-          if (e.shiftKey) s.previousTrack();
-          else s.seek(Math.max(0, s.currentTime - 5));
-          break;
-        case "ArrowUp":
-          if (!e.shiftKey) return;
-          e.preventDefault();
-          s.setVolume(s.volume + 0.1);
-          break;
-        case "ArrowDown":
-          if (!e.shiftKey) return;
-          e.preventDefault();
-          s.setVolume(s.volume - 0.1);
-          break;
-        case "m":
-        case "M":
-          s.toggleMute();
-          break;
-        case "s":
-        case "S":
-          s.toggleShuffle();
-          break;
-        case "q":
-        case "Q":
-          s.setNextUpOpen(!s.nextUpOpen);
-          break;
-        case "l":
-        case "L":
-          onLike?.();
-          break;
-        case "?":
-          onHelp?.();
-          break;
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [onLike, onHelp]);
-}
+// ARCH-01: MediaSession and the keyboard shortcuts live in `features/player/*`; re-exported so importers do not change.
+import { useMediaSession } from "@/features/player/mediaSession";
+export { useMediaSession } from "@/features/player/mediaSession";
+export { SHORTCUTS, useKeyboardControls } from "@/features/player/shortcuts";
 
 // Main playback controller component
 export function PlayerController({ userId: _userId }: { userId: string | undefined }) {

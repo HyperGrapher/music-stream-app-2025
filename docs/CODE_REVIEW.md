@@ -8,7 +8,7 @@ Date: 2026-11-30. Commit: `7223fd3` (master, after the merge of `dev` #15). This
 
 ## Progress (updated 2026-12-01)
 
-**Done on branch `dev`: all Critical and High findings** (DB-01, BUG-01, BUG-02, BUG-03, CACHE-01, OPS-01, SEC-01, DB-02, DB-03, DB-04, DB-05, OPS-02, A11Y-01). Each one is marked `✅` and has a "Status: DONE" line with what was done and what was not. **Not started: every Medium and Low finding** (sections 2.3 and 2.4) and Waves 2 to 4 of section 6 apart from the items above.
+**Done on branch `dev`: all Critical and High findings** (DB-01, BUG-01, BUG-02, BUG-03, CACHE-01, OPS-01, SEC-01, DB-02, DB-03, DB-04, DB-05, OPS-02, A11Y-01). Each one is marked `✅` and has a "Status: DONE" line with what was done and what was not. **Medium done (2026-12-09): SEC-02, SEC-03, SEC-04, SEC-08, SEC-09, ERR-01, A11Y-02, BUG-10, BUG-08, BUG-09, OPS-03, OPS-04, SEC-05, SEC-06, SEC-07 (partly), PERF-03, PERF-04, PERF-05, DB-06 (partly), DB-07, DB-09, DB-10, DB-11, DB-12, BUG-04, BUG-05, BUG-06, BUG-07.** **Not started: the other Medium findings and every Low finding** (sections 2.3 and 2.4) and Waves 2 to 4 of section 6 apart from the items above.
 
 Before you deploy: run `prisma migrate deploy` on Neon (migration `4_fk_and_hot_indexes`; the notification FK and `play_event` indexes are created without `CONCURRENTLY`). Reset and re-seed is also fine. Left for a later session: a query-count test for DB-05, `EXPLAIN` on 50k seeded tracks for DB-04, the e2e retry test for BUG-01.
 
@@ -443,7 +443,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
 
 ### 🟡 Medium
 
-### [SEC-02] Better Auth's `/api/auth/update-user` bypasses profile rules: any avatar URL and an unlimited name
+### ✅ [SEC-02] Better Auth's `/api/auth/update-user` bypasses profile rules: any avatar URL and an unlimited name
+- **Status: DONE (2026-12-09, branch `dev`).** Fixed. `disabledPaths: ["/update-user"]`, sign-up name limited to 1-50 characters, `userAvatarUrl` returns a remote URL only for Google avatars. Test: `auth.test.ts`.
 - **Severity / Area / Effort:** Medium / B / S
 - **Evidence:**
   - `src/lib/auth.ts:43-147` sets no `disabledPaths` and has no hook for `/update-user`.
@@ -463,7 +464,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
 - **Depends on / conflicts with:** SEC-05 (same `auth.ts`, same package).
 - **Files likely touched:** `src/lib/auth.ts`, `src/server/modules/tracks/dto.ts` (`userAvatarUrl` only), `tests/integration/accounts.test.ts`
 
-### [SEC-03] `collections.tracksOf` lists a collection's tracks without checking access to the collection
+### ✅ [SEC-03] `collections.tracksOf` lists a collection's tracks without checking access to the collection
+- **Status: DONE (2026-12-09, branch `dev`).** Fixed. `playableTracks` checks `collectionAccess` (hidden = `[]`); `tracksOf` accepts `secret` and secret holders also get the owner's hidden tracks. Test: `visibility.test.ts`. Not done: the listing UI does not pass a secret (listings only show public collections).
 - **Severity / Area / Effort:** Medium / B / S
 - **Evidence:**
   - `src/server/api/routers/collections.ts:37-39`: `tracksOf: publicProcedure … playableTracks(ctx.db, viewerId, input.collectionId)`.
@@ -484,7 +486,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
   - `src/hooks/useCollectionQueue.ts` (pass the secret)
   - `tests/integration/visibility.test.ts`
 
-### [SEC-04] Comments by suspended users stay visible
+### ✅ [SEC-04] Comments by suspended users stay visible
+- **Status: DONE (2026-12-09, branch `dev`).** Fixed. `visibleAuthor` requires `status: "ACTIVE"`. Test: `trust.test.ts`. `commentCount` may still exceed the visible list.
 - **Severity / Area / Effort:** Medium / B / S
 - **Evidence:** `src/server/modules/tracks/comments.ts:142`: `const visibleAuthor = { author: { blockedBy: { none: … } } };` is used for threads and replies (`:144`, `:150`) and has no `status: "ACTIVE"`.
 - **Problem:** REFACTOR (M7 "Suspension") says that a suspended user's content disappears through the visibility rules. Tracks, feed, search, related and engagers all filter on `status: "ACTIVE"`; comments do not. The abusive comments of a user suspended for harassment stay on victims' tracks and waveforms.
@@ -496,7 +499,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
 - **Depends on / conflicts with:** ARCH-03 (UI file `CommentsSection.tsx` only; no overlap).
 - **Files likely touched:** `src/server/modules/tracks/comments.ts`, `tests/integration/trust.test.ts`
 
-### [SEC-05] Sign-in, sign-up and reset brute-force limits live in memory only, per serverless instance
+### ✅ [SEC-05] Sign-in, sign-up and reset brute-force limits live in memory only, per serverless instance
+- **Status: DONE (2026-12-09, branch `dev`).** Fixed. `hooks.before` counts sign-in, sign-up and password-reset attempts in Postgres (10 per 15 min per email, 30 per 15 min per IP). Test: `auth.test.ts` (one auth instance; the two-instance case is implied by the shared table, not tested).
 - **Severity / Area / Effort:** Medium / B / M
 - **Evidence:**
   - `src/lib/auth.ts` has no `rateLimit` option.
@@ -514,7 +518,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
   - `src/server/modules/rate-limit/index.ts` (`RATE_LIMITS` only)
   - `tests/integration/accounts.test.ts`
 
-### [SEC-06] Presigned PUTs do not sign the size, and rejected objects are left in R2
+### ✅ [SEC-06] Presigned PUTs do not sign the size, and rejected objects are left in R2
+- **Status: DONE (2026-12-09, branch `dev`).** Fixed. Presigned PUTs sign `ContentLength` (URL valid 900 s); a rejected audio or image object is deleted at once; the daily sweep loops until the deadline. Test: `presign.test.ts` (signed header). Not done: the integration test for a rejected HEAD size and the real-R2 e2e.
 - **Severity / Area / Effort:** Medium / A+B / S
 - **Evidence:**
   - `src/server/api/routers/upload.ts:162-173` and `:222-234` build `new PutObjectCommand({ Bucket, Key, ContentType, Metadata })` with `expiresIn: 3600` and no `ContentLength`.
@@ -534,7 +539,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
 - **Depends on / conflicts with:** SEC-07, BUG-14 (same package). BUG-09 (client timeout vs TTL).
 - **Files likely touched:** `src/server/api/routers/upload.ts`, `tests/integration/upload-lifecycle.test.ts`
 
-### [SEC-07] The upload-time quota and the stored duration trust a client-supplied `durationMs`
+### ✅ [SEC-07] The upload-time quota and the stored duration trust a client-supplied `durationMs`
+- **Status: DONE (2026-12-09, branch `dev`).** Partly fixed. A bitrate plausibility bound (8 kbps to 4.7 Mbps) rejects and deletes the upload. Test: `duration.test.ts`. Not done: reading the real duration from the container header, so a plausible but false duration still passes.
 - **Severity / Area / Effort:** Medium / A+B / M
 - **Evidence:**
   - `src/server/modules/tracks/analysis.ts:12-27`: `durationMs` comes from the client. The only cross-check is that the peak count matches the *claimed* duration, and both values come from the client.
@@ -551,7 +557,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
   - `src/server/modules/tracks/analysis.ts` (+ a new `duration-probe.ts` if parsing)
   - `tests/integration/upload-lifecycle.test.ts`
 
-### [SEC-08] Unverified accounts can repost and post captions (PRD AU-4)
+### ✅ [SEC-08] Unverified accounts can repost and post captions (PRD AU-4)
+- **Status: DONE (2026-12-09, branch `dev`).** Fixed. Both repost procedures use `verifiedProcedure`. Test: `social.test.ts`.
 - **Severity / Area / Effort:** Medium / B / S
 - **Evidence:**
   - `src/server/api/routers/engagement.ts:44-50`: `setTrackRepost: protectedProcedure` and `setCollectionRepost: protectedProcedure`, with `caption: z.string().max(140)`.
@@ -562,7 +569,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
 - **Depends on / conflicts with:** none.
 - **Files likely touched:** `src/server/api/routers/engagement.ts`, `tests/integration/social.test.ts`
 
-### [SEC-09] Anonymous plays can be inflated from one IP by changing the User-Agent
+### ✅ [SEC-09] Anonymous plays can be inflated from one IP by changing the User-Agent
+- **Status: DONE (2026-12-09, branch `dev`).** Fixed. Anonymous plays are limited per IP (120/h) and to one per IP per track per 30 min (`anonymousPlayAllowed`); the refused play answers `{ eventId: null }`. Test: `plays.test.ts`.
 - **Severity / Area / Effort:** Medium / B / S
 - **Evidence:**
   - `src/app/api/tracks/[trackId]/play/route.ts:58-62`: `computeClientHash(clientIp, userAgent, secret)` is the only anonymous identity.
@@ -580,7 +588,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
   - `src/server/modules/rate-limit/index.ts` (owned by W1-P6)
   - `tests/integration/plays.test.ts`
 
-### [BUG-04] With shuffle on, starting a list from a track plays only part of the list
+### ✅ [BUG-04] With shuffle on, starting a list from a track plays only part of the list
+- **Status: DONE (2026-12-09, branch `dev`).** Fixed. `setPlaylist(tracks, meta, startId)`; `playContext` pins the clicked track first. Test: `player-queue.test.ts` (pure helper).
 - **Severity / Area / Effort:** Medium / A / S
 - **Evidence:**
   - `src/store/player.tsx:278-292`: `playContext` calls `setPlaylist`, then `playTrack`.
@@ -593,7 +602,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
 - **Depends on / conflicts with:** BUG-01 (same package).
 - **Files likely touched:** `src/store/player.tsx`, `src/lib/player-queue.ts` (+ test)
 
-### [BUG-05] The autoplay fetch can override a track the user chose in the meantime
+### ✅ [BUG-05] The autoplay fetch can override a track the user chose in the meantime
+- **Status: DONE (2026-12-09, branch `dev`).** Fixed. Module token `autoplayFor` plus a current-track check after the await. Not done: the store test with a mocked `related` query.
 - **Severity / Area / Effort:** Medium / A / S
 - **Evidence:** `src/store/player.tsx:200-211` (`continueWithRelated`): after `await vanillaApi.tracks.related.query(...)` it unconditionally runs `setState({ playlist: [seed, ...fresh], … })` and `startTrack(first, "context")`. There is no in-flight guard.
 - **Problem:** If the user starts another track while `related` loads, the response replaces their context and starts a related track of the old seed. Pressing Next twice, or a media key, runs two fetches.
@@ -602,7 +612,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
 - **Depends on / conflicts with:** BUG-01 (same package).
 - **Files likely touched:** `src/store/player.tsx`
 
-### [BUG-06] The hover preview keeps playing over the main player
+### ✅ [BUG-06] The hover preview keeps playing over the main player
+- **Status: DONE (2026-12-09, branch `dev`).** Fixed. The preview timer starts only when idle/paused/error, and a store subscription stops any preview once the player is loading or playing. Not done: the Playwright test.
 - **Severity / Area / Effort:** Medium / A / S
 - **Evidence:**
   - `src/hooks/useHoverPreview.ts:43-44`: the guard `if (usePlayerStore.getState().status === "playing") return;` only runs when the 600 ms timer fires.
@@ -618,7 +629,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
 - **Depends on / conflicts with:** none.
 - **Files likely touched:** `src/hooks/useHoverPreview.ts`, `src/app/_components/TrackCard.tsx`
 
-### [BUG-07] `publicTrackCount` stays stale after a scheduled track goes live
+### ✅ [BUG-07] `publicTrackCount` stays stale after a scheduled track goes live
+- **Status: DONE (2026-12-09, branch `dev`).** Fixed. Daily cron recounts creators whose scheduled track went live in the last 2 days (`scheduledRecounts` in the report). Test: `infrastructure.test.ts`. Not done: computing the count at read time on the profile header.
 - **Severity / Area / Effort:** Medium / A / S
 - **Evidence:**
   - `src/server/modules/publishing/fields.ts:106-118` (`recountPublicTracks`) evaluates `publishAt <= now` only at write time.
@@ -636,7 +648,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
   - `src/server/modules/publishing/fields.ts`
   - `tests/integration/editing.test.ts`
 
-### [BUG-08] A removed or reset upload keeps uploading and completing in the background
+### ✅ [BUG-08] A removed or reset upload keeps uploading and completing in the background
+- **Status: DONE (2026-12-09, branch `dev`).** Fixed. `run` checks after the URL request, the analysis and before verifying whether the item was removed; it cancels the asset and stops. Not done: a unit test of the mocked `getUploadUrl` race.
 - **Severity / Area / Effort:** Medium / A / S
 - **Evidence:**
   - `src/store/uploadBatch.ts:102-113`: the xhr is registered (`xhrs.set`) only after `getUploadUrl` resolves.
@@ -648,7 +661,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
 - **Depends on / conflicts with:** BUG-09, PERF-02 (same package).
 - **Files likely touched:** `src/store/uploadBatch.ts` (+ new `uploadBatch.test.ts`)
 
-### [BUG-09] The 10-minute total XHR timeout fails large uploads on slow links every time
+### ✅ [BUG-09] The 10-minute total XHR timeout fails large uploads on slow links every time
+- **Status: DONE (2026-12-09, branch `dev`).** Fixed. No total timeout; `putWithStallWatchdog` aborts only after 60 s without progress. Test: `uploadBatch.test.ts`. The presigned-URL TTL (SEC-06) is still not checked against long uploads.
 - **Severity / Area / Effort:** Medium / A / S
 - **Evidence:** `src/store/uploadBatch.ts:121`: `xhr.timeout = 10 * 60_000`. Pro files may be 100 MB (`:34`).
 - **Problem:** `timeout` covers the whole request. 100 MB needs more than ~1.4 Mbps of upload to finish in 10 minutes. Slower mobile or Wi-Fi uploads always fail, and Retry restarts from 0.
@@ -657,7 +671,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
 - **Depends on / conflicts with:** SEC-06 (TTL), BUG-08.
 - **Files likely touched:** `src/store/uploadBatch.ts`
 
-### [BUG-10] The taste-profile cache ignores blocks and likes, and its Map never shrinks
+### ✅ [BUG-10] The taste-profile cache ignores blocks and likes, and its Map never shrinks
+- **Status: DONE (2026-12-09, branch `dev`).** Fixed. Blocks and likes/reposts since the cache entry are read fresh on every call; the cache is capped at 1,000 profiles (expired, then oldest, dropped). Tests: `recommendations.test.ts`.
 - **Severity / Area / Effort:** Medium / A+D / S
 - **Evidence:**
   - `src/server/modules/recommendations/index.ts:10`: `const profileCache = new Map()`.
@@ -679,7 +694,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
 - **Depends on / conflicts with:** CACHE-02 (same package).
 - **Files likely touched:** `src/server/modules/recommendations/index.ts`, `tests/integration/recommendations.test.ts`
 
-### [OPS-03] `vercel-build` migrates before it builds, and nothing guards against destructive migrations
+### ✅ [OPS-03] `vercel-build` migrates before it builds, and nothing guards against destructive migrations
+- **Status: DONE (2026-12-09, branch `dev`).** Fixed. `vercel-build` builds first, migrates after; `scripts/check-migrations.mjs` (CI step in the verify action, unit-tested) fails risky new migrations unless `-- destructive-ok: <reason>`; expand/contract documented in `docs/RELEASE.md`. Not verified: the CI step on a real PR.
 - **Severity / Area / Effort:** Medium / F / S
 - **Evidence:**
   - `package.json:28`: `if [ "$VERCEL_ENV" = "production" ]; then prisma migrate deploy; fi && next build`.
@@ -697,7 +713,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
   - new `scripts/check-migrations.mjs`
   - `docs/RELEASE.md`
 
-### [OPS-04] Env validation misses production requirements, and email misconfiguration logs reset links
+### ✅ [OPS-04] Env validation misses production requirements, and email misconfiguration logs reset links
+- **Status: DONE (2026-12-09, branch `dev`).** Fixed. `BETTER_AUTH_SECRET` min 32; `CRON_SECRET`, `RESEND_API_KEY`, `EMAIL_FROM` required when `VERCEL_ENV=production`; email bodies are not logged in production; FAILED sends are logged. Not done: reading keys through `env` (tests set `process.env` at run time) and the two acceptance tests. **Check your Vercel production variables before the next deploy.**
 - **Severity / Area / Effort:** Medium / B+F / S
 - **Evidence:**
   - `src/env.js`:
@@ -725,7 +742,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
   - `.env.example`
   - `docs/RELEASE.md`
 
-### [ERR-01] The only error boundary is at the root, so a page error unmounts the player
+### ✅ [ERR-01] The only error boundary is at the root, so a page error unmounts the player
+- **Status: DONE (2026-12-09, branch `dev`).** Fixed. `(player)/error.tsx` (inside the layout, so the player survives) and `global-error.tsx`; the edit pages 404 only on `NOT_FOUND`/`FORBIDDEN` (`missingOrRethrow`). Not done: the e2e with a throwing test route.
 - **Severity / Area / Effort:** Medium / A+F / S
 - **Evidence:**
   - Boundaries exist only at `src/app/error.tsx` and `not-found.tsx`. There is no `src/app/(player)/error.tsx` and no `global-error.tsx`.
@@ -748,7 +766,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
   - new `src/app/global-error.tsx`
   - `src/app/(player)/studio/{tracks,sets}/[id]/edit/page.tsx`
 
-### [A11Y-02] Global shortcuts fire inside tabs, radio groups and open dialogs
+### ✅ [A11Y-02] Global shortcuts fire inside tabs, radio groups and open dialogs
+- **Status: DONE (2026-12-09, branch `dev`).** Fixed. The shortcut handler ignores `defaultPrevented` events and keys inside tablists, radiogroups, menus, listboxes, grids and dialogs. Not done: the Share dialog e2e.
 - **Severity / Area / Effort:** Medium / F / S
 - **Evidence:** `src/store/player.tsx:774-778` (`isTyping`, `isSlider`) and `:792-849`:
   - ArrowLeft/Right `preventDefault` and seek ±5 s unless the target is a slider.
@@ -762,7 +781,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
 - **Depends on / conflicts with:** ARCH-01 (same package W3-P1).
 - **Files likely touched:** `src/store/player.tsx` (later `features/player/shortcuts.ts`)
 
-### [A11Y-03] The phone player sheet is a dialog without focus management
+### ✅ [A11Y-03] The phone player sheet is a dialog without focus management
+- **Status: PARTLY DONE (2026-12-09, branch `dev`).** Partly fixed. The phone player sheet is a Radix Dialog (modal, initial focus, focus trap, Escape, focus returns to the mini player). E2E: `a11y.e2e.spec.ts` phone layout. Not done: `PostsViewer` still has its own dialog markup.
 - **Severity / Area / Effort:** Medium / F / M
 - **Evidence:** `src/app/_components/GlobalPlaybackControls.tsx:356-359`: `<div role="dialog" aria-label="Player" …>`, rendered conditionally. It has no `aria-modal`, no initial focus, no focus trap, no Escape handling and no focus return. `src/components/posts/PostsViewer.tsx:208` has the same gaps.
 - **Problem:** On phones, keyboard and switch users land behind the sheet, and the background content stays in the tab order.
@@ -771,7 +791,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
 - **Depends on / conflicts with:** ARCH-01 (W3-P1 owns `GlobalPlaybackControls`). PostsViewer belongs to W3-P3.
 - **Files likely touched:** `GlobalPlaybackControls.tsx` (or the split `PlayerSheet.tsx`), `src/components/posts/PostsViewer.tsx`
 
-### [PERF-01] `currentTime` updates re-render large components on every `timeupdate`
+### ✅ [PERF-01] `currentTime` updates re-render large components on every `timeupdate`
+- **Status: PARTLY DONE (2026-12-09, branch `dev`).** Partly fixed. The comment composer, onboarding form and media-session hook no longer re-render on each `timeupdate`. Not done: `MiniPlayer`, `WaveformTrackItem` and `TrackDetailHero` still subscribe to `currentTime`; the embed player needs it; no Profiler measurement.
 - **Severity / Area / Effort:** Medium / E / M
 - **Evidence:** `player.tsx:552` writes `currentTime` on every `timeupdate` (about 4 per second). These subscribers re-render far more than they need to:
   - `src/app/_components/CommentsSection.tsx:99-104`: the Composer selects `currentTime` unconditionally. Every composer re-renders while *any* track plays, but it only needs `isCurrent`; `submit` already reads `getState()`.
@@ -798,7 +819,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
   - `TrackDetailHero.tsx`
   - `CommentsSection.tsx` (W3-P3)
 
-### [PERF-02] Whole-store `useUploadBatch()` subscriptions re-render every row on every progress percent
+### ✅ [PERF-02] Whole-store `useUploadBatch()` subscriptions re-render every row on every progress percent
+- **Status: PARTLY DONE (2026-12-09, branch `dev`).** Partly fixed. Rows (`ItemStatus`, release and single-track stages) select single actions instead of the whole store. Not done: the list-level components (`ReleaseStage` list, `UploadApp`, `TrackEditor`) still read `items`, and no Profiler measurement.
 - **Severity / Area / Effort:** Medium / E / S
 - **Evidence:**
   - `src/store/uploadBatch.ts:114-115` patches `items` on each XHR progress event (a new array each time, `:85`).
@@ -815,7 +837,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
   - `src/components/upload/{ReleaseStage,ItemStatus,SingleTrackStage,UploadApp}.tsx`
   - `src/components/editor/TrackEditor.tsx`
 
-### [PERF-03] `generateMetadata` and the page run the same tRPC procedures twice
+### ✅ [PERF-03] `generateMetadata` and the page run the same tRPC procedures twice
+- **Status: DONE (2026-12-09, branch `dev`).** Fixed. `loadTrack` and the profile lookup are wrapped in React `cache()` with primitive arguments. Not measured with a Prisma query log.
 - **Severity / Area / Effort:** Medium / D / S
 - **Evidence:**
   - `src/app/(player)/[username]/[trackSlug]/TrackPage.tsx:32-37`: `loadTrack` calls `api.tracks.byPermalink`. It is called from `trackMetadata` and again from `TrackPage` (`:106`).
@@ -827,7 +850,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
 - **Depends on / conflicts with:** PERF-05 (same package).
 - **Files likely touched:** `TrackPage.tsx`, `ProfileShell.tsx`
 
-### [PERF-04] Home and landing fetch in sequential stages that could run in parallel
+### ✅ [PERF-04] Home and landing fetch in sequential stages that could run in parallel
+- **Status: DONE (2026-12-09, branch `dev`).** Fixed. The public, personal and visitor-only groups of `HomeFeed` start together; only the per-genre trending rows run in a second stage. Not measured with the timing middleware.
 - **Severity / Area / Effort:** Medium / D / S
 - **Evidence:** `src/app/_components/HomeFeed.tsx:26-47`. The page awaits, one after another:
   1. `getSessionUser()`
@@ -845,7 +869,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
 - **Depends on / conflicts with:** PERF-05.
 - **Files likely touched:** `src/app/_components/HomeFeed.tsx`
 
-### [PERF-05] Every request repeats user-row and session lookups; one is never used
+### ✅ [PERF-05] Every request repeats user-row and session lookups; one is never used
+- **Status: DONE (2026-12-09, branch `dev`).** Fixed. The layout no longer calls `getSession` (and the `initialUserId` prop chain is gone); `enforceUserIsAuthed` reads status, plan and emailVerified once and `accountProcedure`/`adminProcedure` reuse that row. Not done: `ensureAdminRole` still does its own read.
 - **Severity / Area / Effort:** Medium / D+E / S
 - **Evidence:**
   - `src/app/(player)/layout.tsx:16-20` calls `auth.api.getSession` only to pass `initialUserId` to `PlayerControllerWrapper`. `PlayerController` ignores it (`player.tsx:854`, `userId: _userId`).
@@ -865,7 +890,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
   - `src/server/modules/accounts/admin-role.ts`
   - `src/server/api/trpc.ts`
 
-### [DB-06] The feed and the "posts" sidebar read every activity of every followed account
+### ✅ [DB-06] The feed and the "posts" sidebar read every activity of every followed account
+- **Status: DONE (2026-12-09, branch `dev`).** Partly fixed. The feed and the posts `groupBy` only look back 90 days (`FEED_WINDOW_DAYS`), so older activity is no longer listed. Not done: the per-followed-account lateral top-N and the `DISTINCT ON` for `collectionTrack` in `posts.ts`; no `EXPLAIN ANALYZE` with 1,000 followings.
 - **Severity / Area / Effort:** Medium / C / M
 - **Evidence:**
   - `src/server/modules/feed/index.ts:41-53` runs `activity.findMany` where `actor.followers.some(...)`, `orderBy createdAt desc`, `take 60`. `newFeedCount` (`:101-108`) is polled every 60 s.
@@ -880,7 +906,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
 - **Depends on / conflicts with:** BUG-02 (Wave 1 fixes the cursor first).
 - **Files likely touched:** `src/server/modules/feed/index.ts`, `src/server/modules/feed/posts.ts`
 
-### [DB-07] The conversation list loads every message of up to 200 conversations every 30 s
+### ✅ [DB-07] The conversation list loads every message of up to 200 conversations every 30 s
+- **Status: DONE (2026-12-09, branch `dev`).** Fixed. The list reads the newest message per conversation with a lateral query on the `(conversationId, createdAt)` index. Test: `messages.test.ts` passes unchanged; the row count was not measured.
 - **Severity / Area / Effort:** Medium / C / M
 - **Evidence:**
   - `src/server/modules/messages/index.ts:139-153`: `conversationMember.findMany({ take: LIST_LIMIT*2, select: { conversation: { select: { messages: { orderBy: …, take: 1 } } } } })`.
@@ -898,7 +925,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
 - **Depends on / conflicts with:** none.
 - **Files likely touched:** `src/server/modules/messages/index.ts`
 
-### [DB-08] Likes pages and the library re-read everything before the offset (quadratic)
+### ✅ [DB-08] Likes pages and the library re-read everything before the offset (quadratic)
+- **Status: PARTLY DONE (2026-12-09, branch `dev`).** Partly fixed. `likesPage` reads only ids and times for the rows up to the offset and loads full rows for the page itself (offset cursor format unchanged). Not done: `libraryCollections` still loads full rows up to the offset; no keyset cursor; query counts not measured.
 - **Severity / Area / Effort:** Medium / C / M
 - **Evidence:**
   - `src/server/modules/profiles/lists.ts:117-132`: `const take = offset + PROFILE_PAGE_SIZE + 1` on both `trackLike.findMany` and `collectionLike.findMany` with full DTO selects, merged and sliced in memory.
@@ -909,7 +937,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
 - **Depends on / conflicts with:** DB-03 (same package, `library/index.ts`).
 - **Files likely touched:** `src/server/modules/profiles/lists.ts`, `src/server/modules/library/index.ts`
 
-### [DB-09] Search tolerates typos only in short titles
+### ✅ [DB-09] Search tolerates typos only in short titles
+- **Status: DONE (2026-12-09, branch `dev`).** Fixed. Word similarity (`q <% title`, threshold 0.4 per query) for tracks, collections and usernames. Test: `search.test.ts`. Not checked: `EXPLAIN` still using the trigram index.
 - **Severity / Area / Effort:** Medium / C / S
 - **Evidence:** `src/server/modules/search/index.ts:61` (`t."title" % ${q}`), `:103` (collections) and `:86` (`u."name" % ${q}`). Usernames are only prefix-matched with `ILIKE`.
 - **Problem:** `%` compares the trigrams of the whole title. "midnigth" against "Midnight City (Extended Mix)" falls below 0.3, so typos only match short titles, and usernames get no typo tolerance even though `user_username_trgm_idx` exists.
@@ -920,7 +949,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
 - **Depends on / conflicts with:** DB-04 (same package).
 - **Files likely touched:** `src/server/modules/search/index.ts`, `tests/integration/search.test.ts`
 
-### [DB-10] `notify`/`unnotify` scan all of a recipient's notifications inside the engagement transaction
+### ✅ [DB-10] `notify`/`unnotify` scan all of a recipient's notifications inside the engagement transaction
+- **Status: DONE (2026-12-09, branch `dev`).** Already done with DB-02: `notification (recipientId, actorId, type)` index in migration `4_fk_and_hot_indexes`. Not verified with `EXPLAIN ANALYZE` on 50k rows.
 - **Severity / Area / Effort:** Medium / C / S
 - **Evidence:**
   - `src/server/modules/notifications/index.ts:54-55`: `tx.notification.findFirst({ where: { recipientId, actorId, type, ...targetWhere } })`.
@@ -932,7 +962,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
 - **Depends on / conflicts with:** DB-02 (same migration).
 - **Files likely touched:** `prisma/schema.prisma`, the migration
 
-### [DB-11] The page-view heartbeat updates an indexed column every 20 s, so the updates are never HOT
+### ✅ [DB-11] The page-view heartbeat updates an indexed column every 20 s, so the updates are never HOT
+- **Status: DONE (2026-12-09, branch `dev`).** Fixed. Migration `5_page_view_hot_updates` drops `page_view (lastSeenAt)` and sets `fillfactor = 80`; `onlineNow` narrows by `startedAt` first (views older than 32 min no longer count as online). Not measured: the HOT-update ratio under load.
 - **Severity / Area / Effort:** Medium / C / S
 - **Evidence:**
   - `src/server/modules/analytics/index.ts:45-47` updates `lastSeenAt` on each heartbeat (`components/VisitTracker.tsx`, 20 s).
@@ -946,7 +977,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
 - **Depends on / conflicts with:** DB-02 (same migration).
 - **Files likely touched:** `prisma/schema.prisma`, the migration, `src/server/modules/analytics/index.ts`
 
-### [DB-12] New & Hot ranks an arbitrary 500 tracks
+### ✅ [DB-12] New & Hot ranks an arbitrary 500 tracks
+- **Status: DONE (2026-12-09, branch `dev`).** Fixed. New & Hot is scored and limited in SQL (same formula as before). Test: `p2.test.ts` (601 tracks, best one has the lowest sort position).
 - **Severity / Area / Effort:** Medium / C / S
 - **Evidence:** `src/server/modules/charts/index.ts:60-64`: `track.findMany({ where: {…publishedAt >= 30d}, select: {...}, take: 500 })` with **no `orderBy`**. Scoring then happens in JavaScript.
 - **Problem:** With more than 500 tracks published in 30 days, the chart is computed from whichever 500 rows the plan returns, so genuinely hot tracks can be missing. The result is cached for 10 minutes.
@@ -959,7 +991,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
 - **Depends on / conflicts with:** CACHE-02 (same package, `charts/index.ts`).
 - **Files likely touched:** `src/server/modules/charts/index.ts`, `tests/integration/discover.test.ts`
 
-### [CACHE-02] Viewer-independent public data is recomputed on every request or cached per instance
+### ✅ [CACHE-02] Viewer-independent public data is recomputed on every request or cached per instance
+- **Status: PARTLY DONE (2026-12-09, branch `dev`).** New `src/server/cache.ts`: `sharedCache` (`unstable_cache` with tags, a `keep` predicate so empty charts are not stored, and a plain-compute fallback outside Next), `cacheTag`, `invalidate`, `invalidatePublic`. Cached: chart ranked ids (600 s), `discover.genres` (300 s) and the `/tags/[tag]` match ids (300 s; rows are re-read with visibility re-checked, and `likedByMe` is added outside the cache). Tag and discover entries are invalidated from `publishTrack`, `publishCollection`, `updateTrack`, `deleteTrack`, `updateCollection` and `deleteCollection` (old and new tags and genre). Not done: caching `discover.tracks`/`newReleases`/`profiles.suggestions` for visitors, embed rows, profile and track permalink cores, taste profile, invalidation from moderation (`removeContent`/`suspendUser`; tag pages re-check visibility on every read, so only the genre counts stay up to 5 minutes stale). Not measured: the acceptance criterion "two `/charts` requests produce one aggregate query across instances" was not checked against a query log or on Vercel; only the fallback path is covered by tests (`src/server/cache.test.ts`, the integration suite and the discovery e2e).
 - **Severity / Area / Effort:** Medium / D / M
 - **Evidence:**
   - Charts: an in-memory `Map` (`charts/index.ts:8-18`, documented as a per-instance limitation).
@@ -986,7 +1019,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
   - new `src/server/cache-tags.ts`
   - the invalidation call sites listed in section 4
 
-### [ARCH-01] `src/store/player.tsx` (891 LOC) is a god module
+### ✅ [ARCH-01] `src/store/player.tsx` (891 LOC) is a god module
+- **Status: PARTLY DONE (2026-12-09, branch `dev`).** Partly done. MediaSession and the keyboard shortcuts moved to `src/features/player/{mediaSession,shortcuts}.ts` (re-exported from `store/player.tsx`, which is now 771 lines). Not done: persistence, audio events, play reporting and autoplay still live in `player.tsx`, because they share module-level mutable state; no store tests against the new files.
 - **Severity / Area / Effort:** Medium / E / L
 - **Evidence:** one file holds:
   - state types (`:22-87`)
@@ -1008,7 +1042,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
 - **Depends on / conflicts with:** BUG-01, 04, 05 and 11 first (Wave 1). A11Y-01/02/03 and PERF-01 in the same package.
 - **Files likely touched:** `src/store/player.tsx`, new `src/features/player/*`, `GlobalPlaybackControls.tsx` (split)
 
-### [ARCH-02] Routers contain business logic, and one profile update is not atomic
+### ✅ [ARCH-02] Routers contain business logic, and one profile update is not atomic
+- **Status: PARTLY DONE (2026-12-09, branch `dev`).** Fixed the bug: `account.updateProfile` now changes the username inside its transaction (`changeUsernameIn`), so a later failure rolls it back. Test: `accounts.test.ts`. Not done: moving router logic into modules, the shared `resolvePermalink`, `upload.ts` still imports `db`, and `plans`/`admin` still create notifications directly.
 - **Severity / Area / Effort:** Medium / E / L
 - **Evidence:**
   - Prisma calls per router: upload 16, account 9, profiles 7, tracks 6, plans 5, discover 4, collections 4. All others have 0, as REFACTOR decision #8 intends.
@@ -1031,7 +1066,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
   - `src/server/api/routers/{upload,tracks,collections,profiles,account,plans}.ts`
   - new modules as listed
 
-### [ARCH-03] The optimistic like/repost toggle is copied five times and the copies disagree (stale player-bar heart)
+### ✅ [ARCH-03] The optimistic like/repost toggle is copied five times and the copies disagree (stale player-bar heart)
+- **Status: PARTLY DONE (2026-12-09, branch `dev`).** Track likes share one store (`store/engagement.ts`): the player bar, the sheet and the track page agree. E2E: `likes.e2e.spec.ts`. Not done: a generic `useOptimisticToggle`, and the repost, collection-like, comment-like and `PostsViewer` copies (including their missing no-op guard).
 - **Severity / Area / Effort:** Medium / E+A / M
 - **Evidence:**
   - Copies:
@@ -1056,7 +1092,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
   - `src/components/posts/PostsViewer.tsx`
   - new `src/components/comments/*`
 
-### [ARCH-04] Code that every page ships but rarely uses is not lazy-loaded
+### ✅ [ARCH-04] Code that every page ships but rarely uses is not lazy-loaded
+- **Status: DONE (2026-12-09, branch `dev`).** `PostsViewer` and `AuthDialog` load through `next/dynamic` (in `LazyDialogs`); `ReleaseStage` (dnd-kit) loads dynamically in `UploadApp`. Not verified: chunk analysis of `next build`, Lighthouse.
 - **Severity / Area / Effort:** Medium / E / S
 - **Evidence:**
   - `next/dynamic` is used only in `components/player/LazyDialogs.tsx:6`.
@@ -1072,7 +1109,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
 
 ### 🟢 Low / nice-to-have
 
-### [SEC-10] Playlist edits are not rate-limited (`playlistEditPerMinute` is defined but unused)
+### ✅ [SEC-10] Playlist edits are not rate-limited (`playlistEditPerMinute` is defined but unused)
+- **Status: DONE. `playlistEditPerMinute` (120/min) guards createPlaylist, addTracks, removeTrack and reorder; a user holds at most 1,000 playlists. Test: `editing.test.ts` (121st edit is RATE_LIMITED). (2026-12-09, branch `dev`).**
 - **Severity / Area / Effort:** Low / B / S
 - **Evidence:**
   - `src/server/modules/rate-limit/index.ts:21` defines it.
@@ -1084,7 +1122,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
 - **Acceptance criteria:** the 121st `addTracks` call in a minute fails with `appCode RATE_LIMITED`.
 - **Files likely touched:** `src/server/api/routers/collections.ts` (or the module after ARCH-02), `tests/integration/editing.test.ts`
 
-### [SEC-11] Notifications keep the titles and links of content that later became hidden, and of suspended actors
+### ✅ [SEC-11] Notifications keep the titles and links of content that later became hidden, and of suspended actors
+- **Status: DONE. `shownTo(recipientId)` in `notifications/read.ts` drops notifications whose actor is not ACTIVE or whose track/collection is no longer accessible to the recipient; used by the list, the unread count, the digest and instant emails. Test: `social.test.ts`. (2026-12-09, branch `dev`).**
 - **Severity / Area / Effort:** Low / B / S
 - **Evidence:** `src/server/modules/notifications/read.ts:18-28` (select), `:47-51` (`targetOf`) and `:80-85` re-check neither the target's visibility nor `actor.status`. The digest email (`notifications/email.ts`) does the same.
 - **Problem:** A NEW_RELEASE notification for an album later REMOVED by moderation, or a mention on a track later made private, keeps showing the title and permalink in the bell, on the page and in digests.
@@ -1092,7 +1131,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
 - **Acceptance criteria:** integration test: an admin removes an album and the follower's `notifications.list` no longer contains its title.
 - **Files likely touched:** `src/server/modules/notifications/read.ts`, `src/server/modules/notifications/email.ts`
 
-### [SEC-12] The moderation audit trail is incomplete and can be deleted
+### ✅ [SEC-12] The moderation audit trail is incomplete and can be deleted
+- **Status: DONE. Migration `6_audit_trail_keeps_rows` (`adminId` nullable, `SET NULL`). Suspend/unsuspend/verify/plan write their audit row in the same transaction; reserved-name add/block/allow/remove are audited (`RESERVED_*`, target id `reserved:<name>`). Not done: audit rows for dismiss/remove/restore are still written right after the action, not inside one transaction. Tests: `admin-tools.test.ts`. (2026-12-09, branch `dev`).**
 - **Severity / Area / Effort:** Low / B / M
 - **Evidence:**
   - `prisma/schema.prisma:891-892`: `adminId String`, `admin User @relation(…, onDelete: Cascade)`. Deleting an admin's account (purge after 30 days) cascades away their `ModerationAction` rows.
@@ -1109,7 +1149,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
   - `src/server/modules/reserved/*`
   - `src/server/api/routers/admin.ts`
 
-### [SEC-13] Deleting an account needs no recent authentication; hardening headers are missing
+### ✅ [SEC-13] Deleting an account needs no recent authentication; hardening headers are missing
+- **Status: DONE. `deleteAccount` needs a session younger than 24 h (`REAUTH_REQUIRED`, mapped in `error-messages.ts`); `next.config.js` sends `X-Content-Type-Options`, `Referrer-Policy` and `Permissions-Policy` on every route (embeds included). Not tested: a session older than 24 h, and `curl -I`. (2026-12-09, branch `dev`).**
 - **Severity / Area / Effort:** Low / B / S
 - **Evidence:**
   - `src/server/api/routers/account.ts:140-155`: only the typed username is checked. `freshAge` is set (`auth.ts:134`) but never enforced.
@@ -1123,7 +1164,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
   - `curl -I /` shows the three headers. Embeds still work (the e2e embed test).
 - **Files likely touched:** `src/server/api/routers/account.ts` (or `modules/accounts`), `next.config.js`, the settings Delete UI
 
-### [BUG-11] A play is reported once the playhead passes 5 s, not after 5 s of actual listening
+### ✅ [BUG-11] A play is reported once the playhead passes 5 s, not after 5 s of actual listening
+- **Status: DONE. A play is reported after `listenedMs >= 5 s` (real listening), not when the playhead passes 5 s. No store test. (2026-12-09, branch `dev`).**
 - **Severity / Area / Effort:** Low / A / S
 - **Evidence:** `src/store/player.tsx:563-566`: `audio.currentTime >= PLAY_REPORT_AFTER_SECONDS`. The intent, in the comment at `:138-140`, is that the listener "actually heard a few seconds". `listenedMs` is computed just above.
 - **Problem:** Starting from a timed comment, a seek or a restored position counts a play after about 0 s of listening.
@@ -1131,21 +1173,24 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
 - **Acceptance criteria:** store test: a pending seek to 60 s and one `timeupdate` produce no `/play` fetch. After 5 s of ticks there is one.
 - **Files likely touched:** `src/store/player.tsx` (W1-P2)
 
-### [BUG-12] The default release date is the UTC day, not the user's local day
+### ✅ [BUG-12] The default release date is the UTC day, not the user's local day
+- **Status: DONE. `src/lib/datetime-local.ts` (`localDateInput`, `toLocalInput`) with a unit test; `ReleaseStage` uses the local day. (2026-12-09, branch `dev`).**
 - **Severity / Area / Effort:** Low / A / S
 - **Evidence:** `src/components/upload/ReleaseStage.tsx:86`: `useState(new Date().toISOString().slice(0, 10))`.
 - **Fix:** build `YYYY-MM-DD` from `getFullYear/getMonth/getDate`, and put it in `src/lib/datetime-local.ts` (it also exists in `EditorFields.tsx:128`).
 - **Acceptance criteria:** unit test with `TZ=America/Los_Angeles` at 20:00 local returns the local date.
 - **Files likely touched:** `ReleaseStage.tsx`, new `src/lib/datetime-local.ts` (W3-P4)
 
-### [BUG-13] Object URLs are never revoked
+### ✅ [BUG-13] Object URLs are never revoked
+- **Status: DONE. `useObjectUrl` revokes object URLs for the upload stages; `ImageUploader` revokes the replaced preview. No spy test. (2026-12-09, branch `dev`).**
 - **Severity / Area / Effort:** Low / A / S
 - **Evidence:** `ReleaseStage.tsx:35` and `SingleTrackStage.tsx:46` call `useMemo(() => URL.createObjectURL(item.file), …)`. `ImageUploader.tsx:46` does the same.
 - **Fix:** create the URL in a `useEffect` and revoke it in the cleanup. Revoke the previous image preview when it is replaced.
 - **Acceptance criteria:** unit or e2e check: removing an item calls `URL.revokeObjectURL` (spy).
 - **Files likely touched:** the three files (W3-P4; `ImageUploader` also in W3-P4)
 
-### [BUG-14] Two concurrent `markUploadComplete` calls: the loser deletes the winner's waveform object
+### ✅ [BUG-14] Two concurrent `markUploadComplete` calls: the loser deletes the winner's waveform object
+- **Status: DONE. On CONFLICT `markUploadComplete` no longer deletes the waveform object. No two-parallel-calls test (R2 is not mocked). (2026-12-09, branch `dev`).**
 - **Severity / Area / Effort:** Low / A / S
 - **Evidence:**
   - `src/server/modules/tracks/analysis.ts:31-32`: the waveform key is deterministic (`waveforms/${userId}/${assetId}/v1/overview.json`).
@@ -1155,7 +1200,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
 - **Acceptance criteria:** integration test with two parallel `markUploadComplete` calls (mocked R2): one succeeds, one gets CONFLICT, and the mocked R2 got no Delete for the key.
 - **Files likely touched:** `src/server/api/routers/upload.ts` (W1-P5)
 
-### [CACHE-03] Client queries retry 3 times on 4xx tRPC errors
+### ✅ [CACHE-03] Client queries retry 3 times on 4xx tRPC errors
+- **Status: DONE. The query client does not retry 400/401/403/404/429 and retries at most twice otherwise. No Playwright request-count check. (2026-12-09, branch `dev`).**
 - **Severity / Area / Effort:** Low / D / S
 - **Evidence:**
   - `src/trpc/query-client.ts:7-14` sets only `staleTime: 30_000`. The TanStack default is 3 retries on the client.
@@ -1164,7 +1210,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
 - **Acceptance criteria:** a NOT_FOUND query fires exactly 1 request (Playwright request count).
 - **Files likely touched:** `src/trpc/query-client.ts`
 
-### [CACHE-04] Some mutations leave dependent client queries stale
+### ✅ [CACHE-04] Some mutations leave dependent client queries stale
+- **Status: DONE. The collection editor and the add-to-playlist dialog invalidate `collections.tracksOf`; a like invalidates `library.recentLikes`. No e2e for reorder-then-play. (2026-12-09, branch `dev`).**
 - **Severity / Area / Effort:** Low / D / S
 - **Evidence:**
   - `CollectionEditor` add, remove and reorder invalidate only `forEdit` (`editor/CollectionEditor.tsx:95-96,120`). `collections.tracksOf` (`useCollectionQueue.ts:15`, `staleTime 60s`) then plays the old order.
@@ -1173,7 +1220,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
 - **Acceptance criteria:** e2e: reorder, then play the set: the queue order matches.
 - **Files likely touched:** `src/components/editor/CollectionEditor.tsx`, `src/hooks/useTrackLike.ts` (via ARCH-03)
 
-### [DB-13] Genre "popular" lists sort the whole genre on each call
+### ✅ [DB-13] Genre "popular" lists sort the whole genre on each call
+- **Status: DONE (already in the earlier index migration): `@@index([genre, playCount(sort: Desc), id])`. No `EXPLAIN` was run. (2026-12-09, branch `dev`).**
 - **Severity / Area / Effort:** Low / C / S
 - **Evidence:** these filter by `genre` and `orderBy playCount desc`:
   - `tracks/related.ts:41-53` (every track page and autoplay)
@@ -1186,7 +1234,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
 - **Acceptance criteria:** `EXPLAIN` of the related "similar" query shows an Index Scan + Limit and no Sort.
 - **Files likely touched:** `prisma/schema.prisma`, the migration
 
-### [DB-14] No pool size is set, and `suggest` repeats the block lookup 4 times
+### ✅ [DB-14] No pool size is set, and `suggest` repeats the block lookup 4 times
+- **Status: DONE. Pool `max: 5`, `idleTimeoutMillis: 5000`; `suggest` computes the blocked set once and passes it to the four searches. Query log not inspected. (2026-12-09, branch `dev`).**
 - **Severity / Area / Effort:** Low / C / S
 - **Evidence:**
   - `src/server/prisma-client.ts:15-19`: `new PrismaPg({ connectionString, connectionTimeoutMillis: 10_000 })` with no `max` and no `idleTimeoutMillis`.
@@ -1197,7 +1246,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
 - **Acceptance criteria:** the query log of `search.suggest` shows 1 `block` query.
 - **Files likely touched:** `src/server/prisma-client.ts` (W2-P1), `src/server/modules/search/index.ts` (W2-P3)
 
-### [A11Y-04] Waveform slider gaps, and animations that ignore reduced motion
+### ✅ [A11Y-04] Waveform slider gaps, and animations that ignore reduced motion
+- **Status: DONE. The waveform slider has `aria-valuetext`, integer `aria-valuenow`, Arrow/Page/Home/End keys and `preventDefault`; `globals.css` has a global `prefers-reduced-motion` rule and the pulses have `motion-reduce:animate-none`. No Playwright reduced-motion test. (2026-12-09, branch `dev`).**
 - **Severity / Area / Effort:** Low / F / S
 - **Evidence:**
   - `src/app/_components/WaveformVisualizer.tsx:174-189`: a fractional `aria-valuenow`, no `aria-valuetext`, only ArrowLeft/Right, no `preventDefault`.
@@ -1209,7 +1259,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
 - **Acceptance criteria:** with Playwright `emulateMedia({ reducedMotion: "reduce" })`, the equaliser bars report `animation-name: none`. The keyboard test passes.
 - **Files likely touched:** `WaveformVisualizer.tsx`, `src/styles/globals.css`, `WaveformTrackItem.tsx`, `RelatedTracks.tsx`
 
-### [QUAL-01] Visibility SQL is hand-written in several places, against ADR 0002, and one filter has no exhaustive check
+### ✅ [QUAL-01] Visibility SQL is hand-written in several places, against ADR 0002, and one filter has no exhaustive check
+- **Status: DONE. `publishedTrackSql` / `publishedTrackCondition` in `modules/visibility`; search and `recount.ts` use them (recount now uses the application clock); the studio filter switch is exhaustive; `visibility.test.ts` fails when `'SCHEDULED'` appears in raw SQL outside `modules/visibility`. `publishing/fields.ts:115` is a Prisma filter and stays. (2026-12-09, branch `dev`).**
 - **Severity / Area / Effort:** Low / F / S
 - **Evidence:**
   - `src/server/modules/recount.ts:39` (uses DB `now()`, not the app clock)
@@ -1224,7 +1275,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
 - **Acceptance criteria:** the new grep test passes. Search and studio tests pass.
 - **Files likely touched:** `visibility/index.ts` (W2-P4 adds the fragment for DB-05), then `recount.ts`, `studio/index.ts` and `publishing/fields.ts` (W4-P2)
 
-### [QUAL-02] CI gaps
+### ✅ [QUAL-02] CI gaps
+- **Status: PARTLY DONE. New e2e: the cron endpoint runs with `CRON_SECRET` and is idempotent (the e2e server sets `CRON_SECRET=e2e-cron-secret`). Not done: `pnpm format:check` in CI (441 files are not Prettier-formatted, so enabling it needs one big formatting commit) and pinning `dependency-updates.yml` actions to SHAs (the SHAs could not be looked up from this session). (2026-12-09, branch `dev`).**
 - **Severity / Area / Effort:** Low / F / S
 - **Evidence:** `.github/actions/verify/action.yml`:
   - Never runs `pnpm format:check`.
@@ -1237,7 +1289,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
 - **Acceptance criteria:** CI runs `format:check`, and every `uses:` in `dependency-updates.yml` is a 40-character SHA.
 - **Files likely touched:** `.github/actions/verify/action.yml`, `.github/workflows/dependency-updates.yml`, `tests/e2e/public.e2e.spec.ts`
 
-### [OPS-05] The documented env-free build does not work
+### ✅ [OPS-05] The documented env-free build does not work
+- **Status: DONE. `metadataBase` falls back to `http://localhost:3000`, the sitemap is `force-dynamic` with a CDN `Cache-Control`, and `SKIP_ENV_VALIDATION=1 DATABASE_URL=postgresql://x@127.0.0.1:1/x pnpm build` succeeds (checked). REFACTOR.md has the new command. (2026-12-09, branch `dev`).**
 - **Severity / Area / Effort:** Low / F / S
 - **Evidence:**
   - README and REFACTOR document `SKIP_ENV_VALIDATION=1 pnpm build # no real env needed to build`.
@@ -1250,7 +1303,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
 - **Acceptance criteria:** `SKIP_ENV_VALIDATION=1 DATABASE_URL=postgresql://x@127.0.0.1:1/x pnpm build` succeeds.
 - **Files likely touched:** `src/app/layout.tsx`, `src/app/sitemap.ts`, `README.md`
 
-### [CLEAN-01] Unused dependencies, components and exports
+### ✅ [CLEAN-01] Unused dependencies, components and exports
+- **Status: DONE. Removed the 12 unused `ui/*` files, 11 dependencies (`@neon/env`, `@hookform/resolvers`, `react-hook-form` and the unused Radix packages), the unreferenced exports listed and the dead `useUser` code. `visibility/accessibleCollectionWhere` stays (SEC-11 uses it). `AudioAnalysis.waveformVersion` was not dropped. (2026-12-09, branch `dev`).**
 - **Severity / Area / Effort:** Low / E / S
 - **Evidence:** grep for imports in `src`, `prisma`, `scripts` and `tests`.
   - **Dependencies with no import:**
@@ -1276,7 +1330,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
 - **Acceptance criteria:** `pnpm install`, `check-types`, `lint`, `build` and the tests pass. `grep -r "@radix-ui/react-tooltip" src` finds nothing.
 - **Files likely touched:** `package.json`, `pnpm-lock.yaml`, `src/components/ui/*`, the listed modules
 
-### [CLEAN-02] `.cursor/rules` describes a different project and contradicts the repo
+### ✅ [CLEAN-02] `.cursor/rules` describes a different project and contradicts the repo
+- **Status: MOOT. `.cursor/` was already removed from the repo (commit "Remove old unused .cursor folder"). (2026-12-09, branch `dev`).**
 - **Severity / Area / Effort:** Low / F / S
 - **Evidence:**
   - `.cursor/rules/project-structure.mdc:19-60` describes an `apps/web` email app (reply-zero, gmail, redis), and `:17` says server actions are in `src/server/actions` (which does not exist).
@@ -1289,7 +1344,8 @@ Effort: S ≤ 1 h · M ≤ ½ day · L > ½ day.
 - **Acceptance criteria:** `grep -ri "reply-zero\|swr\|@/utils/prisma" .cursor` finds nothing.
 - **Files likely touched:** `.cursor/rules/*`
 
-### [CLEAN-03] Duplicated constants, styles, the relative-time display and user-summary mapping
+### ✅ [CLEAN-03] Duplicated constants, styles, the relative-time display and user-summary mapping
+- **Status: PARTLY DONE. One `LICENSES` list (`lib/track-fields.ts`), one `field` class (`components/ui/form-styles.ts`), and `<RelativeTime>` (`components/ui/relative-time.tsx`: absolute UTC date on the server and first render, relative text after mount) used in the track hero, track and collection list items, comments, feed and notifications. `formatCount` already had a single definition. Not done: the remaining about 20 `formatDistanceToNow` call sites (admin and studio tables, history, messages) and the shared user-summary mapper. (2026-12-09, branch `dev`).**
 - **Severity / Area / Effort:** Low / E / M
 - **Evidence:**
   - Licenses appear 3 times: `lib/track-fields.ts:14`, `SettingsForms.tsx:434-437` and `routers/account.ts:127`.

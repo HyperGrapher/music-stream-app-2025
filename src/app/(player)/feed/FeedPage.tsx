@@ -1,6 +1,6 @@
 "use client";
 
-import { formatDistanceToNowStrict } from "date-fns";
+import { RelativeTime } from "@/components/ui/relative-time";
 import Link from "next/link";
 import { useMemo, useState, type ReactNode } from "react";
 
@@ -66,7 +66,7 @@ export function FeedPage({ empty }: { empty: ReactNode }) {
             <p className="mb-2 text-xs text-zinc-400">
               {item.actors[0] ? <Link href={`/${item.actors[0].username}`} className="font-semibold text-zinc-200 hover:text-orange-400">{header(item)}</Link> : header(item)}
               {" · "}
-              <time dateTime={new Date(item.at).toISOString()}>{formatDistanceToNowStrict(new Date(item.at))}</time>
+              <RelativeTime date={item.at} strict suffix={false} />
             </p>
             {item.caption ? <p className="mb-2 rounded-lg bg-zinc-900 px-3 py-2 text-sm text-zinc-200" data-testid="repost-caption">&ldquo;{item.caption}&rdquo;</p> : null}
             {item.track ? (

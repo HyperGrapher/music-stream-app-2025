@@ -1,6 +1,5 @@
 import { z } from "zod";
 
-import { GENRES } from "@/lib/genres";
 
 /**
  * Editable fields of a track (PRD 7.3), shared by the upload editor, the edit page and the server.
@@ -30,8 +29,6 @@ export function normalizeIsrc(value: string): string | null {
 }
 
 export const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-
-export const GENRE_VALUES = GENRES.map((g) => g.value) as [string, ...string[]];
 
 const optionalText = (max: number) => z.string().trim().max(max).nullable().optional();
 const httpsUrl = z.string().trim().max(300).url().refine((v) => v.startsWith("https://"), "Use an https:// link");

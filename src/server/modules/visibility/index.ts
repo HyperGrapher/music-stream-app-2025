@@ -58,6 +58,19 @@ export function accessibleTrackSql(viewerId: string | null | undefined, now: Dat
   return viewerId ? Prisma.sql`(${publicNow} OR ${track}."creatorId" = ${viewerId})` : publicNow;
 }
 
+/**
+ * "Published and not removed" for track alias `t`, without the creator-status join (callers that prefilter ids re-check
+ * everything through `publicTrackWhere` when loading rows). `now` is a SQL expression (`now()` or a `$1` placeholder)
+ * for `$executeRawUnsafe` statements, or use `publishedTrackSql` with the application clock.
+ */
+export const publishedTrackCondition = (nowExpr: string, t = "t") =>
+  `("${t}"."moderationState" = 'VISIBLE' AND ("${t}"."visibility" = 'PUBLIC' OR ("${t}"."visibility" = 'SCHEDULED' AND "${t}"."publishAt" <= ${nowExpr})))`;
+
+export function publishedTrackSql(now: Date, t = "t"): Prisma.Sql {
+  const track = Prisma.raw(`"${t}"`);
+  return Prisma.sql`(${track}."moderationState" = 'VISIBLE' AND (${track}."visibility" = 'PUBLIC' OR (${track}."visibility" = 'SCHEDULED' AND ${track}."publishAt" <= ${now})))`;
+}
+
 export function publicCollectionWhere(): Prisma.CollectionWhereInput {
   return { moderationState: "VISIBLE", visibility: "PUBLIC", owner: { status: "ACTIVE" } };
 }

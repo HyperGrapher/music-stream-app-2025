@@ -9,7 +9,7 @@ type Target = { targetType: ReportTarget; targetId: string };
 const notFound = () => new TRPCError({ code: "NOT_FOUND", message: "Not found" });
 
 /** AD-4: every admin action leaves an audit row. */
-async function audit(db: Pick<PrismaClient, "moderationAction">, adminId: string, action: string, target: Target, reason?: string | null) {
+export async function audit(db: Pick<PrismaClient, "moderationAction">, adminId: string, action: string, target: Target, reason?: string | null) {
   await db.moderationAction.create({ data: { adminId, action, targetType: target.targetType, targetId: target.targetId, reason: reason ?? null } });
 }
 
@@ -177,21 +177,23 @@ async function requireNotAdmin(db: PrismaClient, userId: string) {
 export async function suspendUser(db: PrismaClient, adminId: string, userId: string, reason: string, now = clockNow()) {
   if (!reason.trim()) throw new TRPCError({ code: "BAD_REQUEST", message: "A reason is required" });
   await requireNotAdmin(db, userId);
+  const target: Target = { targetType: "USER", targetId: userId };
   await db.$transaction(async (tx) => {
     await tx.user.update({ where: { id: userId }, data: { status: "SUSPENDED" } });
     await tx.session.deleteMany({ where: { userId } });
+    await audit(tx, adminId, "SUSPEND_USER", target, reason); // SEC-12: same transaction as the action
   });
-  const target: Target = { targetType: "USER", targetId: userId };
-  await audit(db, adminId, "SUSPEND_USER", target, reason);
   return { closed: await resolveReports(db, adminId, target, "RESOLVED", reason, TOOK_ACTION, now) };
 }
 
 export async function unsuspendUser(db: PrismaClient, adminId: string, userId: string, note?: string, now = clockNow()) {
   const user = await db.user.findUnique({ where: { id: userId }, select: { status: true } });
   if (user?.status !== "SUSPENDED") throw new TRPCError({ code: "BAD_REQUEST", message: "That account is not suspended" });
-  await db.user.update({ where: { id: userId }, data: { status: "ACTIVE" } });
-  await db.$transaction((tx) => recountPublicTracks(tx, userId, now));
-  await audit(db, adminId, "UNSUSPEND_USER", { targetType: "USER", targetId: userId }, note);
+  await db.$transaction(async (tx) => {
+    await tx.user.update({ where: { id: userId }, data: { status: "ACTIVE" } });
+    await recountPublicTracks(tx, userId, now);
+    await audit(tx, adminId, "UNSUSPEND_USER", { targetType: "USER", targetId: userId }, note);
+  });
   return { ok: true };
 }
 
@@ -220,14 +222,18 @@ export async function userDetail(db: PrismaClient, userId: string) {
 }
 
 export async function setVerifiedBadge(db: PrismaClient, adminId: string, userId: string, verified: boolean) {
-  await db.user.update({ where: { id: userId }, data: { verified } }).catch(() => { throw notFound(); });
-  await audit(db, adminId, verified ? "VERIFY_USER" : "UNVERIFY_USER", { targetType: "USER", targetId: userId });
+  await db.$transaction(async (tx) => {
+    await tx.user.update({ where: { id: userId }, data: { verified } }).catch(() => { throw notFound(); });
+    await audit(tx, adminId, verified ? "VERIFY_USER" : "UNVERIFY_USER", { targetType: "USER", targetId: userId });
+  });
   return { ok: true };
 }
 
 export async function adminSetPlan(db: PrismaClient, adminId: string, userId: string, plan: Plan) {
-  await db.user.update({ where: { id: userId }, data: { plan, planChangedAt: clockNow() } }).catch(() => { throw notFound(); });
-  await audit(db, adminId, `SET_PLAN_${plan}`, { targetType: "USER", targetId: userId });
+  await db.$transaction(async (tx) => {
+    await tx.user.update({ where: { id: userId }, data: { plan, planChangedAt: clockNow() } }).catch(() => { throw notFound(); });
+    await audit(tx, adminId, `SET_PLAN_${plan}`, { targetType: "USER", targetId: userId });
+  });
   return { ok: true };
 }
 

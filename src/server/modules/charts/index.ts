@@ -1,7 +1,8 @@
 import { Prisma, type PrismaClient } from "@/generated/prisma/client";
 import { now as clockNow } from "@/server/clock";
 import { likedByMeSelect, toTrackDto, trackDtoSelect } from "@/server/modules/tracks/dto";
-import { publicTrackWhere } from "@/server/modules/visibility";
+import { cacheTag, sharedCache } from "@/server/cache";
+import { accessibleTrackSql, publicTrackWhere } from "@/server/modules/visibility";
 
 const DAY_MS = 86_400_000;
 const CACHE_MS = 10 * 60_000;
@@ -10,12 +11,15 @@ export const clearChartCache = () => cache.clear();
 
 /** Ranked track ids with the plays they were ranked by, cached 10 minutes (CH-2). */
 async function ranked(key: string, compute: () => Promise<{ id: string; plays: number }[]>) {
-  const hit = cache.get(key);
-  if (hit && Date.now() - hit.at < CACHE_MS) return hit.ids;
-  const ids = await compute();
-  // An empty chart is not cached: the first plays should show up immediately.
-  if (ids.length > 0) cache.set(key, { at: Date.now(), ids });
-  return ids;
+  // CACHE-02: shared across instances (Next data cache); the per-instance map below is the fallback outside Next.
+  return sharedCache(["chart", key], CACHE_MS / 1000, async () => {
+    const hit = cache.get(key);
+    if (hit && Date.now() - hit.at < CACHE_MS) return hit.ids;
+    const ids = await compute();
+    // An empty chart is not cached: the first plays should show up immediately.
+    if (ids.length > 0) cache.set(key, { at: Date.now(), ids });
+    return ids;
+  }, (ids) => ids.length > 0, [cacheTag.charts]);
 }
 
 async function hydrate(db: PrismaClient, entries: { id: string; plays: number }[], viewerId: string | null, now: Date, limit: number, previous?: Map<string, number>) {
@@ -57,19 +61,18 @@ export async function topChart(db: PrismaClient, { genre, limit = 50, viewerId =
 export async function newAndHotChart(db: PrismaClient, { genre, limit = 50, viewerId = null, now = clockNow() }: { genre?: string; limit?: number; viewerId?: string | null; now?: Date } = {}) {
   const entries = await ranked(`hot:${genre ?? "all"}`, async () => {
     const since = new Date(now.getTime() - 30 * DAY_MS);
-    const rows = await db.track.findMany({
-      where: { AND: [publicTrackWhere(now), { publishedAt: { gte: since } }, ...(genre ? [{ genre }] : [])] },
-      select: { id: true, playCount: true, publishedAt: true },
-      take: 500,
-    });
-    return rows
-      .map((r) => {
-        const ageDays = Math.max(1, (now.getTime() - (r.publishedAt ?? now).getTime()) / DAY_MS);
-        return { id: r.id, plays: r.playCount, score: (r.playCount / ageDays) * (1 + (30 - Math.min(30, ageDays)) / 30) };
-      })
-      .sort((a, b) => b.score - a.score || a.id.localeCompare(b.id))
-      .slice(0, limit * 2)
-      .map(({ id, plays }) => ({ id, plays }));
+    // DB-12: scored and limited in SQL, so a busy month cannot hide the best tracks behind an arbitrary row limit.
+    const rows = await db.$queryRaw<{ id: string; plays: number }[]>(Prisma.sql`
+      SELECT id, "playCount" AS plays FROM (
+        SELECT t.id, t."playCount",
+               GREATEST(1, EXTRACT(EPOCH FROM (${now}::timestamptz - t."publishedAt")) / 86400) AS age
+        FROM "track" t JOIN "user" u ON u.id = t."creatorId"
+        WHERE ${accessibleTrackSql(null, now)} AND t."publishedAt" >= ${since}
+          ${genre ? Prisma.sql`AND t."genre" = ${genre}` : Prisma.empty}
+      ) x
+      ORDER BY ("playCount"::float8 / age) * (1 + (30 - LEAST(30, age)) / 30) DESC, id ASC
+      LIMIT ${limit * 2}`);
+    return rows.map((r) => ({ id: r.id, plays: Number(r.plays) }));
   });
   return hydrate(db, entries, viewerId, now, limit);
 }

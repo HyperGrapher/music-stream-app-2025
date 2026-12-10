@@ -1,7 +1,7 @@
 "use client";
 
+import { RelativeTime } from "@/components/ui/relative-time";
 import { memo, useCallback } from "react";
-import { formatDistanceToNow } from "date-fns";
 import {
   MessageCircle,
   Pause,
@@ -40,7 +40,7 @@ function Equaliser() {
   return (
     <span className="mr-2 inline-flex h-3 items-end gap-0.5 align-baseline" aria-label="Playing" role="img">
       {[0, 150, 300].map((delay) => (
-        <span key={delay} className="w-0.5 animate-pulse bg-orange-700" style={{ height: `${60 + delay / 5}%`, animationDelay: `${delay}ms` }} />
+        <span key={delay} className="w-0.5 animate-pulse motion-reduce:animate-none bg-orange-700" style={{ height: `${60 + delay / 5}%`, animationDelay: `${delay}ms` }} />
       ))}
     </span>
   );
@@ -150,11 +150,7 @@ export const WaveformTrackItem = memo(function WaveformTrackItem({
 
             <div className="hidden shrink-0 flex-col items-end gap-2 sm:flex">
               {track.createdAt && (
-                <time className="text-xs text-zinc-400">
-                  {formatDistanceToNow(new Date(track.createdAt), {
-                    addSuffix: true,
-                  })}
-                </time>
+                <RelativeTime date={track.createdAt} className="text-xs text-zinc-400" />
               )}
               {track.genre && (
                 <span className="rounded-full bg-zinc-800 px-3 py-1 text-xs text-zinc-300">

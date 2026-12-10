@@ -6,6 +6,7 @@ import { now as clockNow } from "@/server/clock";
 import { purgeDeletedAccounts } from "@/server/modules/accounts/deletion";
 import { pruneEmailBodies, type sendEmail } from "@/server/modules/email";
 import { sendDailyDigests } from "@/server/modules/notifications/email";
+import { recountPublicTracks } from "@/server/modules/publishing/fields";
 import { pruneAnalytics } from "@/server/modules/analytics";
 import { pruneRateLimitBuckets } from "@/server/modules/rate-limit";
 import { drainStorageDeletions, enqueueStorageDeletion } from "@/server/modules/storage/deletion";
@@ -70,6 +71,8 @@ export interface DailyReport {
   digests: number;
   emailBodies: number;
   playEvents: number;
+  /** Creators whose public track count was refreshed because a scheduled track went live (-1 when the step failed). */
+  scheduledRecounts: number;
   usernameRedirects: number;
   accounts: { purged: number; removed: number };
   analytics: { ipsCleared: number; pageViewsDeleted: number };
@@ -88,6 +91,18 @@ async function prunePlayEvents(db: PrismaClient, cutoff: Date, deadline: number)
     if (count < PLAY_EVENT_BATCH) break;
   }
   return total;
+}
+
+/** BUG-07: scheduling is decided at read time, so the stored counter of creators whose track just went live is refreshed here. */
+async function recountScheduledCreators(db: PrismaClient, at: Date) {
+  const rows = await db.track.findMany({
+    where: { visibility: "SCHEDULED", moderationState: "VISIBLE", publishAt: { lte: at, gt: new Date(at.getTime() - 2 * DAY_MS) } },
+    distinct: ["creatorId"],
+    select: { creatorId: true },
+    take: 1000,
+  });
+  for (const { creatorId } of rows) await db.$transaction((tx) => recountPublicTracks(tx, creatorId, at));
+  return rows.length;
 }
 
 /**
@@ -115,11 +130,20 @@ export async function runDailyHousekeeping(
   const rateLimitBuckets = await step("rate-limit", () => pruneRateLimitBuckets(db, at), -1);
   const usernameRedirects = await step("redirects", async () => (await db.usernameRedirect.deleteMany({ where: { createdAt: { lt: new Date(at.getTime() - 30 * DAY_MS) } } })).count, -1);
   const emailBodies = await step("email-bodies", () => pruneEmailBodies(db, at), -1);
-  const expiredAssets = await step("expired-assets", () => expireUnattachedAssets(db, at), -1);
+  const expiredAssets = await step("expired-assets", async () => {
+    // SEC-06: sweep until nothing is left or the deadline passes (a fixed 200 a day could never catch up).
+    let total = 0;
+    for (;;) {
+      const removed = await expireUnattachedAssets(db, at);
+      total += removed;
+      if (removed < 200 || Date.now() >= deadline) return total;
+    }
+  }, -1);
   // Before draining: purging a deleted account queues its R2 objects.
   const accounts = await step("accounts", () => purgeDeletedAccounts(db, at, { deadline }), { purged: -1, removed: -1 });
   const storage = await step("storage", () => drainStorageDeletions(db, r2, { limit: 200, deadline }), { deleted: -1, failed: -1, remaining: -1 });
+  const scheduledRecounts = await step("scheduled-recount", () => recountScheduledCreators(db, at), -1);
   const playEvents = await step("play-events", () => prunePlayEvents(db, new Date(at.getTime() - 396 * DAY_MS), deadline), -1);
   const digests = await step("digests", () => sendDailyDigests(db, at, { deadline, send: options.sendEmail }), -1);
-  return { expiredAssets, storage, rateLimitBuckets, digests, emailBodies, playEvents, usernameRedirects, accounts, analytics };
+  return { expiredAssets, storage, rateLimitBuckets, digests, emailBodies, playEvents, scheduledRecounts, usernameRedirects, accounts, analytics };
 }

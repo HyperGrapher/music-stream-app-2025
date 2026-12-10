@@ -44,7 +44,8 @@ function AddTracks({ collectionId, existing, onAdded, all }: { collectionId: str
   const [q, setQ] = useState("");
   const mine = api.tracks.mine.useQuery({ q: q || undefined, limit: 20 }, { enabled: !all });
   const everyone = api.discover.tracks.useQuery({ q: q || undefined, limit: 20, sort: "popular" }, { enabled: all && q.length >= 2 });
-  const add = api.collections.addTracks.useMutation({ onSuccess: onAdded, onError: (e) => toast.error(friendlyError(e)) });
+  const utils = api.useUtils();
+  const add = api.collections.addTracks.useMutation({ onSuccess: () => { void utils.collections.tracksOf.invalidate(); onAdded(); }, onError: (e) => toast.error(friendlyError(e)) });
   const rows = (all ? everyone.data : mine.data) ?? [];
   return (
     <div className="space-y-2 rounded border border-zinc-800 p-3">
@@ -93,8 +94,8 @@ export function CollectionEditor({ initial, returnTo }: { initial: Data; returnT
     setOrder(live.tracks);
   }
   const update = api.collections.update.useMutation();
-  const reorder = api.collections.reorder.useMutation({ onError: (e) => { toast.error(friendlyError(e)); void utils.collections.forEdit.invalidate(); } });
-  const remove = api.collections.removeTrack.useMutation({ onSuccess: () => utils.collections.forEdit.invalidate(), onError: (e) => toast.error(friendlyError(e)) });
+  const reorder = api.collections.reorder.useMutation({ onSettled: () => void utils.collections.tracksOf.invalidate(), onError: (e) => { toast.error(friendlyError(e)); void utils.collections.forEdit.invalidate(); } });
+  const remove = api.collections.removeTrack.useMutation({ onSuccess: () => Promise.all([utils.collections.forEdit.invalidate(), utils.collections.tracksOf.invalidate()]), onError: (e) => toast.error(friendlyError(e)) });
   const resetSecret = api.collections.resetSecret.useMutation();
   const del = api.collections.delete.useMutation();
   const slugCheck = api.collections.checkSlug.useQuery({ slug, selfId: initial.id }, { enabled: slug !== initial.slug && slug.length > 0 });

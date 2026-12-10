@@ -22,6 +22,12 @@ Run this before merging `dev` into `master` and after the first production deplo
 2. After adding any migration: apply it to a scratch database and run `pnpm exec prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code`. CI runs the same drift guard.
 3. Optional demo data: `DATABASE_URL=... pnpm db:seed` (see `SEED_README.md`). Repair counters any time with `pnpm db:recount`.
 
+## Migrations: expand, then contract (OPS-03)
+- `vercel-build` runs `next build` first and `prisma migrate deploy` only after it succeeded, so a failed build never leaves production on a new schema with old code.
+- CI (`scripts/check-migrations.mjs`) fails a new migration that contains `DROP TABLE`, `DROP COLUMN`, `DELETE FROM`, `TRUNCATE`, `SET NOT NULL` or `ADD COLUMN ... NOT NULL` without a `DEFAULT`. Add a line `-- destructive-ok: <reason>` to the file when it really is safe.
+- Ship breaking changes in two releases: first add the new column/table and write both (expand), later remove the old one (contract).
+- `BETTER_AUTH_SECRET` needs 32+ characters, and on the Vercel production deploy `CRON_SECRET`, `RESEND_API_KEY` and `EMAIL_FROM` are required: the build fails without them (OPS-04). Production logs never contain email bodies.
+
 ## Before merging
 
 - [ ] CI green: types, lint, unit, drift guard, integration, e2e (includes axe accessibility and the layout-shift guard)

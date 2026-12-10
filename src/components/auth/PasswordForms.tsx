@@ -1,5 +1,6 @@
 "use client";
 
+import { field } from "@/components/ui/form-styles";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -8,7 +9,6 @@ import { Input } from "@/components/ui/input";
 import { authClient } from "@/lib/auth-client";
 import { PASSWORD_PROBLEM_MESSAGES, passwordProblem } from "@/lib/passwords";
 
-const field = "border-zinc-700 bg-zinc-900 text-white";
 
 /** AU-5: always answers the same, whether or not the address has an account. */
 export function ForgotPasswordForm() {

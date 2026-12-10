@@ -3,7 +3,7 @@ import { after, beforeEach, describe, it } from "node:test";
 
 import { recordPlay } from "@/server/modules/tracks/plays";
 
-import { callerFor, cleanup, createCollection, createTrack, createUser, db, resetRateLimits, usernameOf } from "./helpers";
+import { callerFor, cleanup, createCollection, createTrack, createUser, db, resetRateLimits, usernameOf, withAppCode } from "./helpers";
 
 after(async () => {
   await cleanup();
@@ -108,6 +108,17 @@ describe("reposts, feed and J6", () => {
     await db.track.update({ where: { id: track.id }, data: { visibility: "PUBLIC" } });
     await db.block.create({ data: { blockerId: viewer, blockedId: creator } });
     assert.equal((await callerFor(viewer).feed.list({})).items.length, 0);
+  });
+});
+
+describe("reposts need a verified email (SEC-08)", () => {
+  it("rejects track and collection reposts from unverified accounts", async () => {
+    const owner = await createUser("rv-owner");
+    const unverified = await createUser("rv-unverified", { emailVerified: false });
+    const track = await createTrack(owner, { title: "rv track" });
+    const set = await createCollection(owner, { type: "PLAYLIST", trackIds: [track.id] });
+    await assert.rejects(callerFor(unverified).engagement.setTrackRepost({ trackId: track.id, reposted: true }), withAppCode("EMAIL_NOT_VERIFIED"));
+    await assert.rejects(callerFor(unverified).engagement.setCollectionRepost({ collectionId: set.id, reposted: true }), withAppCode("EMAIL_NOT_VERIFIED"));
   });
 });
 
@@ -248,5 +259,29 @@ describe("library", () => {
     const history = await callerFor(me).library.history();
     assert.equal(history.length, 50);
     assert.deepEqual(history.map((h) => h.track.id), [...tracks].reverse().map((t) => t.id));
+  });
+});
+
+describe("notifications hide what became inaccessible (SEC-11)", () => {
+  it("a removed track and a suspended actor vanish from the bell", async () => {
+    const owner = await createUser("n-owner");
+    const fan = await createUser("n-fan");
+    const track = await createTrack(owner, { title: "Secret Title" });
+    await callerFor(fan).engagement.setTrackLike({ trackId: track.id, liked: true });
+    const titles = async () => JSON.stringify((await callerFor(owner).notifications.list({})).items);
+    assert.match(await titles(), /Secret Title/);
+
+    await db.user.update({ where: { id: fan }, data: { status: "SUSPENDED" } });
+    assert.doesNotMatch(await titles(), /Secret Title/); // actor no longer ACTIVE
+    await db.user.update({ where: { id: fan }, data: { status: "ACTIVE" } });
+    assert.match(await titles(), /Secret Title/);
+
+    // Removed by moderation: the owner still sees their own removed track elsewhere, so check as a follower of a NEW_RELEASE.
+    const follower = await createUser("n-follower");
+    await db.notification.create({ data: { recipientId: follower, actorId: owner, type: "NEW_RELEASE", trackId: track.id, groupKey: `NEW_RELEASE:${track.id}:2030-01-01` } });
+    assert.match(JSON.stringify((await callerFor(follower).notifications.list({})).items), /Secret Title/);
+    await db.track.update({ where: { id: track.id }, data: { moderationState: "REMOVED" } });
+    assert.doesNotMatch(JSON.stringify((await callerFor(follower).notifications.list({})).items), /Secret Title/);
+    assert.equal(await callerFor(follower).notifications.unreadCount(), 0);
   });
 });

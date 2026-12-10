@@ -40,6 +40,8 @@ describe("admin reserved usernames", () => {
 
     await callerFor(a).admin.removeReservedName({ name: "brandx" });
     assert.equal((await callerFor(user).account.checkUsername({ username: "brandx" })).available, true);
+    const audited = await db.moderationAction.findMany({ where: { adminId: a, action: { startsWith: "RESERVED_" } }, select: { action: true } }); // SEC-12
+    assert.deepEqual(audited.map((x) => x.action).sort(), ["RESERVED_ADD", "RESERVED_ALLOW", "RESERVED_BLOCK", "RESERVED_REMOVE"]);
     const list = await callerFor(a).admin.reservedNames();
     assert.deepEqual(list.custom.map((c) => c.name), ["foundation"]);
     assert.equal(list.builtIn.length, RESERVED_USERNAMES.size);
@@ -110,5 +112,18 @@ describe("visitor analytics", () => {
     assert.deepEqual(await pruneAnalytics(db, now), { ipsCleared: 2, pageViewsDeleted: 1 });
     const rows = await db.pageView.findMany({ orderBy: { startedAt: "asc" } });
     assert.deepEqual(rows.map((r) => r.ip), [null, "203.0.113.5"]);
+  });
+});
+
+describe("the audit trail outlives the admin (SEC-12)", () => {
+  it("a purged admin's actions stay, with adminId null", async () => {
+    const a = await admin();
+    const target = await createUser("audit-target");
+    await callerFor(a).admin.setVerified({ userId: target, verified: true });
+    assert.equal(await db.moderationAction.count({ where: { adminId: a } }), 1);
+    await db.user.delete({ where: { id: a } });
+    const rows = await db.moderationAction.findMany({ where: { targetId: target } });
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0]!.adminId, null);
   });
 });

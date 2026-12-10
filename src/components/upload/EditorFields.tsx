@@ -1,5 +1,7 @@
 "use client";
 
+import { field } from "@/components/ui/form-styles";
+import { toLocalInput } from "@/lib/datetime-local";
 import { Pause, Play, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -17,7 +19,7 @@ import { LICENSES, MUSICAL_KEYS, type TrackFields } from "@/lib/track-fields";
 import { formatDuration } from "@/lib/utils";
 import { api } from "@/trpc/react";
 
-export const field = "border-zinc-700 bg-zinc-900 text-white";
+export { field } from "@/components/ui/form-styles";
 export const selectClass = "h-9 w-full rounded-md border border-zinc-700 bg-zinc-900 px-3 text-sm text-white";
 
 export function Labelled({ text, hint, error, children }: { text: string; hint?: string; error?: string | null; children: React.ReactNode }) {
@@ -124,13 +126,7 @@ export function GenreField({ value, onChange }: { value: string | null | undefin
   );
 }
 
-/** "2030-05-06T18:30" in the user's time zone <-> an instant. */
-export const toLocalInput = (date: Date | null | undefined) => {
-  if (!date) return "";
-  const d = new Date(date);
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-};
+export { toLocalInput } from "@/lib/datetime-local";
 
 type Privacy = "public" | "private" | "scheduled";
 

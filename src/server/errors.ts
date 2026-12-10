@@ -6,7 +6,8 @@ export type AppErrorCode =
   | "UPLOAD_LIMIT_REACHED"
   | "EMAIL_NOT_VERIFIED"
   | "BLOCKED"
-  | "RATE_LIMITED";
+  | "RATE_LIMITED"
+  | "REAUTH_REQUIRED";
 
 type TrpcCode = ConstructorParameters<typeof TRPCError>[0]["code"];
 

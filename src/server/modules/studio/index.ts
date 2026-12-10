@@ -27,7 +27,8 @@ function visibilityWhere(filter: (typeof STUDIO_VISIBILITY)[number], now: Date):
     case "private": return { visibility: "PRIVATE" };
     case "scheduled": return { visibility: "SCHEDULED", publishAt: { gt: now } };
     case "removed": return { moderationState: "REMOVED" };
-    default: return {};
+    case "all": return {};
+    default: { const _exhaustive: never = filter; return _exhaustive; }
   }
 }
 

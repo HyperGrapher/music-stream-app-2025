@@ -3,7 +3,7 @@ import { CalendarDays, MapPin, Pencil } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
-import type { ReactNode } from "react";
+import { cache, type ReactNode } from "react";
 
 import { CopyLinkButton } from "@/components/CopyLinkButton";
 import { FollowButton } from "@/components/FollowButton";
@@ -27,8 +27,11 @@ export type ProfileTabKey = (typeof TABS)[number]["key"] | "followers" | "follow
 const formatCount = (value: number) =>
   new Intl.NumberFormat("en", { notation: value >= 10_000 ? "compact" : "standard", maximumFractionDigits: 1 }).format(value);
 
+// PERF-03: the metadata and the shell share one lookup per request.
+const fetchProfile = cache((username: string) => api.profiles.byUsername({ username }));
+
 export async function profileMetadata(username: string, tabLabel?: string): Promise<Metadata> {
-  const result = await api.profiles.byUsername({ username }).catch(() => ({ status: "missing" as const }));
+  const result = await fetchProfile(username).catch(() => ({ status: "missing" as const }));
   if (result.status !== "ok") return { title: "Creator not found" };
   const { profile } = result;
   return {
@@ -42,7 +45,7 @@ export async function profileMetadata(username: string, tabLabel?: string): Prom
 
 /** Header, tab bar and sidebar of every profile page (PRD 9.1); `children` is the tab content. */
 export async function ProfileShell({ username, active, children }: { username: string; active: ProfileTabKey; children: ReactNode }) {
-  const result = await api.profiles.byUsername({ username });
+  const result = await fetchProfile(username);
   if (result.status === "missing") notFound();
   if (result.status === "redirect") permanentRedirect(`${result.to}${active === "all" ? "" : `/${active}`}`);
   const { profile } = result;

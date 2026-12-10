@@ -117,25 +117,31 @@ export async function activityPage(
 export async function likesPage({ db, viewerId, now = clockNow() }: Ctx, userId: string, cursor?: string) {
   const offset = offsetOf(cursor);
   const take = offset + PROFILE_PAGE_SIZE + 1;
-  const [tracks, collections] = await Promise.all([
-    db.trackLike.findMany({
-      where: { userId, track: publicTrackWhere(now) },
-      orderBy: [{ createdAt: "desc" }, { trackId: "asc" }],
-      take,
-      select: { createdAt: true, track: { select: { ...trackDtoSelect, ...likedByMeSelect(viewerId) } } },
-    }),
-    db.collectionLike.findMany({
-      where: { userId, collection: publicCollectionWhere() },
-      orderBy: [{ createdAt: "desc" }, { collectionId: "asc" }],
-      take,
-      select: { createdAt: true, collection: { select: collectionDtoSelect } },
-    }),
+  // DB-08: the rows before the offset are only counted (ids and times); just the page itself is loaded in full.
+  const [trackKeys, collectionKeys] = await Promise.all([
+    db.trackLike.findMany({ where: { userId, track: publicTrackWhere(now) }, orderBy: [{ createdAt: "desc" }, { trackId: "asc" }], take, select: { createdAt: true, trackId: true } }),
+    db.collectionLike.findMany({ where: { userId, collection: publicCollectionWhere() }, orderBy: [{ createdAt: "desc" }, { collectionId: "asc" }], take, select: { createdAt: true, collectionId: true } }),
   ]);
-  const merged = [
-    ...tracks.map((like) => ({ kind: "track" as const, at: like.createdAt, track: toTrackDto(like.track, { viewerId }) })),
-    ...collections.map((like) => ({ kind: "collection" as const, at: like.createdAt, collection: toCollectionDto(like.collection) })),
-  ].sort((a, b) => b.at.getTime() - a.at.getTime());
-  const page = pageOf(merged.slice(offset, offset + PROFILE_PAGE_SIZE + 1), offset, PROFILE_PAGE_SIZE);
+  const keys = [
+    ...trackKeys.map((k) => ({ kind: "track" as const, at: k.createdAt, id: k.trackId })),
+    ...collectionKeys.map((k) => ({ kind: "collection" as const, at: k.createdAt, id: k.collectionId })),
+  ].sort((a, b) => b.at.getTime() - a.at.getTime()).slice(offset, offset + PROFILE_PAGE_SIZE + 1);
+  const [tracks, collections] = await Promise.all([
+    db.track.findMany({ where: { id: { in: keys.filter((k) => k.kind === "track").map((k) => k.id) } }, select: { ...trackDtoSelect, ...likedByMeSelect(viewerId) } }),
+    db.collection.findMany({ where: { id: { in: keys.filter((k) => k.kind === "collection").map((k) => k.id) } }, select: collectionDtoSelect }),
+  ]);
+  const trackById = new Map(tracks.map((t) => [t.id, t]));
+  const collectionById = new Map(collections.map((c) => [c.id, c]));
+  type Liked = { kind: "track"; at: Date; track: ReturnType<typeof toTrackDto> } | { kind: "collection"; at: Date; collection: ReturnType<typeof toCollectionDto> };
+  const merged = keys.flatMap<Liked>((k) => {
+    if (k.kind === "track") {
+      const row = trackById.get(k.id);
+      return row ? [{ kind: "track" as const, at: k.at, track: toTrackDto(row, { viewerId }) }] : [];
+    }
+    const row = collectionById.get(k.id);
+    return row ? [{ kind: "collection" as const, at: k.at, collection: toCollectionDto(row) }] : [];
+  });
+  const page = pageOf(merged, offset, PROFILE_PAGE_SIZE);
   const withPreviews = await attachPreviews(db, viewerId, page.items.flatMap((i) => (i.kind === "collection" ? [i.collection] : [])));
   const byId = new Map(withPreviews.map((c) => [c.id, c]));
   return { ...page, items: page.items.map((i) => (i.kind === "collection" ? { ...i, collection: byId.get(i.collection.id)! } : i)) };

@@ -36,8 +36,6 @@ export const GENRES = [
   { value: "spoken-word", label: "Spoken word" },
 ] as const;
 
-export type GenreSlug = (typeof GENRES)[number]["value"];
-
 /** Display name for a stored genre value ("hip-hop-rap" -> "Hip-hop & Rap"); unknown values are title-cased. */
 export function genreLabel(value: string): string {
   const known = GENRES.find((genre) => genre.value === value);

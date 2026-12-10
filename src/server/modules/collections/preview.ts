@@ -1,7 +1,7 @@
 import { Prisma, type PrismaClient } from "@/generated/prisma/client";
 import { now as clockNow } from "@/server/clock";
 import { likedByMeSelect, toTrackDto, trackDtoSelect } from "@/server/modules/tracks/dto";
-import { accessibleTrackSql, accessibleTrackWhere } from "@/server/modules/visibility";
+import { accessibleTrackSql, accessibleTrackWhere, collectionAccess, collectionAccessSelect } from "@/server/modules/visibility";
 
 export const PREVIEW_TRACKS = 5;
 
@@ -57,12 +57,23 @@ export interface CollectionPreview {
 }
 
 /** All tracks the viewer may play in a collection, in order (the full queue behind a listing row). */
-export async function playableTracks(db: PrismaClient, viewerId: string | null, collectionId: string, now: Date = clockNow()) {
+export async function playableTracks(db: PrismaClient, viewerId: string | null, collectionId: string, now: Date = clockNow(), secret?: string | null) {
+  // SEC-03: a hidden, removed or suspended-owner collection lists nothing (ADR 0002: hidden = missing).
+  const collection = await db.collection.findUnique({ where: { id: collectionId }, select: { ...collectionAccessSelect, secretToken: true } });
+  const access = collection ? collectionAccess(collection, { viewerId, secret }) : null;
+  if (!collection || !access) return [];
   const rows = await db.collectionTrack.findMany({
-    where: { collectionId, track: accessibleTrackWhere(viewerId, now) },
+    // Secret-link holders also get the owner's hidden tracks of that collection (as `collections.byPermalink` does).
+    where: { collectionId, track: access === "secret" ? { OR: [accessibleTrackWhere(viewerId, now), { creatorId: collection.ownerId, moderationState: "VISIBLE", creator: { status: "ACTIVE" } }] } : accessibleTrackWhere(viewerId, now) },
     orderBy: { position: "asc" },
     take: 500,
-    select: { track: { select: { ...trackDtoSelect, ...likedByMeSelect(viewerId) } } },
+    select: { track: { select: { ...trackDtoSelect, ...likedByMeSelect(viewerId), visibility: true } } },
   });
-  return rows.map((row) => toTrackDto(row.track, { viewerId }));
+  return rows.map((row) =>
+    toTrackDto(row.track, {
+      viewerId,
+      // A hidden track reached through the secret link streams with that link too.
+      access: access === "secret" && row.track.visibility !== "PUBLIC" && secret ? { secret, collectionId } : undefined,
+    }),
+  );
 }

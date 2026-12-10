@@ -1,5 +1,6 @@
 "use client";
 
+import { field } from "@/components/ui/form-styles";
 import { hardNavigate } from "@/lib/navigate";
 import { Check, Play } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -18,7 +19,6 @@ import { usePlayerStore } from "@/store/player";
 import { api } from "@/trpc/react";
 import { Eyebrow } from "@/components/brand/Eyebrow";
 
-const field = "border-zinc-700 bg-zinc-900 text-white";
 const STEPS = ["Profile", "Genres", "Follow"] as const;
 
 function useDebounced<T>(value: T, ms = 300) {
@@ -46,7 +46,6 @@ export function OnboardingForm({ initialUsername, initialName, initialImage, nex
   const stale = debouncedName !== username;
   const suggestions = api.account.onboardingSuggestions.useQuery({ genres: genres }, { enabled: step === 2 });
   const complete = api.account.completeOnboarding.useMutation();
-  const player = usePlayerStore();
 
   const usernameOk = !stale && availability.data?.available === true;
   const toggleGenre = (value: string) =>
@@ -177,7 +176,7 @@ export function OnboardingForm({ initialUsername, initialName, initialImage, nex
                         aria-label={`Play ${creator.topTrack.title}`}
                         className="rounded-full border border-zinc-700 p-2 text-zinc-300 hover:border-orange-500 hover:text-orange-400"
                         onClick={() => {
-                          player.playContext([creator.topTrack!], creator.topTrack!, { source: "OTHER" });
+                          usePlayerStore.getState().playContext([creator.topTrack!], creator.topTrack!, { source: "OTHER" });
                         }}
                       >
                         <Play className="h-3.5 w-3.5 fill-current" />

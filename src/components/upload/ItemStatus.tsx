@@ -18,7 +18,8 @@ const LABEL: Record<BatchItem["state"], string> = {
 
 /** One file's pipeline state with progress, and Retry / Remove on failure (PRD UP-5). */
 export function ItemStatus({ item, compact = false }: { item: BatchItem; compact?: boolean }) {
-  const { retry, remove } = useUploadBatch();
+  const retry = useUploadBatch((s) => s.retry);
+  const remove = useUploadBatch((s) => s.remove);
   const busy = item.state === "uploading" || item.state === "analysing" || item.state === "verifying";
   return (
     <div className="min-w-0 text-xs" data-testid="item-status" data-state={item.state}>

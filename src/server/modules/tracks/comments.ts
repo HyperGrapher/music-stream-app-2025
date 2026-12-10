@@ -139,7 +139,7 @@ export async function listComments(
   }
 
   // BL-1: comments by people the viewer blocked, and by people the creator blocked (for everyone), are hidden.
-  const visibleAuthor = { author: { blockedBy: { none: { blockerId: { in: [track.creatorId, ...(viewer.id ? [viewer.id] : [])] } } } } };
+  const visibleAuthor = { author: { status: "ACTIVE" as const, blockedBy: { none: { blockerId: { in: [track.creatorId, ...(viewer.id ? [viewer.id] : [])] } } } } };
   const rows = await db.comment.findMany({
     where: { trackId, parentId: null, ...visibleAuthor },
     orderBy: [{ createdAt: "desc" }, { id: "asc" }],

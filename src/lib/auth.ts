@@ -8,6 +8,7 @@ import { PASSWORD_PROBLEM_MESSAGES, passwordProblem } from "@/lib/passwords";
 import { ensureAdminRole, isAdminEmail } from "@/server/modules/accounts/admin-role";
 import { sendEmail } from "@/server/modules/email";
 import { passwordResetEmail, verificationEmail } from "@/server/modules/email/templates";
+import { clientIpFromHeaders } from "@/server/modules/tracks/plays";
 import { isReservedName } from "@/server/modules/reserved";
 import { consumeRateLimit, RATE_LIMITS } from "@/server/modules/rate-limit";
 
@@ -38,15 +39,33 @@ async function sendLimited(email: string, mail: Parameters<typeof sendEmail>[1])
     if (result.ok) await sendEmail(db, mail);
 }
 
+const LIMITED_AUTH_PATHS = new Set(["/sign-in/email", "/sign-up/email", "/request-password-reset", "/reset-password"]);
+
 const PASSWORD_PATHS = new Set(["/sign-up/email", "/reset-password", "/change-password", "/set-password"]);
 
 export const auth = betterAuth({
+    // SEC-02: profile edits go through `account.updateProfile` (validated name, image pipeline), never this raw endpoint.
+    disabledPaths: ["/update-user"],
     database: prismaAdapter(db, {
         provider: "postgresql",
     }),
     hooks: {
         // AU-3: common passwords are refused on every path that sets one.
         before: createAuthMiddleware(async (ctx) => {
+            // SEC-05: brute-force limits in Postgres (Better Auth's own counters live in each instance's memory).
+            if (LIMITED_AUTH_PATHS.has(ctx.path)) {
+                const email = (ctx.body as { email?: unknown } | undefined)?.email;
+                const ip = ctx.headers ? clientIpFromHeaders(ctx.headers) : "unknown";
+                const checks = [consumeRateLimit(db, `auth:${ctx.path}:ip:${ip}`, { ...RATE_LIMITS.authPerIp, max: env.AUTH_RATE_LIMIT_IP_MAX ?? RATE_LIMITS.authPerIp.max })];
+                if (typeof email === "string" && email) checks.push(consumeRateLimit(db, `auth:${ctx.path}:email:${email.toLowerCase().slice(0, 200)}`, RATE_LIMITS.authPerEmail));
+                if ((await Promise.all(checks)).some((r) => !r.ok)) throw new APIError("TOO_MANY_REQUESTS", { message: "Too many attempts. Try again in a few minutes." });
+            }
+            if (ctx.path === "/sign-up/email") {
+                const name = (ctx.body as { name?: unknown } | undefined)?.name;
+                if (typeof name !== "string" || name.trim().length < 1 || name.length > 50) {
+                    throw new APIError("BAD_REQUEST", { message: "Name must be 1 to 50 characters." });
+                }
+            }
             if (!PASSWORD_PATHS.has(ctx.path)) return;
             const body = ctx.body as { password?: string; newPassword?: string; email?: string } | undefined;
             const password = body?.newPassword ?? body?.password;

@@ -907,8 +907,9 @@ model Report {
 
 model ModerationAction {
   id         String       @id @default(uuid())
-  adminId    String
-  admin      User         @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  /// SEC-12: null once the admin's account is purged; the audit row itself is kept.
+  adminId    String?
+  admin      User?        @relation(fields: [adminId], references: [id], onDelete: SetNull)
   action     String
   targetType ReportTarget
   targetId   String
@@ -982,7 +983,6 @@ model PageView {
   lastSeenAt  DateTime @default(now())
 
   @@index([startedAt])
-  @@index([lastSeenAt])
   @@index([visitorId, startedAt])
   @@index([sessionId, startedAt])
   @@index([userId])

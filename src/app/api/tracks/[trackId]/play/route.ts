@@ -7,9 +7,11 @@ import { accessParamsFromUrl, isTrackId } from "@/server/modules/tracks/access";
 import { authorizeTrack } from "@/server/modules/tracks/authorize";
 import { getViewerId } from "@/server/modules/tracks/delivery";
 import {
+  anonymousPlayAllowed,
   clientIpFromHeaders,
   computeClientHash,
   countryFromHeaders,
+  latestAnonymousEvent,
   recordPlayEvent,
 } from "@/server/modules/tracks/plays";
 import { trackAccessSelect } from "@/server/modules/visibility";
@@ -55,11 +57,17 @@ export async function POST(
   // The body is optional context from the player; a missing or malformed one never blocks a play.
   const raw: unknown = await request.json().catch(() => ({}));
   const body = bodySchema.safeParse(raw);
+  const ip = clientIpFromHeaders(request.headers);
   const clientHash = computeClientHash(
-    clientIpFromHeaders(request.headers),
+    ip,
     request.headers.get("user-agent") ?? "",
     env.BETTER_AUTH_SECRET,
   );
+  // SEC-09: nothing new is recorded, but the answer keeps its shape: the client's latest event for this track, so its
+  // progress reports still have something to attach to (the same answer a deduped play gets).
+  if (!listenerId && !(await anonymousPlayAllowed(db, ip, trackId, env.BETTER_AUTH_SECRET))) {
+    return NextResponse.json({ eventId: await latestAnonymousEvent(db, trackId, clientHash) });
+  }
   const { eventId } = await recordPlayEvent(db, {
     trackId,
     listenerId,

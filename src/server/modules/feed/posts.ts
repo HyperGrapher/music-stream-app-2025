@@ -33,7 +33,8 @@ async function activeGroups(db: PrismaClient, viewerId: string, now: Date) {
   const where: Prisma.ActivityWhereInput = {
     type: { in: ["TRACK_POSTED", "TRACK_REPOSTED", "COLLECTION_POSTED", "COLLECTION_REPOSTED"] },
     actor: { status: "ACTIVE", followers: { some: { followerId: viewerId } }, blockedBy: { none: { blockerId: viewerId } }, blocking: { none: { blockedId: viewerId } } },
-    createdAt: { lte: now },
+    // DB-06: bounded window (see FEED_WINDOW_DAYS).
+    createdAt: { gte: new Date(now.getTime() - 90 * DAY_MS), lte: now },
     OR: [{ track: publicTrackWhere(now) }, { collection: publicCollectionWhere() }],
   };
   const groups = await db.activity.groupBy({ by: ["actorId"], where, _max: { createdAt: true }, orderBy: [{ _max: { createdAt: "desc" } }, { actorId: "asc" }] });
