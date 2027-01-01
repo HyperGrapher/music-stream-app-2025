@@ -143,6 +143,7 @@ pnpm install                # also generates the Prisma client
 cp .env.example .env        # fill in the values below
 pnpm db:migrate             # apply migrations
 pnpm db:seed                # optional: a demo world (users, tracks, albums, playlists, plays); see SEED_README.md
+pnpm music:load             # optional: real, openly licensed music with artists, albums and playlists; see docs/OPEN_MUSIC.md
 pnpm dev                    # http://localhost:3000
 ```
 

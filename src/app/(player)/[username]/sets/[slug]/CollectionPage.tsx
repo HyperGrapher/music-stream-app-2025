@@ -11,6 +11,7 @@ import { OwnerCard } from "@/app/_components/OwnerCard";
 import { EngagerGrid } from "@/app/_components/track-tabs/EngagerGrid";
 import { TrackTabs } from "@/app/_components/track-tabs/TrackTabs";
 import { OwnerVisibilityBanner, PublishedBanner } from "@/components/editor/Banners";
+import { LinkedText } from "@/components/LinkedText";
 import { api } from "@/trpc/server";
 
 export type CollectionTab = "likes" | "reposts";
@@ -106,7 +107,7 @@ export async function CollectionPage(params: CollectionPageParams) {
                 <section aria-label="Tracks">
                   <CollectionTracks collection={{ id: collection.id, title: collection.title }} entries={entries} />
                 </section>
-                {collection.description && <p className="px-2 text-sm leading-7 whitespace-pre-line text-zinc-300">{collection.description}</p>}
+                {collection.description && <p className="px-2 text-sm leading-7 whitespace-pre-line text-zinc-300"><LinkedText text={collection.description} /></p>}
               </>
             )}
           </main>
