@@ -7,6 +7,7 @@ import { cache, type ReactNode } from "react";
 
 import { CopyLinkButton } from "@/components/CopyLinkButton";
 import { FollowButton } from "@/components/FollowButton";
+import { LinkedText } from "@/components/LinkedText";
 import { MessageButton } from "@/components/MessageButton";
 import { ProfileMenu } from "@/components/ProfileMenu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -133,7 +134,7 @@ export async function ProfileShell({ username, active, children }: { username: s
                 <p className="mt-1 text-xl font-bold">{formatCount(profile.publicTrackCount)}</p>
               </Link>
             </div>
-            {profile.bio && <p className="text-sm leading-6 break-words whitespace-pre-line text-zinc-300">{profile.bio}</p>}
+            {profile.bio && <p className="text-sm leading-6 break-words whitespace-pre-line text-zinc-300"><LinkedText text={profile.bio} /></p>}
             {profile.links.length > 0 && (
               <ul className="space-y-2 text-sm">
                 {profile.links.map((link) => (

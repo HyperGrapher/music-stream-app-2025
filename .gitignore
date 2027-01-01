@@ -52,3 +52,6 @@ yarn-error.log*
 # Playwright
 /test-results
 /playwright-report
+
+# Music downloaded by `pnpm music:load`
+/.cache/

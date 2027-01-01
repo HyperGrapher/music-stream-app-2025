@@ -77,8 +77,8 @@ const titleOf = (key: string) =>
     .replace(/[_-]+/g, " ")
     .trim();
 
-/** Duration and a mono envelope decoded by ffmpeg (needs the ffmpeg/ffprobe binaries). */
-function analyse(file: string) {
+/** Duration and a mono envelope decoded by ffmpeg (needs the ffmpeg binary). Also used by scripts/open-music. */
+export function analyse(file: string) {
   const raw = execFileSync(
     "ffmpeg",
     ["-v", "error", "-i", file, "-f", "f32le", "-ac", "1", "-ar", String(ANALYSIS_SAMPLE_RATE), "-"],

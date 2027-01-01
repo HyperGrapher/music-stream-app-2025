@@ -1,5 +1,7 @@
 # Demo data (`pnpm db:seed`)
 
+For real, openly licensed music instead of invented tracks, see [OPEN_MUSIC.md](OPEN_MUSIC.md).
+
 Builds a believable demo world for local development (PRD section 20). It is **deterministic** (fixed random seed) and
 **re-runnable**: each run first deletes the accounts the previous run created (every `@example.test` user, with all their
 content, which cascades) and then rebuilds everything.
